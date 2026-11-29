@@ -3,9 +3,10 @@ RELATION r[B*A] [UNI]
 RELATION s[A*C] [UNI]
 RELATION t[A*D] [UNI]
 
+ENDCONTEXT
+
 INTERFACE Try43  : I[ONE];V[ONE*B]
 BOX
 [ foo : r /\ r;(s;s~ /\ t;t~ )
 ]
-
-ENDCONTEXT
+INTERFACE Try43 ON Try43

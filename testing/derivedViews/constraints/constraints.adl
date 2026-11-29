@@ -34,6 +34,8 @@ RULE BaasWoontErgens : baas |- baas;woontIn;woontIn~
 RULE BurgemeesterWoontInStad : burgemeester |- woontIn~
 RULE Uniek : paspoort;paspoort~ |- I[Persoon]
 
+ENDCONTEXT
+
 INTERFACE Personen : "_SESSION";V[SESSION*Persoon] cRud BOX
   [ naam : naam cRud
   , "woont in" : woontIn cRud
@@ -41,9 +43,12 @@ INTERFACE Personen : "_SESSION";V[SESSION*Persoon] cRud BOX
   , kent : kent cRud BOX [ naam : naam cRud ]
   , baas : baas cRud
   ]
+INTERFACE Personen ON Constraints
+
 INTERFACE Steden : "_SESSION";V[SESSION*Stad] cRud BOX
   [ label : label cRud
   , burgemeester : burgemeester cRud
   , inwoners : woontIn~ cRud
   ]
-ENDCONTEXT
+INTERFACE Steden ON Constraints
+

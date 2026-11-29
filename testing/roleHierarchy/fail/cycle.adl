@@ -3,5 +3,8 @@ CONTEXT RoleCycle IN ENGLISH
 ROLE Maintainer ISA User
 ROLE User ISA Maintainer
 RELATION name[Person*Name] [UNI]
-INTERFACE People FOR User : V[SESSION*Person] cRud BOX [ "name" : name ]
 ENDCONTEXT
+
+INTERFACE People : V[SESSION*Person] cRud BOX [ "name" : name ]
+INTERFACE People ON RoleCycle FOR User
+

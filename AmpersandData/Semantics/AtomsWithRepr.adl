@@ -1,61 +1,10 @@
 ﻿CONTEXT FormalAmpersand IN ENGLISH 
 INCLUDE "Atoms.xlsx"
 
-INTERFACE Overview : "_SESSION"[SESSION]
-BOX <TABS>
-    [ relations : V[SESSION*Relation]
-      BOX<TABLE sortable>
-           [ relation   : I[Relation]
-           , "pair(s)"  : in~
-           , sources    : sources
-           , targets    : targets
-           ]
-    , concepts :V[SESSION*Concept]
-      BOX<TABLE sortable>
-           [ name    : I[Concept]
-           , "isa"   : isa
---           , "isa+"  : isaPlus
---           , "isa*"  : isaStar
-           , "isa~"  : isa~
---           , "isa+~" : isaPlus~
---           , "isa*~" : isaStar~
-           , atoms   : pop~
-           ]
-    , pairs : V[SESSION*Pair]
-      BOX<TABLE sortable>
-           [ pair          : I
-           , "relation(s)" : in
-           ]
-    , atoms : V[SESSION*Atom]
-      BOX<TABLE sortable>
-           [ atom : I
-           , type : pop - pop;isaPlus
-           , pop  : pop
-           ]
-    ]
-
 VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
 VIEW Concept : Concept(name)
 VIEW Pair : Pair(TXT "(",lAtom;repr,TXT ",",rAtom;repr,TXT ")")
 VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")
-
-INTERFACE Concept: I[Concept]
-BOX [ name             : name
-     , generalizations  : isa
-     , specializations  : isa~
-     ]
-
-INTERFACE Pair: I[Pair]
-BOX [ "relation(s)"  : in
-     , lRepr          : lRepr
-     , rRepr          : rRepr
-     ]
-
-INTERFACE Relation: I[Relation]
-BOX [ name    : name
-     , source  : source
-     , target  : target
-     ]
 
 PATTERN Atoms
 RELATION repr[Atom*Representation] [UNI]
@@ -131,7 +80,6 @@ VIOLATION ( TXT "{EX} NewStruct;Atom"
           )
 ROLE ExecEngine MAINTAINS selectRightAtom, createRightAtom
 
-
 ROLE ExecEngine MAINTAINS insPop, delPop
 RULE insPop : lAtom~;in;source;isaStar \/ rAtom~;in;target;isaStar |- pop
 VIOLATION (TXT "{EX} InsPair;pop;Atom;", SRC I, TXT ";Concept;", TGT I)
@@ -141,3 +89,58 @@ VIOLATION (TXT "{EX} DelPair;pop;Atom;", SRC I, TXT ";Concept;", TGT I)
 ENDPATTERN
 
 ENDCONTEXT
+
+INTERFACE Overview : "_SESSION"[SESSION]
+BOX <TABS>
+    [ relations : V[SESSION*Relation]
+      BOX<TABLE sortable>
+           [ relation   : I[Relation]
+           , "pair(s)"  : in~
+           , sources    : sources
+           , targets    : targets
+           ]
+    , concepts :V[SESSION*Concept]
+      BOX<TABLE sortable>
+           [ name    : I[Concept]
+           , "isa"   : isa
+--           , "isa+"  : isaPlus
+--           , "isa*"  : isaStar
+           , "isa~"  : isa~
+--           , "isa+~" : isaPlus~
+--           , "isa*~" : isaStar~
+           , atoms   : pop~
+           ]
+    , pairs : V[SESSION*Pair]
+      BOX<TABLE sortable>
+           [ pair          : I
+           , "relation(s)" : in
+           ]
+    , atoms : V[SESSION*Atom]
+      BOX<TABLE sortable>
+           [ atom : I
+           , type : pop - pop;isaPlus
+           , pop  : pop
+           ]
+    ]
+INTERFACE Overview ON FormalAmpersand
+
+INTERFACE Concept: I[Concept]
+BOX [ name             : name
+     , generalizations  : isa
+     , specializations  : isa~
+     ]
+INTERFACE Concept ON FormalAmpersand
+
+INTERFACE Pair: I[Pair]
+BOX [ "relation(s)"  : in
+     , lRepr          : lRepr
+     , rRepr          : rRepr
+     ]
+INTERFACE Pair ON FormalAmpersand
+
+INTERFACE Relation: I[Relation]
+BOX [ name    : name
+     , source  : source
+     , target  : target
+     ]
+INTERFACE Relation ON FormalAmpersand

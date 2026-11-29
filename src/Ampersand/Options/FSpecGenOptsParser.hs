@@ -18,6 +18,7 @@ fSpecGenOptsParser isForDaemon =
     <*> sqlBinTablesP
     <*> allConceptTablesP
     <*> compiledContextP
+    <*> forFrontendP
     <*> genInterfacesP
     <*> namespaceP
     <*> crudP
@@ -65,6 +66,19 @@ fSpecGenOptsParser isForDaemon =
             <> "Use this for a context that other contexts include."
         )
         mempty
+
+    forFrontendP :: Parser Text
+    forFrontendP =
+      strOption
+        ( long "for-frontend"
+            <> metavar "FRONTEND"
+            <> value ""
+            <> help
+              ( "Generate the interfaces of this front-end only, which a FRONTEND statement of the system describes: "
+                  <> "the interfaces for one of its roles, and the interfaces for every role. "
+                  <> "By default every interface is generated."
+              )
+        )
 
     compiledContextP :: Parser Text
     compiledContextP =
@@ -286,6 +300,7 @@ defFSpecGenOpts rootAdl =
       xsqlBinTables = False,
       xallConceptTables = False,
       xcompiledContext = "",
+      xforFrontend = "",
       xgenInterfaces = False,
       xnamespace = "",
       xdefaultCrud = (True, True, True, True),

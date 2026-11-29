@@ -30,12 +30,17 @@ ENFORCE bereik := rs;voorouder   -- a view once voorouder is stored: its definit
 RULE ViewGelezen : rs |- r;s
 RULE UnieGelezen : ru |- r \/ t
 
+ENDCONTEXT
+
 INTERFACE Lees : I[A] cRud BOX
   [ rs : rs cRud
   , rt : rt cRud
   , bereik : bereik cRud
   ]
+INTERFACE Lees ON Automatic
+
 INTERFACE Voorouders : I[C] cRud BOX
   [ voorouders : voorouder cRud
   ]
-ENDCONTEXT
+INTERFACE Voorouders ON Automatic
+

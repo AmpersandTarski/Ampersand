@@ -7,6 +7,9 @@ module Ampersand.Input.ADL1.Parser
     Include (..),
     Inclusion (..),
     InclusionItem (..),
+    FileStatement (..),
+    InterfaceUse (..),
+    Frontend (..),
     initialParserState,
     pContext,
     pFile,
@@ -272,15 +275,104 @@ data InclusionItem = InclusionItem
     itDatabase :: !(Maybe Text)
   }
 
---- File ::= (InclusionStatement | Context)+
+-- | The use of an interface: the statement @INTERFACE i ON Gnu FROM "gnu.adl" FOR Clerk@.
+--   It puts the interface that the file declares under the name @i@ on the back-end of the context @Gnu@,
+--   for the users with the role @Clerk@. The names in the interface are those of that context.
+data InterfaceUse = InterfaceUse
+  { iuOrigin :: !Origin,
+    -- | the name of the declaration of the interface
+    iuName :: !Name,
+    -- | the context on whose back-end the interface runs
+    iuContext :: !Name,
+    -- | the file in which that context stands, if it is another file
+    iuFrom :: !(Maybe FilePath),
+    -- | the role terms after FOR; the interface is for the roles that these terms denote
+    iuRoles :: ![RoleTerm]
+  }
 
--- | Parses a file: inclusion statements and the contexts (or fragments of contexts) it contains.
-pFile :: AmpParser ([Inclusion], [(P_Context, [Include])])
-pFile = partitionEithers <$> many1 (Left <$> pInclusion <|> Right <$> pContext) <* atEnd
+-- | A front-end: the statement @FRONTEND Portal ON Gnu FROM "gnu.adl" FOR Citizen, Visitor@.
+--   A front-end has one back-end, that of the context after ON, and offers the interfaces of that back-end
+--   that are for one of the roles after FOR, or every interface of that back-end if FOR is left out.
+data Frontend = Frontend
+  { feOrigin :: !Origin,
+    -- | the name of the front-end
+    feName :: !Text,
+    -- | the context whose back-end the front-end talks to
+    feContext :: !Name,
+    -- | the file in which that context stands, if it is another file
+    feFrom :: !(Maybe FilePath),
+    -- | the roles after FOR
+    feRoles :: ![Role]
+  }
+
+-- | A statement that stands outside every CONTEXT block.
+data FileStatement
+  = FsInclusion Inclusion
+  | -- | the declaration of an interface: what it shows, without a context
+    FsInterface P_Interface
+  | FsInterfaceUse InterfaceUse
+  | FsFrontend Frontend
+
+--- File ::= (InclusionStatement | InterfaceStatement | FrontendStatement | Context)+
+
+-- | Parses a file: the statements outside every context, and the contexts (or fragments of contexts) it contains.
+pFile :: AmpParser ([FileStatement], [(P_Context, [Include])])
+pFile = partitionEithers <$> many1 (Left <$> pFileStatement <|> Right <$> pContext) <* atEnd
   where
-    -- What follows the last context has to be a context or an inclusion statement as well.
+    -- What follows the last context has to be a context or a statement as well.
     -- Without this check, a statement with a mistake in it would be ignored in silence.
-    atEnd = pEndOfFile <|> void pContext
+    atEnd = pEndOfFile <|> void pContext <|> void pFileStatement
+
+pFileStatement :: AmpParser FileStatement
+pFileStatement = FsInclusion <$> pInclusion <|> pInterfaceStatement <|> FsFrontend <$> pFrontend
+
+--- InterfaceStatement ::= InterfaceDeclaration | InterfaceUse
+--- InterfaceDeclaration ::= 'TRANSACTIONAL'? ('INTERFACE' | 'API') ADLid Label? ':' Term Cruds? View? SubInterface
+--- InterfaceUse ::= 'INTERFACE' ADLid 'ON' ContextName ('FROM' Text)? ('FOR' RoleTerm (',' RoleTerm)*)?
+pInterfaceStatement :: AmpParser FileStatement
+pInterfaceStatement = do
+  orig <- currPos
+  isTransactional <- pTransactional
+  isAPI <- pInterfaceIsAPI
+  (nm, lbl) <- pNameWithOptionalLabel InterfaceName
+  pUse orig isTransactional isAPI nm <|> pDeclaration orig isTransactional isAPI nm lbl
+  where
+    pUse orig isTransactional isAPI nm = do
+      pPositionalWord "ON"
+      when (isTransactional || isAPI)
+        $ fail "TRANSACTIONAL and API belong to the declaration of an interface, not to its use"
+      ctx <- pNameWithoutLabel ContextName
+      from <- pMaybe (pPositionalWord "FROM" *> (T.unpack <$> pDoubleQuotedString))
+      roles <- pMaybe pRoles
+      pure (FsInterfaceUse (InterfaceUse orig nm ctx from (maybe [] NE.toList roles)))
+    pDeclaration orig isTransactional isAPI nm lbl =
+      FsInterface
+        <$> ( buildInterface orig isTransactional isAPI (nm, lbl) Nothing
+                <$> ( (pColon <?> "':' (an interface declaration) or 'ON' (the use of an interface); FOR belongs to the use, as in INTERFACE i ON Context FOR Role")
+                        *> pTerm
+                    )
+                <*> pMaybe pCruds
+                <*> pMaybe (pChevrons (pNameWithoutLabel ViewName))
+                <*> pSubInterface
+            )
+
+--- FrontendStatement ::= 'FRONTEND' Name 'ON' ContextName ('FROM' Text)? ('FOR' Role (',' Role)*)?
+pFrontend :: AmpParser Frontend
+pFrontend = do
+  orig <- currPos
+  pPositionalWord "FRONTEND"
+  nm <- text1ToText <$> ((pUpperCaseID <|> pLowerCaseID) <?> "the name of a front-end")
+  pPositionalWord "ON"
+  ctx <- pNameWithoutLabel ContextName
+  from <- pMaybe (pPositionalWord "FROM" *> (T.unpack <$> pDoubleQuotedString))
+  roles <- pMaybe ((pKey . toText1Unsafe) "FOR" *> pRole False `sepBy1` pComma)
+  pure (Frontend orig nm ctx from (maybe [] NE.toList roles))
+
+-- | A word that is recognised by its position and is no keyword, so that scripts that use it as an identifier keep compiling.
+pPositionalWord :: Text -> AmpParser ()
+pPositionalWord w = try (pUpperCaseID >>= isWord) <?> T.unpack w
+  where
+    isWord t = if text1ToText t == w then pure () else fail (T.unpack w <> " expected")
 
 --- InclusionStatement ::= 'CONTEXT' Includer (',' Includer)* 'INCLUDES' InclusionItem (',' InclusionItem)*
 --- Includer ::= Name ('NAMED' DatabaseName)?
@@ -898,9 +990,11 @@ pViewDefLegacy =
         }
 
 --- Interface ::= 'TRANSACTIONAL'? 'INTERFACE' ADLid Params? Roles? ':' Term (ADLid | Conid)? SubInterface?
+--   Since Ampersand 6 an interface stands outside every CONTEXT block. The compiler still reads
+--   an interface inside a block, in order to say how to write it now.
 pInterface :: AmpParser P_Interface
 pInterface =
-  build
+  buildInterface
     <$> currPos
     <*> pTransactional
     <*> pInterfaceIsAPI
@@ -910,40 +1004,42 @@ pInterface =
     <*> pMaybe pCruds -- The Crud-string (will later be tested, that it can contain only characters crud (upper/lower case)
     <*> pMaybe (pChevrons (pNameWithoutLabel ViewName)) -- The view that should be used for this object
     <*> pSubInterface
-  where
-    build ::
-      Origin ->
-      Bool ->
-      Bool ->
-      (Name, Maybe Label) ->
-      Maybe (NE.NonEmpty RoleTerm) ->
-      Term TermPrim ->
-      Maybe P_Cruds ->
-      Maybe Name ->
-      P_SubIfc TermPrim ->
-      P_Interface
-    build p isTransactional isAPI (nm, lbl) roles ctx mCrud mView sub =
-      P_Ifc
-        { ifc_IsAPI = isAPI,
-          ifc_IsTransactional = isTransactional,
-          ifc_Name = nm,
-          ifc_lbl = lbl,
-          ifc_Roles = maybe [] NE.toList roles,
-          ifc_Obj =
-            P_BoxItemTerm
-              { obj_PlainName = Nothing,
-                obj_lbl = Nothing,
-                pos = p,
-                obj_term = ctx,
-                obj_crud = mCrud,
-                obj_mView = mView,
-                obj_msub = Just sub
-              },
-          pos = p,
-          ifc_Prp = "" -- TODO: Nothing in syntax defined for the purpose of the interface.
-        }
-    --- Roles ::= 'FOR' RoleTerm (',' RoleTerm)*
-    pRoles = (pKey . toText1Unsafe) "FOR" *> pRoleTerm `sepBy1` pComma
+
+buildInterface ::
+  Origin ->
+  Bool ->
+  Bool ->
+  (Name, Maybe Label) ->
+  Maybe (NE.NonEmpty RoleTerm) ->
+  Term TermPrim ->
+  Maybe P_Cruds ->
+  Maybe Name ->
+  P_SubIfc TermPrim ->
+  P_Interface
+buildInterface p isTransactional isAPI (nm, lbl) roles ctx mCrud mView sub =
+  P_Ifc
+    { ifc_IsAPI = isAPI,
+      ifc_IsTransactional = isTransactional,
+      ifc_Name = nm,
+      ifc_lbl = lbl,
+      ifc_Roles = maybe [] NE.toList roles,
+      ifc_Obj =
+        P_BoxItemTerm
+          { obj_PlainName = Nothing,
+            obj_lbl = Nothing,
+            pos = p,
+            obj_term = ctx,
+            obj_crud = mCrud,
+            obj_mView = mView,
+            obj_msub = Just sub
+          },
+      pos = p,
+      ifc_Prp = "" -- TODO: Nothing in syntax defined for the purpose of the interface.
+    }
+
+--- Roles ::= 'FOR' RoleTerm (',' RoleTerm)*
+pRoles :: AmpParser (NE.NonEmpty RoleTerm)
+pRoles = (pKey . toText1Unsafe) "FOR" *> pRoleTerm `sepBy1` pComma
 
 --- RoleTerm ::= RoleTrm2 (('/\' RoleTrm2)+ | ('\/' RoleTrm2)+)?
 -- The operators on roles follow the operators on terms: union and intersection need brackets

@@ -13,6 +13,8 @@ PATTERN Try10
   CLASSIFY C ISA D
 ENDPATTERN
 
+ENDCONTEXT
+
 INTERFACE Overview : I[ONE]
   BOX [ as : V[ONE*A]
         BOX [ "id" : I
@@ -25,8 +27,7 @@ INTERFACE Overview : I[ONE]
                   ]
             ]
       ]
-
-ENDCONTEXT
+INTERFACE Overview ON Try10
 
 {- 
    Purpose: to check that uniqueness of lables in boxes are tested.

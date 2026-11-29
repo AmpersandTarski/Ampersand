@@ -20,41 +20,6 @@ RELATION ownsLimoranges[Person*Limorange]
 
 RELATION limeProperties[Lime*LimeProperty] -- for testing editing in nested interface
 
-INTERFACE Overview FOR Dummy : I[SESSION]
-BOX [ "All people" : V[SESSION*Person]
-    , "All fruit" : V[SESSION*Fruit]
-    , "All citrus fruit" : V[SESSION*Citrus]
-    , "All lemons" : V[SESSION*Lemon]
-    , "All oranges" : V[SESSION*Orange]
-    , "All limes" : V[SESSION*Lime]
-    , "All limoranges" : V[SESSION*Limorange]
-    , "All nectarines" : V[SESSION*Nectarine]
-    ]
-
-INTERFACE Person  : I[Person]
-BOX [ "Person atom" : I
-    , "ownsNectarines"  : ownsNectarines
-    , "ownsOranges"  : ownsOranges
-    , "ownsLimes"  : ownsLimes INTERFACE Lime
-    , "ownsLimoranges" : ownsLimoranges
-    , "ownsCitrus" : ownsCitrus
-    , "ownsCitrus;I[Lime]" : ownsCitrus;I[Lime]
-    , "ownsCitrus;I[Orange]" : ownsCitrus;I[Orange]
-    , "ownsCitrus;I[Orange];I[Lime]" : ownsCitrus;I[Orange];I[Lime]                     -- Person*Limorange
-    , "ownsCitrus;I[Orange];I[Lime];I[Citrus]" : ownsCitrus;I[Orange];I[Lime];I[Citrus] -- Person*Limorange
-    --, "ownsCitrus;(I[Lime];I[Orange])~;I[Citrus]" : ownsCitrus;(I[Lime];I[Orange])~;I[Citrus] -- Person*Limorange (for testing flipEpsilons)
-    , "ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon]" : ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon] -- not editable
-    , "(I[Citrus];I[Orange];citrusOwnedBy)~" : (I[Citrus];I[Orange];citrusOwnedBy)~
-    , "(I [Orange];citrusOwnedBy)~" : (I[Orange];citrusOwnedBy)~
-    , "(citrusOwnedBy~);I[Orange]" : (citrusOwnedBy~);I[Orange]
-    , "ownsLimes;I[Orange]" : ownsLimes;I[Orange]
-    ]
-
-INTERFACE Lime  : I[Lime]
-BOX [ "Lime atom" : I
-    , "limeProperties" : limeProperties
-    ]
-
 POPULATION ownsNectarines[Person*Nectarine] CONTAINS
   [ ("martijn", "nectarine1")
   ; ("martijn", "nectarine2")
@@ -82,7 +47,6 @@ POPULATION ownsCitrus[Person*Citrus] CONTAINS
 POPULATION ownsLimoranges[Person*Limorange] CONTAINS
   [ ("martijn", "limorange1") 
   ]
-
 
 POPULATION limeProperties[Lime*LimeProperty] CONTAINS
   [ ("lime1", "large")
@@ -130,3 +94,42 @@ POPULATION owns[Person*Lime] CONTAINS
 -}
 
 ENDCONTEXT
+
+INTERFACE Overview : I[SESSION]
+BOX [ "All people" : V[SESSION*Person]
+    , "All fruit" : V[SESSION*Fruit]
+    , "All citrus fruit" : V[SESSION*Citrus]
+    , "All lemons" : V[SESSION*Lemon]
+    , "All oranges" : V[SESSION*Orange]
+    , "All limes" : V[SESSION*Lime]
+    , "All limoranges" : V[SESSION*Limorange]
+    , "All nectarines" : V[SESSION*Nectarine]
+    ]
+INTERFACE Overview ON Limorange FOR Dummy
+
+INTERFACE Person  : I[Person]
+BOX [ "Person atom" : I
+    , "ownsNectarines"  : ownsNectarines
+    , "ownsOranges"  : ownsOranges
+    , "ownsLimes"  : ownsLimes INTERFACE Lime
+    , "ownsLimoranges" : ownsLimoranges
+    , "ownsCitrus" : ownsCitrus
+    , "ownsCitrus;I[Lime]" : ownsCitrus;I[Lime]
+    , "ownsCitrus;I[Orange]" : ownsCitrus;I[Orange]
+    , "ownsCitrus;I[Orange];I[Lime]" : ownsCitrus;I[Orange];I[Lime]                     -- Person*Limorange
+    , "ownsCitrus;I[Orange];I[Lime];I[Citrus]" : ownsCitrus;I[Orange];I[Lime];I[Citrus] -- Person*Limorange
+    --, "ownsCitrus;(I[Lime];I[Orange])~;I[Citrus]" : ownsCitrus;(I[Lime];I[Orange])~;I[Citrus] -- Person*Limorange (for testing flipEpsilons)
+    , "ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon]" : ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon] -- not editable
+    , "(I[Citrus];I[Orange];citrusOwnedBy)~" : (I[Citrus];I[Orange];citrusOwnedBy)~
+    , "(I [Orange];citrusOwnedBy)~" : (I[Orange];citrusOwnedBy)~
+    , "(citrusOwnedBy~);I[Orange]" : (citrusOwnedBy~);I[Orange]
+    , "ownsLimes;I[Orange]" : ownsLimes;I[Orange]
+    ]
+INTERFACE Person ON Limorange
+
+INTERFACE Lime  : I[Lime]
+BOX [ "Lime atom" : I
+    , "limeProperties" : limeProperties
+    ]
+INTERFACE Lime ON Limorange
+

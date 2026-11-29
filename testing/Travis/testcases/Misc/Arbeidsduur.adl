@@ -386,186 +386,6 @@ ENDPATTERN
 --VIEW verzoek : Verzoek(TXT "verzoek over het aanpassen van ", arbeidsrelatie)
 --VIEW Arbeidsrelatie : Arbeidsrelatie (werknemer, TXT " in dienst bij ", werkgever, TXT " vanaf ", inDienst )
 
-INTERFACE Overzicht : I[ONE]
-BOX[ "Arbeidsrelaties" : V[ONE*Arbeidsrelatie]
-   BOX[ "werknemer" : werknemer
-      , "werkgever" : werkgever
-      , "arbeidsduur" : arbeidsduur
-      , "in dienst sinds" : inDienst
-      ]
-   , "Verzoeken" : V[ONE*Verzoek]
-   BOX[ "ID" : I
-      , "indiener" : arbeidsrelatie;werknemer
-      , "werkgever" : arbeidsrelatie;werkgever
-      , "ingediend op" : ingediend
-      , "uiterste beslisdatum" : uitersteBeslisdatum
-      ]
-   , "Beslissingen" : V[ONE*Beslissing]
-   BOX[ "beslissing" : I
-      , "genomen door" : door
-      , "medegedeeld aan" : medegedeeldAan
-      , "betreffende" : op
-      , "reden" : reden
-      , "genomen op" : beslisdatum
-      ]
-   , "Diversen" : I[ONE]
-   BOX[ "Werknemers" : V[ONE*Persoon]; (I /\ werknemer~;werknemer)
-      , "Werkgevers" : V[ONE*Persoon]; (I /\ werkgever~;werkgever)
-      , "Vandaag" : V[ONE*Vandaag];vandaag
-      ]
-{- -----------------------------------------------
-   , "Datums" : V[ONE*Datum]
-   BOX[ "Datum" : I
-      , "Equivalent met": datumEQV
-      , "Groter dan": datumGD
-      , "Vier maanden of meer": vierMaandenOfMeer 
-      , "Minstens 1 jaar": minstensEenJaar 
-      ]
------------------------------------------------ -}
- ]
-
-INTERFACE NieuweArbeidsrelatie LABEL "NieuweArbeidsrelatie"
-    FOR Werkgever : I[Arbeidsrelatie]
-BOX[ "Werkgever" : werkgever
-   , "Werknemer" : werknemer
-   , "Arbeidsduur" : arbeidsduur
-   , "Datum in dienst" : inDienst
-   ]
-
-INTERFACE ArbeidsrelatieWerkgever 
-FOR Werkgever : I[Arbeidsrelatie]
-BOX[ "Arbeidsrelatie" : I[Arbeidsrelatie]
-   BOX[ "Werkgever" : werkgever
-      , "Werknemer" : werknemer
-      , "Arbeidsduur" : arbeidsduur
-      , "Datum in dienst" : inDienst
-      ]
-   ]
-
-INTERFACE ArbeidsrelatieWerknemer LABEL "ArbeidsrelatieWerknemer"
-    FOR Werknemer : I[Arbeidsrelatie]
-BOX[ "Arbeidsrelatie" : I[Arbeidsrelatie]
-   BOX[ "Werkgever" : werkgever
-      , "Werknemer" : werknemer
-      , "Arbeidsduur" : arbeidsduur
-      , "Datum in dienst" : inDienst
-      ]
-   , "Verzoek tot aanpassing" : nieuwVerzoek 
-   BOX[ "Gewenste aanpassing" : tot 
-      BOX[ "Omvang van aanpassing" : omvang
-         , "Voorstel nieuwe arbeidsduur" : nieuw
-         , "Gewenste ingangsdatum" : ingang
-         ]
-      ]
-   , "In behandeling zijnd verzoek" : laatsteVerzoek;(I /\ -(op~;op))
-   , "Afgewikkelde verzoeken" : arbeidsrelatie~;(I /\ op~;op)
-   BOX[ "Besloten aanpassing" : op~;aanp;nieuw
-      , "Reden(en)" : op~;reden
-      , "Ingangsdatum" : tot;ingang
-      ]
-   ]
-
-INTERFACE GewijzigdeBeslissingNemen LABEL "GewijzigdeBeslissingNemen"
-    FOR Werkgever : I[Verzoek]
-BOX[ "Verzoek" : I[Verzoek]
-    BOX[ "indiener" : arbeidsrelatie;werknemer
-       , "werkgever" : arbeidsrelatie;werkgever
-       , "arbeidsrelatie" : arbeidsrelatie
-       , "datum indiening" : ingediend
-       ]
-    , "voorgestelde aanpassing" : tot INTERFACE Aanpassing
-    , "beslissingen" : op~
-      BOX[ "medegedeeld aan" : medegedeeldAan
-          , "genomen door" : door
-          , "aanpassing" : aanp
-            BOX[ "besloten" : I
-                , "omvang" : omvang
-                , "gaat in op" : ingang
-                , "voorstel voor de nieuwe arbeidsduur" : nieuw
-                ]
-          , "motivatie (elke reden afzonderlijk)" : reden
-          ]
-    ]
-
-INTERFACE VoorstelOngewijzigdAccorderen FOR Werkgever : I[Verzoek]
-BOX[ "Verzoek" : I[Verzoek]
-    BOX[ "indiener" : arbeidsrelatie;werknemer
-       , "werkgever" : arbeidsrelatie;werkgever
-       , "arbeidsrelatie" : arbeidsrelatie
-       , "datum indiening" : ingediend
-       ]
-    , "voorgestelde aanpassing" : tot[Verzoek*Aanpassing]
-      BOX[ "aanpassing" : I
-          , "omvang" : omvang
-          , "gaat in op" : ingang
-          , "voorstel voor de nieuwe arbeidsduur" : nieuw
-          ]
-    , "beslissingen" : op~
-      BOX[ "medegedeeld aan" : medegedeeldAan
-          , "door" : door
-          , "aanpassing" : aanp
-          , "motivatie (elke reden afzonderlijk)" : reden
-          ]
-    ]
-
-INTERFACE Aanpassing FOR Werknemer, Werkgever : I[Aanpassing]
-BOX[ "aanpassing" : I
-    , "omvang" : omvang
-    , "ingangsdatum" : ingang
-    , "voorstel voor de nieuwe arbeidsduur" : nieuw
-    ]
-
-INTERFACE Beslissing FOR Werkgever : I[Beslissing]
-BOX[ door : door
-    , verzoek : op
-    BOX[ "indiener" : arbeidsrelatie;werknemer
-       , "werkgever" : arbeidsrelatie;werkgever
-       , "arbeidsrelatie" : arbeidsrelatie
-       , "datum indiening" : ingediend
-       ]
-    , aanpassing : aanp[Beslissing*Aanpassing]
-    BOX[ "besloten" : I[Aanpassing]
-        , "omvang" : omvang
-        , "gaat in op" : ingang
-        , "voorstel voor de nieuwe arbeidsduur" : nieuw
-        ] 
-    , "motivatie (elke reden afzonderlijk)" : reden
-    , "medegedeeld aan" : medegedeeldAan
-    ]
-
-
-INTERFACE Arbeidsrelatie FOR Werkgever, Werknemer : I[Arbeidsrelatie]
-BOX[ "werkgever" : werkgever
-   , "werknemer" : werknemer
-   , "arbeidsduur" : arbeidsduur
-   , "inDienst" : inDienst
-   , "nieuw verzoek" : nieuwVerzoek
-   ]
-
-INTERFACE Verzoek FOR Werknemer, Werkgever : I[Verzoek]
-BOX[ "tot" : tot
-   , "van" : arbeidsrelatie;werknemer
-   , "aan" : arbeidsrelatie;werkgever
-   , "arbeidsrelatie" : arbeidsrelatie
-   , "ingediend" : ingediend
-   , "uitersteBeslisdatum" : uitersteBeslisdatum
-   ]
-
-INTERFACE BeslissingKlein LABEL "BeslissingKlein"
-    FOR Werknemer, Werkgever : I[Beslissing]
-BOX[ "op" : op
-   , "aanp" : aanp
-   , "door" : door
-   , "medegedeeldAan" : medegedeeldAan
-   , "reden" : reden
-   ]
-
-INTERFACE Persoon : I[Persoon]
-BOX[ "unieke naam" : I
-    , "werkgever in:" : werkgever~ INTERFACE Arbeidsrelatie
-    , "werknemer in:" : werknemer~ INTERFACE Arbeidsrelatie
-    ]
-
 --[Glossary]--
 
 CONCEPT Verzoek  "Een verzoek is een schrijven waarin een werknemer verzoekt om de arbeidsduur van een arbeidsrelatie aan te passen."
@@ -703,3 +523,190 @@ POPULATION medegedeeldAan      CONTAINS [ ("Beslissing b342", "Willem Alexander"
 
 -----------------------------------------------------------------------
 ENDCONTEXT
+
+INTERFACE Overzicht : I[ONE]
+BOX[ "Arbeidsrelaties" : V[ONE*Arbeidsrelatie]
+   BOX[ "werknemer" : werknemer
+      , "werkgever" : werkgever
+      , "arbeidsduur" : arbeidsduur
+      , "in dienst sinds" : inDienst
+      ]
+   , "Verzoeken" : V[ONE*Verzoek]
+   BOX[ "ID" : I
+      , "indiener" : arbeidsrelatie;werknemer
+      , "werkgever" : arbeidsrelatie;werkgever
+      , "ingediend op" : ingediend
+      , "uiterste beslisdatum" : uitersteBeslisdatum
+      ]
+   , "Beslissingen" : V[ONE*Beslissing]
+   BOX[ "beslissing" : I
+      , "genomen door" : door
+      , "medegedeeld aan" : medegedeeldAan
+      , "betreffende" : op
+      , "reden" : reden
+      , "genomen op" : beslisdatum
+      ]
+   , "Diversen" : I[ONE]
+   BOX[ "Werknemers" : V[ONE*Persoon]; (I /\ werknemer~;werknemer)
+      , "Werkgevers" : V[ONE*Persoon]; (I /\ werkgever~;werkgever)
+      , "Vandaag" : V[ONE*Vandaag];vandaag
+      ]
+{- -----------------------------------------------
+   , "Datums" : V[ONE*Datum]
+   BOX[ "Datum" : I
+      , "Equivalent met": datumEQV
+      , "Groter dan": datumGD
+      , "Vier maanden of meer": vierMaandenOfMeer 
+      , "Minstens 1 jaar": minstensEenJaar 
+      ]
+----------------------------------------------- -}
+ ]
+INTERFACE Overzicht ON Arbeidsduur
+
+INTERFACE NieuweArbeidsrelatie LABEL "NieuweArbeidsrelatie" : I[Arbeidsrelatie]
+BOX[ "Werkgever" : werkgever
+   , "Werknemer" : werknemer
+   , "Arbeidsduur" : arbeidsduur
+   , "Datum in dienst" : inDienst
+   ]
+INTERFACE NieuweArbeidsrelatie ON Arbeidsduur FOR Werkgever
+
+INTERFACE ArbeidsrelatieWerkgever : I[Arbeidsrelatie]
+BOX[ "Arbeidsrelatie" : I[Arbeidsrelatie]
+   BOX[ "Werkgever" : werkgever
+      , "Werknemer" : werknemer
+      , "Arbeidsduur" : arbeidsduur
+      , "Datum in dienst" : inDienst
+      ]
+   ]
+INTERFACE ArbeidsrelatieWerkgever ON Arbeidsduur FOR Werkgever
+
+INTERFACE ArbeidsrelatieWerknemer LABEL "ArbeidsrelatieWerknemer" : I[Arbeidsrelatie]
+BOX[ "Arbeidsrelatie" : I[Arbeidsrelatie]
+   BOX[ "Werkgever" : werkgever
+      , "Werknemer" : werknemer
+      , "Arbeidsduur" : arbeidsduur
+      , "Datum in dienst" : inDienst
+      ]
+   , "Verzoek tot aanpassing" : nieuwVerzoek 
+   BOX[ "Gewenste aanpassing" : tot 
+      BOX[ "Omvang van aanpassing" : omvang
+         , "Voorstel nieuwe arbeidsduur" : nieuw
+         , "Gewenste ingangsdatum" : ingang
+         ]
+      ]
+   , "In behandeling zijnd verzoek" : laatsteVerzoek;(I /\ -(op~;op))
+   , "Afgewikkelde verzoeken" : arbeidsrelatie~;(I /\ op~;op)
+   BOX[ "Besloten aanpassing" : op~;aanp;nieuw
+      , "Reden(en)" : op~;reden
+      , "Ingangsdatum" : tot;ingang
+      ]
+   ]
+INTERFACE ArbeidsrelatieWerknemer ON Arbeidsduur FOR Werknemer
+
+INTERFACE GewijzigdeBeslissingNemen LABEL "GewijzigdeBeslissingNemen" : I[Verzoek]
+BOX[ "Verzoek" : I[Verzoek]
+    BOX[ "indiener" : arbeidsrelatie;werknemer
+       , "werkgever" : arbeidsrelatie;werkgever
+       , "arbeidsrelatie" : arbeidsrelatie
+       , "datum indiening" : ingediend
+       ]
+    , "voorgestelde aanpassing" : tot INTERFACE Aanpassing
+    , "beslissingen" : op~
+      BOX[ "medegedeeld aan" : medegedeeldAan
+          , "genomen door" : door
+          , "aanpassing" : aanp
+            BOX[ "besloten" : I
+                , "omvang" : omvang
+                , "gaat in op" : ingang
+                , "voorstel voor de nieuwe arbeidsduur" : nieuw
+                ]
+          , "motivatie (elke reden afzonderlijk)" : reden
+          ]
+    ]
+INTERFACE GewijzigdeBeslissingNemen ON Arbeidsduur FOR Werkgever
+
+INTERFACE VoorstelOngewijzigdAccorderen : I[Verzoek]
+BOX[ "Verzoek" : I[Verzoek]
+    BOX[ "indiener" : arbeidsrelatie;werknemer
+       , "werkgever" : arbeidsrelatie;werkgever
+       , "arbeidsrelatie" : arbeidsrelatie
+       , "datum indiening" : ingediend
+       ]
+    , "voorgestelde aanpassing" : tot[Verzoek*Aanpassing]
+      BOX[ "aanpassing" : I
+          , "omvang" : omvang
+          , "gaat in op" : ingang
+          , "voorstel voor de nieuwe arbeidsduur" : nieuw
+          ]
+    , "beslissingen" : op~
+      BOX[ "medegedeeld aan" : medegedeeldAan
+          , "door" : door
+          , "aanpassing" : aanp
+          , "motivatie (elke reden afzonderlijk)" : reden
+          ]
+    ]
+INTERFACE VoorstelOngewijzigdAccorderen ON Arbeidsduur FOR Werkgever
+
+INTERFACE Aanpassing : I[Aanpassing]
+BOX[ "aanpassing" : I
+    , "omvang" : omvang
+    , "ingangsdatum" : ingang
+    , "voorstel voor de nieuwe arbeidsduur" : nieuw
+    ]
+INTERFACE Aanpassing ON Arbeidsduur FOR Werknemer, Werkgever
+
+INTERFACE Beslissing : I[Beslissing]
+BOX[ door : door
+    , verzoek : op
+    BOX[ "indiener" : arbeidsrelatie;werknemer
+       , "werkgever" : arbeidsrelatie;werkgever
+       , "arbeidsrelatie" : arbeidsrelatie
+       , "datum indiening" : ingediend
+       ]
+    , aanpassing : aanp[Beslissing*Aanpassing]
+    BOX[ "besloten" : I[Aanpassing]
+        , "omvang" : omvang
+        , "gaat in op" : ingang
+        , "voorstel voor de nieuwe arbeidsduur" : nieuw
+        ] 
+    , "motivatie (elke reden afzonderlijk)" : reden
+    , "medegedeeld aan" : medegedeeldAan
+    ]
+INTERFACE Beslissing ON Arbeidsduur FOR Werkgever
+
+INTERFACE Arbeidsrelatie : I[Arbeidsrelatie]
+BOX[ "werkgever" : werkgever
+   , "werknemer" : werknemer
+   , "arbeidsduur" : arbeidsduur
+   , "inDienst" : inDienst
+   , "nieuw verzoek" : nieuwVerzoek
+   ]
+INTERFACE Arbeidsrelatie ON Arbeidsduur FOR Werkgever, Werknemer
+
+INTERFACE Verzoek : I[Verzoek]
+BOX[ "tot" : tot
+   , "van" : arbeidsrelatie;werknemer
+   , "aan" : arbeidsrelatie;werkgever
+   , "arbeidsrelatie" : arbeidsrelatie
+   , "ingediend" : ingediend
+   , "uitersteBeslisdatum" : uitersteBeslisdatum
+   ]
+INTERFACE Verzoek ON Arbeidsduur FOR Werknemer, Werkgever
+
+INTERFACE BeslissingKlein LABEL "BeslissingKlein" : I[Beslissing]
+BOX[ "op" : op
+   , "aanp" : aanp
+   , "door" : door
+   , "medegedeeldAan" : medegedeeldAan
+   , "reden" : reden
+   ]
+INTERFACE BeslissingKlein ON Arbeidsduur FOR Werknemer, Werkgever
+
+INTERFACE Persoon : I[Persoon]
+BOX[ "unieke naam" : I
+    , "werkgever in:" : werkgever~ INTERFACE Arbeidsrelatie
+    , "werknemer in:" : werknemer~ INTERFACE Arbeidsrelatie
+    ]
+INTERFACE Persoon ON Arbeidsduur
+

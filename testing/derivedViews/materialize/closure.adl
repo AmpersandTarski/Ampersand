@@ -28,8 +28,11 @@ ENFORCE terug := parent~ \/ heen
 -- every state, because the view is exactly the composition.
 RULE DektViaOnder : productDekt |- productNaam;onder
 
+ENDCONTEXT
+
 INTERFACE Producten : "_SESSION";V[SESSION*Product] cRud BOX
   [ dekt : productDekt cRud
   , naam : productNaam cRud
   ]
-ENDCONTEXT
+INTERFACE Producten ON Materialize
+

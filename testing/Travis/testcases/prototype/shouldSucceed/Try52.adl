@@ -5,22 +5,26 @@ RELATION r[A*B]
 RELATION r[C*D]
 ENDPATTERN
 
+ENDCONTEXT
+
 INTERFACE Overview : I[ONE]
 BOX [ "r[A*B]" : V[ONE*A] BOX [ "r[A*B]" : r[A*B] ]
     , "r[C*D]" : V[ONE*C] BOX [ "r[C*D]" : r[C*D] ]
     ]
+INTERFACE Overview ON Try52
 
 INTERFACE fromA : I[A]
 BOX [ "I" LABEL "" : I
     , "r[A*B]" : r[A*B]
     ]
+INTERFACE fromA ON Try52
 
 INTERFACE fromC  : I[C]
 BOX [ "I" LABEL "" : I
     , "r[C*D]" : r[C*D]
     ]
+INTERFACE fromC ON Try52
 
-ENDCONTEXT
 {-The purpose of this test is to check whether overloading works.
 The following experiment should succeed:
 compile a prototype with 

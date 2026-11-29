@@ -1,0 +1,5 @@
+CONTEXT Inside IN ENGLISH
+-- Since Ampersand 6 an interface stands outside every CONTEXT block.
+RELATION r[A*B]
+INTERFACE As : "_SESSION";V[SESSION*A] BOX [ "b" : r ]
+ENDCONTEXT

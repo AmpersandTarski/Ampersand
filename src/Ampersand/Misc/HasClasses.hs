@@ -56,6 +56,8 @@ class HasFSpecGenOpts a where
   allConceptTablesL = fSpecGenOptsL . lens xallConceptTables (\x y -> x {xallConceptTables = y})
   compiledContextL :: Lens' a Text
   compiledContextL = fSpecGenOptsL . lens xcompiledContext (\x y -> x {xcompiledContext = y})
+  forFrontendL :: Lens' a Text
+  forFrontendL = fSpecGenOptsL . lens xforFrontend (\x y -> x {xforFrontend = y})
   genInterfacesL :: Lens' a Bool --
   genInterfacesL = fSpecGenOptsL . lens xgenInterfaces (\x y -> x {xgenInterfaces = y})
   namespaceL :: Lens' a Text -- prefix database identifiers with this namespace, to isolate namespaces within the same database.
@@ -319,6 +321,8 @@ data FSpecGenOpts = FSpecGenOpts
     xallConceptTables :: !Bool,
     -- | Which context of a system of contexts to compile. Empty: the first context in the root file.
     xcompiledContext :: !Text,
+    -- | The front-end whose interfaces the frontend generator generates (a FRONTEND statement). Empty: every interface.
+    xforFrontend :: !Text,
     xgenInterfaces :: !Bool, --
     xnamespace :: !Text, -- prefix database identifiers with this namespace, to isolate namespaces within the same database.
     xdefaultCrud :: !(Bool, Bool, Bool, Bool),
@@ -357,6 +361,7 @@ instance HasOptions FSpecGenOpts where
       ("--sql-bin-tables", tshow $ xsqlBinTables opts),
       ("--all-concept-tables", tshow $ xallConceptTables opts),
       ("--context", tshow $ xcompiledContext opts),
+      ("--for-frontend", tshow $ xforFrontend opts),
       ("--interfaces", tshow $ xgenInterfaces opts),
       ("--namespace", tshow $ xnamespace opts),
       ( "--crud-defaults",

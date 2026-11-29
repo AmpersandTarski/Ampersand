@@ -11,12 +11,14 @@ ROLE ExecEngine MAINTAINS InitializeSchaapCounters
 RULE InitializeSchaapCounters : I[Schaap] |- schaapCounter;schaapCounter~
 VIOLATION (TXT "{EX} InsPair;schaapCounter;Schaap;", SRC I, TXT ";SchaapCounter;5")
 
-INTERFACE Geiten:  V[SESSION*Geit]   CRuD BOX [ Geit:   I cRud, Number: geitCounter   cRud]
-INTERFACE Schapen: V[SESSION*Schaap] CRuD BOX [ Schaap: I cRud, Number: schaapCounter cRud]
-
 POPULATION Geit   CONTAINS [ "Geit1" ]
 POPULATION Schaap CONTAINS [ "Schaap1" ]
 
 ENDCONTEXT
 
+INTERFACE Geiten:  V[SESSION*Geit]   CRuD BOX [ Geit:   I cRud, Number: geitCounter   cRud]
+INTERFACE Geiten ON Issue711
+
+INTERFACE Schapen: V[SESSION*Schaap] CRuD BOX [ Schaap: I cRud, Number: schaapCounter cRud]
+INTERFACE Schapen ON Issue711
 

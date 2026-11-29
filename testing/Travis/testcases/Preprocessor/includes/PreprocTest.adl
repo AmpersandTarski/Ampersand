@@ -5,6 +5,9 @@ INCLUDE "./PreprocTestPopulation.adl" --# [ "!GenerateErrorIfThisVarIsSet" ]
 RELATION r1[A*B1]
 RELATION r2[A*B2]
 
+--#IF ErrorIfUnset
+ENDCONTEXT
+
 INTERFACE Test: I[SESSION] cRud BOX <TABLE sortable hideEmptyTable>
   [ "Vars": V[SESSION*Var] cRud 
   , "NoVars": V[SESSION*NoVar] cRud 
@@ -28,7 +31,6 @@ INTERFACE Test: I[SESSION] cRud BOX <TABLE sortable hideEmptyTable>
 --#ENDIF
     ]
   ]
+INTERFACE Test ON PreprocTest1
 
---#IF ErrorIfUnset
-ENDCONTEXT
 --#ENDIF

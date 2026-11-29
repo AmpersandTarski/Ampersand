@@ -1,0 +1,5 @@
+CONTEXT Undeclared IN ENGLISH
+RELATION r[A*B]
+ENDCONTEXT
+-- A use finds its declaration in its own file, and this file declares no interface As.
+INTERFACE As ON Undeclared FOR User

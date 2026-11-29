@@ -277,10 +277,12 @@ The second line puts the permits on the database `Registry`, where the register 
 The third line puts both on a database called `Kaart`.
 In all three cases the two contexts land on one database.
 
-A database has one application: that of the context on it which includes the other contexts on it.
+`NAMED` names the back-end of a context, with its database.
+Without it, the back-end carries the name of the context, so `CONTEXT Permits NAMED Registry INCLUDES Registry` puts `Permits` on the back-end of `Registry`.
+A back-end is the application of the context on it which includes the other contexts on it.
 That context installs the database, with the tables of every context on it, and guards the rules of those contexts.
-The other contexts on the database have no application of their own, so their interfaces are not generated; the compiler says so in a warning.
-Give a context a database of its own if it needs an application of its own.
+The interfaces of every context on the database run on that back-end, so the back-end offers the interfaces of all of them.
+An interface of `Registry` keeps its prefix there, as `Registry.People`.
 
 Within one database the tables are laid out as in a single context: a univalent relation to a concept on the same database is a column in the table of that concept, and concepts that a classification relates share a table.
 A relation to a concept on another database gets a table of its own, and a classification across two databases does not make the concepts share a table.
@@ -319,8 +321,29 @@ CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
 
 - Inclusion has no cycles: a context cannot include itself, directly or by way of another context. That is what lets a context be deployed without the contexts that include it.
 - The roles keep their names in every context, and so do the concept `SESSION` and the name space `PrototypeContext`, which belong to Ampersand itself.
-- The interfaces of a context are the user interface of its own application. Another context cannot refer to them.
+- An interface does not travel along an inclusion. It runs on the back-end of the context that its use names after `ON`, and an including context that wants the interface of an included context declares and uses one of its own.
 - Preprocessor variables follow the file name: `Registry FROM "registry.adl" [ "Developing" ] AS Reg`.
+
+#### Front-ends
+
+A back-end can have several front-ends, and a front-end talks to one back-end.
+A front-end offers the interfaces of its back-end that are meant for its roles:
+
+```text
+FRONTEND <name> ON <context> (FROM <filename>)? (FOR <role> (',' <role>)*)?
+```
+
+```text
+FRONTEND Desk ON Registry FOR Clerk
+FRONTEND Counter ON Permits FOR Citizen
+```
+
+`Desk` offers the interfaces of the back-end of `Registry` that are for the role `Clerk` or a role below it, and the interfaces without `FOR`.
+Without `FOR`, a front-end offers every interface of its back-end.
+A front-end that shows data of several contexts gets a context of its own that includes them, with the interfaces it needs.
+Statements about one front-end are joined, also when they stand in different files.
+The compiler refuses a combination that no deployment can realise, such as a front-end that talks to two back-ends, or a front-end with the name of a back-end.
+[Compiling and deploying](#compiling-and-deploying) tells what `ampersand deploy` makes of a front-end.
 
 #### Rules, classifications and writing
 
@@ -385,8 +408,12 @@ The names are made from the name of the rule, so a relaxed invariant needs a nam
 `ampersand check`, `proto` and the other commands compile the first context in the file you give them, together with the contexts it reaches.
 The option `--context` compiles another context of the system, by its name or alias in that file.
 A context that shares its database with a context that includes it cannot be compiled by itself, because it has no application of its own: compile the context that includes it.
-The command [`ampersand deploy`](../the-command-line-tool.md#deploy) generates a compose file and a Dockerfile for every database.
+The command [`ampersand deploy`](../the-command-line-tool.md#deploy) generates a compose file and a Dockerfile for every back-end and every front-end.
 The compose file takes the name of every database from the environment, with the name in the script as the default.
+Every back-end gets a database user of its own, with every right on its own database, `SELECT` on the databases it reads,
+and `SELECT`, `INSERT`, `UPDATE` and `DELETE` on a database it writes: where it enforces a rule on a relation of another context, classifies into a concept of another context, or has an interface that can change its data.
+A front-end is a web server that serves the interfaces of its front-end and passes the requests to `/api/` on to its back-end, so the browser sees one origin.
+The option `--for-frontend` of `ampersand proto` generates the interfaces of one front-end.
 
 ## The PATTERN statement
 
@@ -1228,16 +1255,24 @@ A _interface_ is a component of an information system. During the time that this
 
 #### Syntax and Meaning {#syntax-of-interface-statement}
 
-Note: The interface definition must be outside a pattern
-
-An interface specification has the following structure. It is identical for user interfaces (`INTERFACE`) and application programming interfaces (`API`).
+Since Ampersand 6, an interface stands outside every `CONTEXT` block, and its declaration is separate from its use.
+The declaration says what the interface shows; the use says on which context it runs and for which roles.
+The declaration is identical for user interfaces (`INTERFACE`) and application programming interfaces (`API`).
 
 ```
-INTERFACE <name> <forRoles>? : <term> <crud>? <view>? <subinterface>?
-API       <name> <forRoles>? : <term> <crud>? <view>? <subinterface>?
+TRANSACTIONAL? INTERFACE <name> : <term> <crud>? <view>? <subinterface>?
+TRANSACTIONAL? API       <name> : <term> <crud>? <view>? <subinterface>?
+
+INTERFACE <name> ON <context> (FROM <filename>)? (FOR <roleTerm> (',' <roleTerm>)*)?
 ```
 
-The name of an interface must be unique within the context. The [term](./terms) defines the atoms to which the interface can be applied. The (optional) crud annotation constrains the possible interactions a user can do. The (optional) views determine what the interface will look like. If no view is specified, the interface will look like the screenshot above. Finally the sub-interface contains all the contents, i.e. the fields, field names and the constraints on them.
+The use puts the interface on the back-end of the context after `ON`.
+`FROM` names the file in which that context stands, and is left out if it is the same file.
+A use finds its declaration in the file in which the use stands, or in a file that the context brings in with `INCLUDE`.
+The names in the declaration are those of the context after `ON`, and the compiler checks the declaration for every use.
+[Interfaces](./interfaces.md#syntax-of-interface-statements) gives an example.
+
+The name of an interface must be unique among the interfaces on a context. The [term](./terms) defines the atoms to which the interface can be applied. The (optional) crud annotation constrains the possible interactions a user can do. The (optional) views determine what the interface will look like. If no view is specified, the interface will look like the screenshot above. Finally the sub-interface contains all the contents, i.e. the fields, field names and the constraints on them.
 
 The hierarchy of boxes in an interface comes from the following (recursive) syntax of `<subinterface>`.
 
@@ -2099,10 +2134,12 @@ CONTEXT CurrentDate
    RULE InitDate LABEL "Initialize today's date" : I[SESSION] |- sessionToday;sessionToday~
    VIOLATION (TXT "{EX} SetToday;sessionToday;SESSION;", SRC I, TXT ";Date")
 
+ENDCONTEXT
+
 INTERFACE Overview : "_SESSION" cRud
 BOX [ date : sessionToday cRuD ]
+INTERFACE Overview ON CurrentDate
 
-ENDCONTEXT
 ```
 
 If you run this program, this is what you'll see

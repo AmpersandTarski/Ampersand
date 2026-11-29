@@ -37,10 +37,12 @@ RULE Belangen : I[Verwachting] |- expBelang;expBelang~
 
 ENDPATTERN
 ------------------------------------------------------------
-INTERFACE Gewetensvraag FOR BFeigenaar : I[Gewetensvraag]
+ENDCONTEXT
+
+------------------------------------------------------------
+INTERFACE Gewetensvraag : I[Gewetensvraag]
 BOX[ Criterium : criterium
    , Impact : oblImpact
    , Belang : expBelang
    ]
-------------------------------------------------------------
-ENDCONTEXT
+INTERFACE Gewetensvraag ON ARM20Test7 FOR BFeigenaar

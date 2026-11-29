@@ -10,11 +10,13 @@ CONTEXT PrototypeContext IN ENGLISH
     RELATION PrototypeContext.label[PrototypeContext.Role*PrototypeContext.Label] [UNI] --TODO: Should be TOT as wel, but that still gives problems.
         POPULATION PrototypeContext.label[PrototypeContext.Role*PrototypeContext.Label] CONTAINS [ ("Anonymous", "Anonymous"), ("Any", "Any") ]
 
-    API PrototypeContext.AllRoles LABEL "All roles" FOR SYSTEM : V[ONE*PrototypeContext.Role] BOX
-        [ "id"              : I
-        , "label"           : PrototypeContext.label[PrototypeContext.Role*PrototypeContext.Label]
-        -- , "maintains"       : 
-        -- , "interfaces"      :
-        ]
-
 ENDCONTEXT
+
+API PrototypeContext.AllRoles LABEL "All roles" : V[ONE*PrototypeContext.Role] BOX
+    [ "id"              : I
+    , "label"           : PrototypeContext.label[PrototypeContext.Role*PrototypeContext.Label]
+    -- , "maintains"       : 
+    -- , "interfaces"      :
+    ]
+INTERFACE PrototypeContext.AllRoles ON PrototypeContext FOR SYSTEM
+

@@ -9,9 +9,10 @@ POPULATION Account CONTAINS [ "god" ]
 RELATION sessionLoginAssist[SESSION*SESSION] [PROP]
 RELATION r[Account*Message]
 
+ENDCONTEXT
+
 INTERFACE Login : "_SESSION"[SESSION]
 BOX[ "Please help" : sessionLoginAssist <SessionProperty>
     , " " : sessionLoginAssist;V[SESSION*SESSION];V[SESSION*Account];(-I[Account]!"god");V[Account*Message];"There are no Accounts!!!"[Message]
     ]
-
-ENDCONTEXT
+INTERFACE Login ON Issue152

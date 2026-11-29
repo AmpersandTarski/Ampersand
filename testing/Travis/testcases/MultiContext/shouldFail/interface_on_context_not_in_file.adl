@@ -1,0 +1,6 @@
+CONTEXT Here IN ENGLISH
+RELATION r[A*B]
+ENDCONTEXT
+INTERFACE As : "_SESSION";V[SESSION*A] BOX [ "b" : r ]
+-- The context Elsewhere is not in this file, and the use does not say with FROM where it is.
+INTERFACE As ON Elsewhere

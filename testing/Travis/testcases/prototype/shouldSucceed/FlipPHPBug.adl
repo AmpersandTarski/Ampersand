@@ -4,17 +4,20 @@ CLASSIFY Lime ISA Citrus
 
 RELATION ownsCitrus[Person*Citrus]
 
-INTERFACE Overview : I[ONE]
-BOX [ "All people" : V[ONE*Person]
-    ]
-
-INTERFACE Person : I[Person]
-BOX [ "php error 1" : (ownsCitrus;(I[Lime];I[Citrus]));(I[Citrus];I[Citrus])~  -- Bug, gives php error
-    , "php error 2" : (ownsCitrus;I[Citrus]~)                                  -- Same, probably related
-    ]
-
 POPULATION ownsCitrus[Person*Citrus] CONTAINS
   [ ("martijn", "lime1")
   ]
 
 ENDCONTEXT
+
+INTERFACE Overview : I[ONE]
+BOX [ "All people" : V[ONE*Person]
+    ]
+INTERFACE Overview ON FlipPHPBug
+
+INTERFACE Person : I[Person]
+BOX [ "php error 1" : (ownsCitrus;(I[Lime];I[Citrus]));(I[Citrus];I[Citrus])~  -- Bug, gives php error
+    , "php error 2" : (ownsCitrus;I[Citrus]~)                                  -- Same, probably related
+    ]
+INTERFACE Person ON FlipPHPBug
+

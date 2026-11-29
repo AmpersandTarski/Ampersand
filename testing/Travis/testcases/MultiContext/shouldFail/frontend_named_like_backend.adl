@@ -1,0 +1,5 @@
+CONTEXT Permits IN ENGLISH
+RELATION applicant[Permit*Person] [UNI]
+ENDCONTEXT
+-- The back-end of Permits is the service permits, so the front-end cannot have that name.
+FRONTEND Permits ON Permits

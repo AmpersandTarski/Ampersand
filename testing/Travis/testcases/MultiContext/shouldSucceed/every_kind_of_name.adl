@@ -7,7 +7,6 @@ This context refers to each kind of thing by its name with the prefix.
 The interfaces of the included context are the user interface of its own application,
 so this context cannot refer to them. +}
 
-
 RELATION student[Lib.Member*Student] [UNI]
 POPULATION student[Lib.Member*Student] CONTAINS [ ("m1", "s1") ]
 
@@ -21,11 +20,13 @@ PURPOSE CONCEPT Lib.Book {+ The campus insures the books. +}
 PURPOSE PATTERN Lib.Lending {+ The campus pays for lending. +}
 PURPOSE ENFORCE Lib.markLoans {+ The campus counts the loans. +}
 
-INTERFACE Students FOR Librarian : "_SESSION";V[SESSION*Student] BOX
+ENDCONTEXT
+
+INTERFACE Students : "_SESSION";V[SESSION*Student] BOX
   [ "member" : student~ <Lib.memberView>
   , "books" : student~;Lib.borrower~
   , "novels" : student~;Lib.borrower~;I[Lib.Novel]
   , "on loan" : student~;Lib.borrower~;Lib.onLoan
   ]
+INTERFACE Students ON Campus FOR Librarian
 
-ENDCONTEXT

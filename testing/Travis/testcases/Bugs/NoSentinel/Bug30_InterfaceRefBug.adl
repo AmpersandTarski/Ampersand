@@ -13,16 +13,20 @@ RELATION trees[A*Tree] =   [ ("a1", "Fern"); ("a1", "Willow")
 
 RELATION dummy[SESSION*SESSION]
 
-INTERFACE Buggy FOR Dummy : I[SESSION]
+ENDCONTEXT
+
+INTERFACE Buggy : I[SESSION]
 BOX [ "inline"   : V[SESSION*A] BOX [ "Atom" : I[A] ]
     , "ref"      : V[SESSION*A] INTERFACE Ref
     , "buggyRef" : I[SESSION]   INTERFACE BuggyRef
     ]
-    
+INTERFACE Buggy ON Bug30InterfaceRefBug FOR Dummy
+
 INTERFACE Ref : I[A]
 BOX [ "Atom" : I[A] ]
+INTERFACE Ref ON Bug30InterfaceRefBug
 
 INTERFACE BuggyRef : V[SESSION*A]
 BOX [ "Atom" : I[A] ]
+INTERFACE BuggyRef ON Bug30InterfaceRefBug
 
-ENDCONTEXT

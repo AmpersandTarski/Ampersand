@@ -504,9 +504,10 @@ pCtx2aCtx
       -- Note: warnCartesianProducts is now emitted by pCtx2Fspec, because it needs FSpec
       -- (for normalization and SQL generation) when --verbose is active.
       actx' <- markDerivedViews actx -- Under --derived-views: which ENFORCE r := term statements become views (issue #1744)
-      -- In a system of contexts, the interfaces of another context have served their purpose now:
-      -- they told the type checker which concepts hold objects. They belong to the application of their own context.
-      return actx' {ctxifcs = filter (isNothing . ownerLabel . name) (ctxifcs actx')}
+      -- In a system of contexts, an interface runs on the back-end of the database of its context.
+      -- The interfaces of a context on another database have served their purpose now:
+      -- they told the type checker which concepts hold objects. They belong to the back-end of their own database.
+      return actx' {ctxifcs = filter (maybe True (`elem` labelsOnOwnDatabase p_metas) . ownerLabel . name) (ctxifcs actx')}
     where
       -- \| The pairs of all ROLE ... ISA ... statements in this context and its patterns (issue #1376).
       aRoleIsas :: [A_RoleIsa]

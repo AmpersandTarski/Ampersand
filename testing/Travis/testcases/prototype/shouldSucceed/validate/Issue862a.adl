@@ -46,19 +46,27 @@ POPULATION husband CONTAINS
     , ("Janny","Stef")
     , ("Marian","Timo")
     ]
+   
+ENDCONTEXT
+
 INTERFACE Persons: V[SESSION*Person] cRud BOX <TABLE sortable hideEmptyTable>
    [ persons: I 
 --    , husband: husband
 --    , wife : husband~
    ]
+INTERFACE Persons ON Issue862a
+
 INTERFACE Males: V[SESSION*Male] cRud BOX <TABLE sortable hideEmptyTable>
    [ persons: I 
    , wife : husband~
    ]
+INTERFACE Males ON Issue862a
+
 INTERFACE Females: V[SESSION*Female] cRud BOX <TABLE sortable hideEmptyTable>
    [ persons: I 
    , husband: husband]
-   
+INTERFACE Females ON Issue862a
+
 INTERFACE Person: I[Person] cRud BOX
    [ father : father 
    , person : I[Person]
@@ -73,4 +81,4 @@ INTERFACE Person: I[Person] cRud BOX
 --    , sons : father~;I[Male]
             -- \/ (mothersChilds;I[Male
    ]
-ENDCONTEXT
+INTERFACE Person ON Issue862a

@@ -16,8 +16,11 @@ POPULATION readingList[Library.Book*Pupil] CONTAINS [ ("b2", "pupil1") ]
 RULE borrowedByPupil : Library.borrower |- Library.borrower;pupil~;pupil
 MEANING "Every borrower of a book is a pupil."
 
+ENDCONTEXT
+
 INTERFACE Pupils : "_SESSION";V[SESSION*Pupil] cRud BOX
   [ "member" : pupil;Library.memberName cRud
   , "books" : readingList~;Library.title cRud
   ]
-ENDCONTEXT
+INTERFACE Pupils ON School
+

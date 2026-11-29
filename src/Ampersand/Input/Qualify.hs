@@ -32,6 +32,8 @@ where
 import Ampersand.Basics
 import Ampersand.Core.ParseTree
 import Ampersand.Input.ADL1.CtxError
+import Ampersand.Input.ADL1.Parser (Frontend (..))
+import RIO.Char (isAlphaNum, toLower)
 import qualified RIO.List as L
 import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
@@ -100,7 +102,9 @@ data System = System
     sysNodes :: !(Map.Map ContextKey SystemNode),
     sysEdges :: !(Map.Map ContextKey [SystemEdge]),
     -- | the databases that the inclusion statements name with NAMED: the context, the name and the statement
-    sysNamed :: ![(ContextKey, Text, Origin)]
+    sysNamed :: ![(ContextKey, Text, Origin)],
+    -- | the front-ends of the system, each with the context whose back-end it talks to
+    sysFrontends :: ![(ContextKey, Frontend)]
   }
 
 -- | The database of every context of the system.
@@ -293,8 +297,13 @@ flattenSystem sys = do
       dbOf k = fromMaybe (snd k) (Map.lookup k dbs)
   isRoot dbs rootOf
   traverse_ (knowsInstaller labels dbOf rootOf) labels
+  frontends <- systemFrontends dbOf
   viewer <- renamed (sysViewer sys)
-  others <- traverse (fmap withoutInterfaces . renamed . fst) labels
+  -- An interface runs on the back-end of its context. The back-end of a database is the application
+  -- of the context that installs it, so the interfaces of the other contexts on that database are its interfaces too.
+  -- The interfaces of a context on another database belong to the back-end of that database.
+  let onOwnDatabase k = dbOf k == dbOf (sysViewer sys)
+  others <- traverse (\(k, _) -> (if onOwnDatabase k then id else withoutInterfaces) <$> renamed k) labels
   let joined = foldl' mergeContexts viewer others
   views <- traverse (\(k, l) -> (,) l <$> systemLabels sys {sysViewer = k}) labels
   -- The table of a context that shares its database with the context that installs it
@@ -303,23 +312,60 @@ flattenSystem sys = do
         | rootOf k == k = pure Nothing
         | otherwise = L.lookup k <$> systemLabels sys {sysViewer = rootOf k}
   prefixes <- traverse (\(k, _) -> (,) k <$> prefixOf k) labels
-  addWarnings (concatMap (noApplication dbOf rootOf) labels)
-    $ pure
-      joined
-        { ctx_metas =
-            ctx_metas joined
-              <> [mkForeignMeta (posOf k) l (snd k) | (k, l) <- labels]
-              <> [mkFileMeta (posOf k) l (fst k) | (k, l) <- labels]
-              <> [ mkLabelViewMeta (posOf g) owner here there
-                   | (owner, theirs) <- views,
-                     (g, there) <- theirs,
-                     Just here <- [L.lookup g labels]
-                 ]
-              <> [mkDatabaseMeta (posOf (sysViewer sys)) Nothing (dbOf (sysViewer sys)) Nothing | not (null labels)]
-              <> [mkDatabaseMeta (posOf k) (Just l) (dbOf k) (join (L.lookup k prefixes)) | (k, l) <- labels]
-              <> concatMap relaxed (sysViewer sys : map fst labels)
-        }
+  pure
+    joined
+      { ctx_metas =
+          ctx_metas joined
+            <> [mkForeignMeta (posOf k) l (snd k) | (k, l) <- labels]
+            <> [mkFileMeta (posOf k) l (fst k) | (k, l) <- labels]
+            <> [ mkLabelViewMeta (posOf g) owner here there
+                 | (owner, theirs) <- views,
+                   (g, there) <- theirs,
+                   Just here <- [L.lookup g labels]
+               ]
+            <> [mkDatabaseMeta (posOf (sysViewer sys)) Nothing (dbOf (sysViewer sys)) Nothing | not (null labels)]
+            <> [mkDatabaseMeta (posOf k) (Just l) (dbOf k) (join (L.lookup k prefixes)) | (k, l) <- labels]
+            <> concatMap relaxed (sysViewer sys : map fst labels)
+            <> [mkFrontendMeta (feOrigin fe) (feName fe) (dbOf k) (map (fullName . rlName) (feRoles fe)) | (k, fe) <- frontends]
+      }
   where
+    -- A front-end has one back-end, that of the database of its context.
+    -- Two statements about one front-end that give it two back-ends describe no architecture that can be built,
+    -- and neither does a front-end whose service has the name of a back-end or of another front-end.
+    systemFrontends dbOf = do
+      let byName = Map.fromListWith (flip (<>)) [(feName fe, [(k, fe)]) | (k, fe) <- sysFrontends sys]
+          service = T.map toLower . T.filter isAlphaNum
+          backends = L.nub (map dbOf (Map.keys (sysNodes sys)))
+      traverse_
+        ( \(nm, uses) -> case L.nub (map (dbOf . fst) uses) of
+            _ : _ : _ ->
+              mkSystemError
+                (map (feOrigin . snd) uses)
+                [ "The front-end " <> nm <> " talks to two back-ends: " <> T.intercalate " and " (L.nub (map (dbOf . fst) uses)) <> ".",
+                  "  A front-end has one back-end. Give each back-end a front-end of its own."
+                ]
+            _ -> pure ()
+        )
+        (Map.toList byName)
+      traverse_
+        ( \nm ->
+            when (service nm `elem` map service backends || service nm == "db")
+              $ mkSystemError
+                [feOrigin fe | (_, fe) <- sysFrontends sys, feName fe == nm]
+                ["The front-end " <> nm <> " has the name of a back-end, so the two would be one service. Give the front-end another name."]
+        )
+        (Map.keys byName)
+      traverse_
+        ( \grp -> case grp of
+            a : _ : _ ->
+              mkSystemError
+                [feOrigin fe | (_, fe) <- sysFrontends sys, service (feName fe) == service a]
+                ["The front-ends " <> T.intercalate " and " grp <> " get the same name as a service. Give one of them another name."]
+            _ -> pure ()
+        )
+        (L.groupBy ((==) `on` service) (L.sortOn service (Map.keys byName)))
+      pure (sysFrontends sys)
+
     -- The application of a database is the application of the context that includes the other contexts on it.
     isRoot dbs rootOf =
       let k = sysViewer sys
@@ -342,20 +388,6 @@ flattenSystem sys = do
                 "  The tables of that database carry the names that " <> snd r <> " gives them.",
                 "  Include " <> snd r <> " as well, which adds no database, or give " <> snd k <> " a database of its own with NAMED."
               ]
-    -- A context that shares its database with the context that installs it has no application of its own.
-    noApplication dbOf rootOf (k, _)
-      | rootOf k == k = []
-      | otherwise =
-          [ mkNoApplicationWarning
-              (posOf k)
-              (snd k)
-              (dbOf k)
-              (snd (rootOf k))
-              (map fullName (interfacesOf (nodeCtx n)))
-            | Just n <- [Map.lookup k (sysNodes sys)],
-              not (null (interfacesOf (nodeCtx n)))
-          ]
-    interfacesOf ctx = ctx_ifcs ctx
     labelOf' labels k = [l | Just l <- [L.lookup k labels]]
     -- A context relaxes an invariant of a context it includes by assigning the rule to a role.
     -- The rule is an invariant there if the script of that context assigns it to no role.

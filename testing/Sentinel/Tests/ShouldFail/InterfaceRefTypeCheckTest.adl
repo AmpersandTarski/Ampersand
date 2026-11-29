@@ -9,31 +9,38 @@ CONCEPT Vehicle ""
 RELATION name[Animal*String] [UNI]
 RELATION brand[Vehicle*String] [UNI]
 
+ENDCONTEXT
+
 -- Case 1: Valid - parent has Dog (specific), references interface with Animal (general)
 -- geq Animal Dog = Just True (Animal is more general than Dog)
 -- This should SUCCEED
-INTERFACE Case1Valid FOR User: I[Dog]
+INTERFACE Case1Valid: I[Dog]
     INTERFACE AnimalInterface
+INTERFACE Case1Valid ON InterfaceRefTypeCheckTest FOR User
 
-INTERFACE AnimalInterface FOR User: I[Animal] BOX
+INTERFACE AnimalInterface: I[Animal] BOX
     [ "Name" : name ]
+INTERFACE AnimalInterface ON InterfaceRefTypeCheckTest FOR User
 
 -- Case 2: Invalid - parent has Animal (general), references interface with Dog (specific)  
 -- geq Dog Animal = Just False (Dog is more specific than Animal)
 -- This should FAIL with error
-INTERFACE Case2Invalid FOR User: I[Animal]
+INTERFACE Case2Invalid: I[Animal]
     INTERFACE DogInterface
+INTERFACE Case2Invalid ON InterfaceRefTypeCheckTest FOR User
 
-INTERFACE DogInterface FOR User: I[Dog] BOX
+INTERFACE DogInterface: I[Dog] BOX
     [ "Name" : name ]
+INTERFACE DogInterface ON InterfaceRefTypeCheckTest FOR User
 
 -- Case 3: Unrelated - parent has Animal, references interface with Vehicle (unrelated)
 -- geq Vehicle Animal = Nothing (unrelated concepts)
 -- This should FAIL with error
-INTERFACE Case3Unrelated FOR User: I[Animal]
+INTERFACE Case3Unrelated: I[Animal]
     INTERFACE VehicleInterface
+INTERFACE Case3Unrelated ON InterfaceRefTypeCheckTest FOR User
 
-INTERFACE VehicleInterface FOR User: I[Vehicle] BOX
+INTERFACE VehicleInterface: I[Vehicle] BOX
     [ "Brand" : brand ]
+INTERFACE VehicleInterface ON InterfaceRefTypeCheckTest FOR User
 
-ENDCONTEXT

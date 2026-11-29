@@ -22,9 +22,11 @@ POPULATION beheerder[Bed*Tuinder] CONTAINS
   ; ("b5", "Chidi")
   ]
 
+ENDCONTEXT
+
 INTERFACE Bedden : "_SESSION";V[SESSION*Bed] CRuD BOX<TABLE>
   [ "bed" : naam CRUD
   , "beheerder" : beheerder CRUD
   ]
+INTERFACE Bedden ON Tuin
 
-ENDCONTEXT

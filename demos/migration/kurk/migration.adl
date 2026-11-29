@@ -32,17 +32,20 @@ ENFORCE fixTotalR : fixedTotalR >: I[new.A] /\ new.r;new.r~
 -- In the desired system, where no role maintains it, the same rule is a blocking invariant.
 ROLE User MAINTAINS new.totalR
 
+ENDCONTEXT
+
 -- The screen of the desired system, so that a user of the migration system works as in the desired system.
-INTERFACE Kurk FOR User : "_SESSION";V[SESSION*new.A] CRuD BOX<TABLE>
+INTERFACE Kurk : "_SESSION";V[SESSION*new.A] CRuD BOX<TABLE>
   [ "A" : I cRud
   , "B" : new.r CRUD
   ]
+INTERFACE Kurk ON Migration FOR User
 
 -- The two systems side by side, as in figure 4 of the paper.
-INTERFACE Migration FOR User : "_SESSION";V[SESSION*old.A] cRud BOX<TABLE>
+INTERFACE Migration : "_SESSION";V[SESSION*old.A] cRud BOX<TABLE>
   [ "A" : I cRud
   , "old r" : old.r cRud
   , "new r" : new.r CRUD
   ]
+INTERFACE Migration ON Migration FOR User
 
-ENDCONTEXT

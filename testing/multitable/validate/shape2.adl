@@ -36,7 +36,14 @@ RULE r15 : I[C] |- naam;naam~
 RULE r16 : naam~;naam |- I[Text]
 RULE r17 : I[B] /\ naam;naam~ |- rb;rb~
 ROLE Tester MAINTAINS r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r13, r14, r15, r16, r17
-INTERFACE Cs : "_SESSION";V[SESSION*C] cRud BOX [ naam : naam cRud ]
-INTERFACE As : "_SESSION";V[SESSION*A] cRud BOX [ naam : naam cRud, ra : ra cRud, link : link cRud, refc : refc cRud ]
-INTERFACE Bs : "_SESSION";V[SESSION*B] cRud BOX [ naam : naam cRud, rb : rb cRud ]
 ENDCONTEXT
+
+INTERFACE Cs : "_SESSION";V[SESSION*C] cRud BOX [ naam : naam cRud ]
+INTERFACE Cs ON Shape2
+
+INTERFACE As : "_SESSION";V[SESSION*A] cRud BOX [ naam : naam cRud, ra : ra cRud, link : link cRud, refc : refc cRud ]
+INTERFACE As ON Shape2
+
+INTERFACE Bs : "_SESSION";V[SESSION*B] cRud BOX [ naam : naam cRud, rb : rb cRud ]
+INTERFACE Bs ON Shape2
+

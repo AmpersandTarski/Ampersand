@@ -149,7 +149,7 @@ To refer to `Towns.Town`, `Permits` states that it includes `Towns`.
 *Impact in production:* none.
 
 **The interfaces of a context belong to its own application.**
-*DC-14 · decided · 2026-10-07*
+*DC-14 · replaced by DC-22 and DC-23 · 2026-10-07*
 
 The compiler does not join the interfaces of an included context, so another context cannot refer to them.
 
@@ -331,7 +331,7 @@ counted from 1 for contexts with the same name.
 *Impact in production:* one container per context.
 
 **Contexts with the same database name land on one database, which has one application.**
-*DC-21 · decided · 2026-10-16*
+*DC-21 · decided · 2026-10-16 · the part about interfaces replaced by DC-23*
 
 The word `NAMED` in an inclusion statement names the database of a context, on either side of `INCLUDES`.
 Without it, the database carries the name of the context; two unnamed contexts with the same name are numbered
@@ -403,17 +403,116 @@ unless it is a name space of Ampersand itself.**
 
 *Impact in production:* none for scripts without name spaces of their own.
 
+## Interfaces, back-ends and front-ends
+
+**An interface stands outside every CONTEXT block, and its declaration is separate from its use.**
+*DC-22 · decided · 2026-11-29*
+
+A declaration says what an interface shows: `INTERFACE Plots : "_SESSION";V[SESSION*Plot] cRud BOX<TABLE> [ ... ]`.
+A use puts it on the back-end of a context, for roles: `INTERFACE Plots ON Garden FROM "garden.adl" FOR Volunteer`.
+`ON` is required; `FROM` names the file in which that context stands, which has to contain it, and is left out for the same file.
+A use finds its declaration in the file in which it stands, or in another file of the same context, such as a file brought in with `INCLUDE`.
+The names in a declaration are those of the context after `ON`, and the compiler checks the declaration for every use.
+`TRANSACTIONAL` and `API` belong to the declaration, `FOR` to the use.
+An interface inside a block is an error that tells how to write it now; `scripts/interfaces-outside-contexts.py` rewrites a script.
+
+*Considerations:*
+
+1. Stef Joosten decided this on 29 November 2026, in four steps:
+   "De interfaces van een ingesloten context gaan we niet meer meenemen",
+   "Die komt voortaan ook buiten de context. Dat is dus breaking syntax, maar dat heb ik er voor over",
+   "INTERFACE i ON Gnu FOR Clerk", and "Ik wil de declaratie van de interface kunnen scheiden van het gebruik ervan."
+2. The migration of the RAMiCS 2024 paper shows why: the migration context wants the interfaces of `new` and not those of `old`.
+   It copies them, and the semantics of an inclusion stays simple: data and rules, no interfaces.
+3. An interface is not part of the semantics of a context, which consists of its concepts, relations and rules.
+   It is functionality that runs on a back-end, and the use says on which.
+4. `FROM` has one meaning in every statement: the file of a context, as in `INCLUDES Kurk FROM "existing.adl"`.
+5. A use finds its declaration in its own file, so that a name in a script means what that script says.
+6. Rejected: interfaces that travel along an inclusion (issue #1755), because the migration then gets the interfaces of `old`.
+   Rejected: `CONTEXT Gnu INTERFACE i : ...`, which couples the declaration to one context.
+   Rejected: interfaces in the block of a front-end, which lets an interface serve one front-end only,
+   while 23 of the 49 interfaces of a production model serve two to five roles.
+
+*Impact on the specification:* none; `MultiContext.adl` does not cover interfaces.
+
+*Impact in production:* every script with interfaces has to be rewritten once; the generated prototype is the same.
+
+**`NAMED` names the back-end of a context, and every interface on a database runs on its back-end.**
+*DC-23 · decided · 2026-11-29*
+
+A back-end is the application of the context that installs a database (DC-21).
+An interface runs on the back-end of its context, so the back-end offers the interfaces of every context on its database,
+an interface of another context under its prefix, such as `Registry.People`.
+
+*Considerations:*
+
+1. Stef Joosten, 29 November 2026: "Hij wijst inderdaad naar de back-end en niet naar de database", and the contexts on one back-end keep disjoint name spaces:
+   "We laten de naamruimtes disjunct om een reden, dus die moeten we dan niet op één hoop gooien."
+2. DC-21 left the interfaces of the other contexts on a database ungenerated, because one database has one application.
+   With DC-22 an interface is no longer joined by an inclusion; it is put on a context, and that context runs on the back-end of its database.
+3. The warning that such interfaces are not generated is gone.
+
+*Impact on the specification:* none.
+
+*Impact in production:* an application on a shared database offers the interfaces of every context on it.
+
+**A back-end has any number of front-ends, and a front-end has one back-end.**
+*DC-24 · decided · 2026-11-29*
+
+`FRONTEND Desk ON Registry FROM "registry.adl" FOR Clerk` describes a front-end that talks to the back-end of `Registry`
+and offers its interfaces for `Clerk`, for a role below it, and for every role. Without `FOR` it offers every interface of its back-end.
+A front-end that shows data of several contexts gets a context of its own that includes them.
+The statements about deployment stand outside every block, in the script or in a file of their own.
+The compiler joins them from all files of the system, and refuses only a combination that no architecture realises:
+a front-end that talks to two back-ends, or a front-end with the name of a back-end or of another front-end.
+`ampersand deploy` makes a front-end a web server that serves its interfaces and passes `/api/` on to its back-end,
+and `ampersand proto --for-frontend Desk` generates the interfaces of one front-end.
+
+*Considerations:*
+
+1. Stef Joosten, 29 November 2026: "Er is een goede reden voor één back-end per front-end, want dan kunnen we garanderen dat er één end-point is",
+   "Meerdere front-end applicaties per back-end is dus heel normaal", the statements in a file of their own or in the script "naar believen",
+   and "strijdig zijn feiten die niet leiden tot een bouwbare architectuur".
+2. The front-end passes the API on, so the browser sees one origin: the session cookie and the relative API path of the prototype framework work unchanged.
+   A front-end on another origin, as issue #1686 asks for a mobile app, needs the framework to change.
+3. A front-end chooses by role, because an interface already says for which roles it is meant;
+   a group of functions that is deployed together gets a role of its own.
+4. The language says nothing about containers; the compose file is generated, and Helm or another platform is a template on `system.json` outside the compiler.
+5. Rejected: a front-end per role by default. In a production model 23 of 49 interfaces serve two to five roles, so a role does not mark an application.
+
+*Impact on the specification:* none.
+
+*Impact in production:* a front-end is one more service in the compose file; a script without FRONTEND deploys as before.
+
+**One database user per back-end, with the rights of what its context reads and writes.**
+*DC-25 · decided · 2026-11-29 · issue [#1719](https://github.com/AmpersandTarski/Ampersand/issues/1719)*
+
+`ampersand deploy` writes `db-init/01-grants.sh`, which gives every back-end a user with every right on its own database,
+`SELECT` on every database it reads, and `SELECT`, `INSERT`, `UPDATE` and `DELETE` on every database it writes.
+A back-end writes a database where it enforces a rule on a relation of another context, where it classifies into a concept of another context,
+and where one of its interfaces can change a relation or a concept of another context.
+The compiler finds out by compiling every back-end as its image does, with the CRUD defaults of the image.
+
+*Considerations:*
+
+1. Solution 2 of [database-rights.md](database-rights.md), the recommended one; the migration scenario of the framework used the same rights in a file of its own.
+2. Stef Joosten, 29 November 2026, about writing through an interface: "Het scherm van Gnu ziet foo.wr en kan daar dus prima naartoe schrijven, als de INTERFACE hem tenminste de nodige rechten (crud) geeft."
+3. The ENFORCE statements of the contexts that a back-end reaches count as well, because its ExecEngine runs them (DC-16).
+4. The script reads the names of the databases from the environment of the database server, because the deployment may rename them.
+
+*Impact on the specification:* the relation `writes` counts interfaces.
+
+*Impact in production:* an application can no longer change a database that its context does not write; a defect that does is refused by the database.
+
 ## Still to decide
 
 1. `CONTEXT` or `MODULE` as the unit that gets a name space
    (the core team chose `MODULE` on 24 February 2023).
 2. How an application notices a change that another application made in a database it reads.
    Rules are evaluated on the current data, and the stored signals of a rule over another database are refreshed when the application next evaluates that rule.
-3. Which rights the database user of an application has on the databases of other contexts.
-   [database-rights.md](database-rights.md) reports what was measured and compares five solutions,
-   from one user with all rights to rights per table and column.
-   Databases on different servers belong here too.
+3. Databases on different servers. The rights on one server are decided in DC-25.
 4. Whether an including context writes a database directly, as it does now, or through the API of its owner.
+   DC-25 counts writing through an interface; it keeps the direct writing.
 5. Error positions: the checks of DC-3, DC-4 and DC-8 report the first line of the context,
    because a name in the parse tree carries no position.
 6. A warning for a context name that is covered by an alias and never used.

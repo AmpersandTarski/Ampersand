@@ -69,6 +69,8 @@ RULE minusStored : s - closed = notInClosure
 -- Both directions of what ENFORCE closed := r+ generates: one of each translation.
 RULE storedIsClosure : closed = r+
 
+ENDCONTEXT
+
 INTERFACE Differences : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"                 : I[Node]              cRud
@@ -80,5 +82,5 @@ INTERFACE Differences : "_SESSION"[SESSION] ; V[SESSION*Node]
    , "minusStored"          : s - closed           cRud
    , "closureMinusStored"   : r+ - closed          cRud
    ]
+INTERFACE Differences ON DifferenceOntoMaterialised
 
-ENDCONTEXT

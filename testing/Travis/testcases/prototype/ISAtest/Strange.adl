@@ -27,19 +27,23 @@ RELATION ownsLemons[Person*Lemon] =
   ; ("martijn", "strangeFruit")
   ]
 
-INTERFACE Overview FOR Dummy : I[SESSION]
+ENDCONTEXT
+
+INTERFACE Overview : I[SESSION]
 BOX [ "All oranges" : V[SESSION*Orange]
     , "All lemons" : V[SESSION*Lemon]
     ]
+INTERFACE Overview ON Strange FOR Dummy
 
 INTERFACE Orange : I[Orange]
 BOX [ "I" LABEL "" : I
     , "name" : name
     ]
+INTERFACE Orange ON Strange
 
 INTERFACE Lemon : I[Lemon]
 BOX [ "I" LABEL "" : I
     , "name" : name
     ]
+INTERFACE Lemon ON Strange
 
-ENDCONTEXT

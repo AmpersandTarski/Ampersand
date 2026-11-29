@@ -4,9 +4,10 @@ RELATION r1[A*B]
 RELATION r2[A*B]
 RELATION s[A*C]
 
+ENDCONTEXT
+
 INTERFACE Piet : I[B]
 BOX[ "label" : (r1 \/ r2)~;s
    BOX[ "label2" : I
    ]  ]
-
-ENDCONTEXT
+INTERFACE Piet ON Bug

@@ -27,6 +27,7 @@ import Ampersand.ADL1
     mergeContexts,
   )
 import Ampersand.Basics
+import Ampersand.Core.ParseTree (P_Interface (..), Traced (..))
 import Ampersand.Core.ShowPStruct (showP)
 import Ampersand.Input.ADL1.CtxError
   ( Guarded (..),
@@ -37,9 +38,12 @@ import Ampersand.Input.ADL1.CtxError
     whenCheckedM,
   )
 import Ampersand.Input.ADL1.Parser
-  ( Include (..),
+  ( FileStatement (..),
+    Frontend (..),
+    Include (..),
     Inclusion (..),
     InclusionItem (..),
+    InterfaceUse (..),
     pFile,
     pRule,
     pTerm,
@@ -175,17 +179,36 @@ parseThings wanted roots = do
     Checked root ws -> do
       gSys <- growSystem confinement [] (Map.singleton (loadedKey root) root)
       pure . addWarnings ws $ do
-        (nodes, edges, named) <- gSys
+        (nodes0, edges, named) <- gSys
+        -- An interface that a file uses on a context in another file belongs to that context.
+        nodes <- foldM attachForeign nodes0 (L.nubBy ((==) `on` (\(_, _, o) -> o)) [x | n <- Map.elems nodes0, x <- loadedForeignIfcs n])
+        frontends <- traverse (knownContext nodes) (L.nubBy ((==) `on` (feOrigin . snd)) [x | n <- Map.elems nodes0, x <- loadedFrontends n])
         let sys =
               System
                 { sysViewer = loadedKey root,
                   sysNodes = Map.map (\n -> SystemNode (loadedKey n) (loadedCtx n)) nodes,
                   sysEdges = edges,
-                  sysNamed = named
+                  sysNamed = named,
+                  sysFrontends = frontends
                 }
         viewer <- choose sys
         flattenSystem sys {sysViewer = viewer}
   where
+    attachForeign :: Map.Map ContextKey LoadedNode -> (ContextKey, P_Interface, Origin) -> Guarded (Map.Map ContextKey LoadedNode)
+    attachForeign nodes (k, ifc, orig) = case Map.lookup k nodes of
+      Just n -> pure (Map.insert k n {loadedCtx = (loadedCtx n) {ctx_ifcs = ctx_ifcs (loadedCtx n) <> [ifc]}} nodes)
+      Nothing -> notInSystem orig k
+    knownContext :: Map.Map ContextKey LoadedNode -> (ContextKey, Frontend) -> Guarded (ContextKey, Frontend)
+    knownContext nodes (k, fe)
+      | k `Map.member` nodes = pure (k, fe)
+      | otherwise = notInSystem (feOrigin fe) k
+    notInSystem :: Origin -> ContextKey -> Guarded a
+    notInSystem orig (file, nm) =
+      mkErrorReadingINCLUDE
+        (Just orig)
+        [ "The context " <> nm <> " in " <> T.pack (takeFileName file) <> " is not part of the system.",
+          "  A context is part of the system if the context you compile includes it, directly or indirectly."
+        ]
     choose :: System -> Guarded ContextKey
     choose sys
       | T.null wanted || wanted == snd (sysViewer sys) = pure (sysViewer sys)
@@ -208,7 +231,11 @@ data LoadedNode = LoadedNode
     -- | the files that this context consists of
     loadedFiles :: ![FilePath],
     -- | the inclusion statements in those files, each with its file and the names of the contexts in that file
-    loadedStmts :: ![(FilePath, [Name], Inclusion)]
+    loadedStmts :: ![(FilePath, [Name], Inclusion)],
+    -- | the interfaces that those files use on a context in another file, with that context and the use
+    loadedForeignIfcs :: ![(ContextKey, P_Interface, Origin)],
+    -- | the front-ends that those files state, each with its context
+    loadedFrontends :: ![(ContextKey, Frontend)]
   }
 
 -- | Read the contexts that the inclusion statements ask for, until nothing new is found.
@@ -335,13 +362,23 @@ loadNode confinement pcs = do
   pure $ do
     rs <- results
     ctx <- gCtx
+    let key = (pcCanonical (NE.head pcs), fullName (ctx_nm ctx))
+        infos = [(pcCanonical pc, info) | (pc, FromADL _ info) <- rs]
+    foreignIfcs <-
+      sequenceA
+        [ (k,,iuOrigin u) <$> declarationOf infos file u
+          | (file, info) <- infos,
+            (k, u) <- fiForeignUses info
+        ]
     pure
       LoadedNode
-        { loadedKey = (pcCanonical (NE.head pcs), fullName (ctx_nm ctx)),
+        { loadedKey = key,
           loadedRoot = NE.head pcs,
           loadedCtx = ctx,
           loadedFiles = map (pcCanonical . fst) rs,
-          loadedStmts = [(pcCanonical pc, fiBlocks info, st) | (pc, FromADL _ info) <- rs, st <- fiInclusions info]
+          loadedStmts = [(pcCanonical pc, fiBlocks info, st) | (pc, FromADL _ info) <- rs, st <- fiInclusions info],
+          loadedForeignIfcs = foreignIfcs,
+          loadedFrontends = [(fromMaybe key mk, fe) | (_, info) <- infos, (mk, fe) <- fiFrontends info]
         }
   where
     -- \| After collecting the results of all parsed files, we need to
@@ -363,11 +400,15 @@ loadNode confinement pcs = do
       -- Resolve the interface-format worksheets against the merged context, where the
       -- INTERFACE definitions and relations are finally available, and add the resulting
       -- populations. See 'xlsxIfcSheet2pops'.
-      let withXlsxIfcPops ctxs ws =
-            let merged = bar ctxs
-             in case concat <$> traverse (xlsxIfcSheet2pops doTrim (ctx_ifcs merged) (ctx_ds merged)) ifcSheets of
-                  Errors err -> Errors err
-                  Checked pops ws3 -> Checked merged {ctx_pops = ctx_pops merged <> pops} (ws <> ws3)
+      let infos = [(pcCanonical pc, info) | (pc, FromADL _ info) <- results]
+          withXlsxIfcPops ctxs ws = do
+            -- The interfaces that the files use on this context, with the declarations they find.
+            used <- attachUses infos
+            let merged0 = bar ctxs
+                merged = merged0 {ctx_ifcs = ctx_ifcs merged0 <> used}
+            case concat <$> traverse (xlsxIfcSheet2pops doTrim (ctx_ifcs merged) (ctx_ds merged)) ifcSheets of
+              Errors err -> Errors err
+              Checked pops ws3 -> Checked merged {ctx_pops = ctx_pops merged <> pops} (ws <> ws3)
       pure $ case triplesCtx of
         Nothing -> withXlsxIfcPops contexts warns
         Just (Checked pCtx ws2) -> withXlsxIfcPops (contexts <> [pCtx]) (warns <> ws2)
@@ -467,8 +508,50 @@ data FileInfo = FileInfo
   { -- | the inclusion statements in the file
     fiInclusions :: ![Inclusion],
     -- | the names of the contexts in the file
-    fiBlocks :: ![Name]
+    fiBlocks :: ![Name],
+    -- | the interfaces that the file declares
+    fiDecls :: ![P_Interface],
+    -- | the uses of an interface on the selected context
+    fiLocalUses :: ![InterfaceUse],
+    -- | the uses of an interface on a context in another file, with the file and the name of that context
+    fiForeignUses :: ![(ContextKey, InterfaceUse)],
+    -- | the front-ends of the file, with the file and the name of their context if that is not the selected context
+    fiFrontends :: ![(Maybe ContextKey, Frontend)]
   }
+
+-- | The declaration that a use of an interface names, with the roles of the use.
+--   A use finds its declaration in the file in which it stands, and else in another file of the same context,
+--   such as a file that it brings in with INCLUDE.
+declarationOf :: [(FilePath, FileInfo)] -> FilePath -> InterfaceUse -> Guarded P_Interface
+declarationOf infos file u =
+  case (\ds -> if null ds then [d | (_, info) <- others, d <- fiDecls info, ifc_Name d == iuName u] else ds) [d | (_, info) <- own, d <- fiDecls info, ifc_Name d == iuName u] of
+    [d] -> pure d {ifc_Roles = iuRoles u}
+    ds@(_ : _ : _) ->
+      mkErrorReadingINCLUDE
+        (Just (iuOrigin u))
+        [ "There are " <> tshow (length ds) <> " declarations of the interface " <> fullName (iuName u) <> ", so this use does not say which one it means.",
+          "  Every interface must have a unique name. The declarations stand at: " <> T.intercalate ", " (map (tshow . origin) ds) <> "."
+        ]
+    [] ->
+      mkErrorReadingINCLUDE
+        (Just (iuOrigin u))
+        [ "There is no declaration of the interface " <> fullName (iuName u) <> " in " <> T.pack (takeFileName file) <> ".",
+          "  Declare it outside every CONTEXT block: INTERFACE " <> fullName (iuName u) <> " : <term> <box>."
+        ]
+  where
+    (own, others) = L.partition ((== file) . fst) infos
+
+-- | The interfaces that the files of a context use on that context.
+--   Two uses of one declaration give one interface, for the roles of both.
+attachUses :: [(FilePath, FileInfo)] -> Guarded [P_Interface]
+attachUses infos = do
+  used <- sequenceA [declarationOf infos file u | (file, info) <- infos, u <- fiLocalUses info]
+  pure (map combine (L.groupBy ((==) `on` key) (L.sortOn key used)))
+  where
+    key d = (fullName (ifc_Name d), tshow (origin d))
+    combine ds = case ds of
+      d : tl -> d {ifc_Roles = concatMap ifc_Roles (d : tl)}
+      [] -> fatal "A group is never empty."
 
 -- | The result of parsing a single file. An .xlsx file additionally carries its raw
 --   interface-format worksheets ('XlsxIfcSheet'), which can only be resolved after all
@@ -603,31 +686,71 @@ parseSingleADL pc =
                       ["No bundled EXPRESS schema found for " <> schemaName <> " (looked for " <> T.pack schemaFile <> ")."]
         -- \| Take from the file the contexts that the candidate asks for.
         --   Fragments with the same context name are united.
-        chooseContexts :: ([Inclusion], [(P_Context, [Include])]) -> Guarded (SingleFileResult, [Include])
-        chooseContexts (inclusions, blocks) =
-          case chosen of
-            [] -> case pcSelect pc of
-              TheContext nm ->
-                mkErrorReadingINCLUDE
-                  (pcOrigin pc)
-                  [ "The file " <> T.pack filePath <> " contains no context with the name " <> fullName nm <> ".",
-                    "  It contains: " <> T.intercalate ", " (map fullName names) <> "."
-                  ]
-              _ ->
-                mkErrorReadingINCLUDE
-                  (pcOrigin pc)
-                  ["The file " <> T.pack filePath <> " contains inclusion statements and no context."]
-            (h, incls) : tl ->
-              pure (FromADL (foldl' mergeContexts h (map fst tl)) (FileInfo inclusions names), incls <> concatMap snd tl)
+        chooseContexts :: ([FileStatement], [(P_Context, [Include])]) -> Guarded (SingleFileResult, [Include])
+        chooseContexts (stmts, blocks) =
+          traverse_ insideBlock [(ctx_nm c, ifc) | (c, _) <- blocks, ifc <- ctx_ifcs c]
+            *> case chosen of
+              [] -> case pcSelect pc of
+                TheContext nm ->
+                  mkErrorReadingINCLUDE
+                    (pcOrigin pc)
+                    [ "The file " <> T.pack filePath <> " contains no context with the name " <> fullName nm <> ".",
+                      "  It contains: " <> T.intercalate ", " (map fullName names) <> "."
+                    ]
+                _ ->
+                  mkErrorReadingINCLUDE
+                    (pcOrigin pc)
+                    ["The file " <> T.pack filePath <> " contains inclusion statements and no context."]
+              (h, incls) : tl -> do
+                placedUses <- traverse (\u -> (u,) <$> place (iuContext u) (iuFrom u) (iuOrigin u)) [u | FsInterfaceUse u <- stmts]
+                placedFrontends <- traverse (\fe -> (fe,) <$> place (feContext fe) (feFrom fe) (feOrigin fe)) [fe | FsFrontend fe <- stmts]
+                let info =
+                      FileInfo
+                        { fiInclusions = [i | FsInclusion i <- stmts],
+                          fiBlocks = names,
+                          fiDecls = [d | FsInterface d <- stmts],
+                          fiLocalUses = [u | (u, Just Nothing) <- placedUses],
+                          fiForeignUses = [(k, u) | (u, Just (Just k)) <- placedUses],
+                          fiFrontends = [(mk, fe) | (fe, Just mk) <- placedFrontends]
+                        }
+                pure (FromADL (foldl' mergeContexts h (map fst tl)) info, incls <> concatMap snd tl)
           where
             names = L.nub (map (ctx_nm . fst) blocks)
+            chosenNames = L.nub (map (ctx_nm . fst) chosen)
+            -- Where a statement with ON puts its interface or front-end: on the selected context (Just Nothing),
+            -- on a context in another file (Just (Just key)), or on another context in this file, which the compiler reads when it reads that context (Nothing).
+            place :: Name -> Maybe FilePath -> Origin -> Guarded (Maybe (Maybe ContextKey))
+            place ctx from orig = case from of
+              Just f
+                | not (myNormalise (takeDirectory filePath </> f) `equalFilePath` filePath) ->
+                    pure (Just (Just (myNormalise (takeDirectory filePath </> f), fullName ctx)))
+              _
+                | ctx `elem` chosenNames -> pure (Just Nothing)
+                | ctx `elem` names -> pure Nothing
+                | otherwise ->
+                    mkErrorReadingINCLUDE
+                      (Just orig)
+                      [ "The context " <> fullName ctx <> " is not in this file.",
+                        "  Say where it is to be found, by adding FROM followed by the name of its file."
+                      ]
+            -- Since Ampersand 6 an interface stands outside every CONTEXT block.
+            insideBlock :: (Name, P_Interface) -> Guarded ()
+            insideBlock (ctx, ifc) =
+              mkErrorReadingINCLUDE
+                (Just (origin ifc))
+                [ "The interface " <> fullName (ifc_Name ifc) <> " stands inside the context " <> fullName ctx <> ".",
+                  "  Since Ampersand 6 an interface stands outside every CONTEXT block.",
+                  "  Declare it with INTERFACE " <> fullName (ifc_Name ifc) <> " : ..., without FOR,",
+                  "  and use it with INTERFACE " <> fullName (ifc_Name ifc) <> " ON " <> fullName ctx <> " FOR ... .",
+                  "  The script scripts/interfaces-outside-contexts.py in the Ampersand repository rewrites a script that way."
+                ]
             chosen = case (pcSelect pc, blocks) of
               (WholeFile, _) -> blocks
               (TheContext nm, _) -> filter ((== nm) . ctx_nm . fst) blocks
               (FirstContext, (c, _) : _) -> filter ((== ctx_nm c) . ctx_nm . fst) blocks
               (FirstContext, []) -> []
         fromContext :: P_Context -> SingleFileResult
-        fromContext c = FromADL c (FileInfo [] [ctx_nm c])
+        fromContext c = FromADL c (FileInfo [] [ctx_nm c] [] [] [] [])
         fromGraph :: RDF TList -> SingleFileResult
         fromGraph = FromGraph
         include2ParseCandidate :: Include -> RIO env (Guarded ParseCandidate)
@@ -707,8 +830,8 @@ parseScriptFile ::
   FilePath ->
   -- | The string to be parsed
   Text ->
-  -- | The inclusion statements, and every context with the files it includes
-  Guarded ([Inclusion], [(P_Context, [Include])])
+  -- | The statements outside every context, and every context with the files it includes
+  Guarded ([FileStatement], [(P_Context, [Include])])
 parseScriptFile inp = do
   x <- runParser pFile' inp
   return $ case x of
@@ -729,7 +852,11 @@ parseCtx ::
   -- | The context and a list of included files
   Guarded (P_Context, [Include])
 parseCtx inp txt = do
-  (_, blocks) <- parseScriptFile inp txt
+  (stmts, blocks) <- parseScriptFile inp txt
   case blocks of
     [] -> mkErrorReadingINCLUDE Nothing ["The file " <> T.pack inp <> " contains no context."]
-    (h, incls) : tl -> pure (foldl' mergeContexts h (map fst tl), incls <> concatMap snd tl)
+    (h, incls) : tl -> do
+      let info = FileInfo [] [] [d | FsInterface d <- stmts] [u | FsInterfaceUse u <- stmts, isNothing (iuFrom u)] [] []
+          merged = foldl' mergeContexts h (map fst tl)
+      used <- attachUses [(inp, info)]
+      pure (merged {ctx_ifcs = ctx_ifcs merged <> used}, incls <> concatMap snd tl)

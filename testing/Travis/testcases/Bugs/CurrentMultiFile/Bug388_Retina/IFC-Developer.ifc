@@ -1,6 +1,14 @@
 CONTEXT DeveloperInterfacing IN DUTCH
+------------------------------------------------------------
+PATTERN Developer
+RULE Triviality : I[Verwerking] = I[Verwerking]
+ROLE Developer MAINTAINS Triviality
+ENDPATTERN
+------------------------------------------------------------
+ENDCONTEXT
+
 --[Overzicht]-----------------------------------------------
-INTERFACE Overzicht FOR Developer : I[ONE]
+INTERFACE Overzicht : I[ONE]
 BOX[ "Verwerkingen"            : V[ONE*Verwerking]
    , "Services"                : V[ONE*Service]
    , "Doelen"                  : V[ONE*Doel]
@@ -10,14 +18,11 @@ BOX[ "Verwerkingen"            : V[ONE*Verwerking]
    , "Berichten"               : V[ONE*Bericht]
    , "Persoonsgegevens"        : V[ONE*Persoonsgegeven]
    ]
-------------------------------------------------------------
-PATTERN Developer
-RULE Triviality : I[Verwerking] = I[Verwerking]
-ROLE Developer MAINTAINS Triviality
-ENDPATTERN
+INTERFACE Overzicht ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Verwerkingen]--------------------------------------------
-INTERFACE Verwerking FOR Developer : I[Verwerking]
+INTERFACE Verwerking : I[Verwerking]
 BOX[ "Verwerking" : I
    , "verwerkingNaam" : verwerkingNaam
    , "verwerkingOmschrijving" : verwerkingOmschrijving
@@ -34,8 +39,10 @@ BOX[ "Verwerking" : I
    , "verwerkingSpecificatieSamenvatting" : verwerkingSpecificatieSamenvatting
    , "verwerkingBewaartermijn" : verwerkingBewaartermijn
    ]
+INTERFACE Verwerking ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
-INTERFACE Melding FOR Developer : I[Verwerking] -- Zie artikel 28, eerste en tweede lid, artikel 29, tweede lid en artikel 30, eerste lid.
+INTERFACE Melding : I[Verwerking] -- Zie artikel 28, eerste en tweede lid, artikel 29, tweede lid en artikel 30, eerste lid.
 BOX[ "Verwerking/Systeem" : I
    , "Naam" : verwerkingNaam
    , "Omschrijving" : verwerkingOmschrijving
@@ -54,9 +61,11 @@ BOX[ "Verwerking/Systeem" : I
    , "Algemene verwerkingbeschrijving" : verwerkingSpecificatieSamenvatting
    , "Bewaartermijn" : verwerkingBewaartermijn
    ]
+INTERFACE Melding ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Services]------------------------------------------------
-INTERFACE Service FOR Developer : I[Service]
+INTERFACE Service : I[Service]
 BOX[ "Service" : I
    , "svcNaam" : svcNaam
    , "svcOmschrijving" :  svcOmschrijving
@@ -72,9 +81,11 @@ BOX[ "Service" : I
    , "svcVerstuurtBerichtSoort" :  svcVerstuurtBerichtSoort
    , "svcOntvangtBerichtSoort" :  svcOntvangtBerichtSoort
    ]
+INTERFACE Service ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Doelen]--------------------------------------------------
-INTERFACE Doel FOR Developer : I[Doel]
+INTERFACE Doel : I[Doel]
 BOX[ "Doel" : I
    , "doelID" : doelID
    , "gerechtvaardigdDoor" : gerechtvaardigdDoor
@@ -89,8 +100,10 @@ BOX[ "Doel" : I
    , "verwerkingsDoel" : verwerkingsDoel~
    , "svcVerwerkingsDoel" : svcVerwerkingsDoel~
    ]
+INTERFACE Doel ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
-INTERFACE Doe1 FOR Developer : I[DoelID];doelID~
+INTERFACE Doe1 : I[DoelID];doelID~
 BOX[ "Doel" : I
    , "doelID" : doelID
    , "gerechtvaardigdDoor" : gerechtvaardigdDoor
@@ -105,9 +118,11 @@ BOX[ "Doel" : I
    , "verwerkingsDoel" : verwerkingsDoel~
    , "svcVerwerkingsDoel" : svcVerwerkingsDoel~
    ]
+INTERFACE Doe1 ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Partijen]------------------------------------------------
-INTERFACE Partij FOR Developer : I[Partij]
+INTERFACE Partij : I[Partij]
 BOX[ "Partij" : I
    , "partijNaam" : partijNaam
    , "partijAdres" : partijAdres
@@ -116,9 +131,11 @@ BOX[ "Partij" : I
    , "Ontvangt gegevens van service" : verwerkingOntvanger~
    , "Gestelde Doelen" : gerechtvaardigdDoor~;doelID
    ]
+INTERFACE Partij ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Berichtsoorten]------------------------------------------
-INTERFACE BerichtSoort FOR Developer : I[BerichtSoort]
+INTERFACE BerichtSoort : I[BerichtSoort]
 BOX[ "BerichtSoort" : I
    , "berichtSoortNaam" : berichtSoortNaam
    , "berichtSoortGegevensType" : berichtSoortGegevensType
@@ -126,18 +143,22 @@ BOX[ "BerichtSoort" : I
    , "svcVerstuurtBerichtSoort" : svcVerstuurtBerichtSoort~
    , "berichten" : typeOf~
    ]
+INTERFACE BerichtSoort ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Berichten]-----------------------------------------------
-INTERFACE Bericht FOR Developer : I[Bericht]
+INTERFACE Bericht : I[Bericht]
 BOX[ "Bericht" : I
    , "Bericht type" : typeOf
    , "verstuurdNaar" : verstuurdNaar
    , "verstuurdDoor" : verstuurdDoor
    , "bevat persoonsgegeven(s)" : gegevenInBericht~
    ]
+INTERFACE Bericht ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[Persoonsgegevens]----------------------------------------
-INTERFACE Persoonsgegeven FOR Developer : I[Persoonsgegeven]
+INTERFACE Persoonsgegeven : I[Persoonsgegeven]
 BOX[ "Persoonsgegeven" : I
    , "Type" : persoonsgegevensType
    , "Waarde" : persoonsgegevensWaarde
@@ -147,14 +168,16 @@ BOX[ "Persoonsgegeven" : I
    , "runtimeVerzamelendeService" : runtimeVerzamelendeService
    , "runtimeVerwerkendeService" : runtimeVerwerkendeService
    ]
+INTERFACE Persoonsgegeven ON DeveloperInterfacing FOR Developer
+
 ------------------------------------------------------------
 --[PersoonsgegevensTypes]-----------------------------------
-INTERFACE PersoonsgegevensType FOR Developer : I[PersoonsgegevensType]
+INTERFACE PersoonsgegevensType : I[PersoonsgegevensType]
 BOX[ "persoonsgegevensType" : I
    , "svcVerzameltPersoonsgegevensType" : svcVerzameltPersoonsgegevensType~
    , "svcVerwerktPersoonsgegevensType" : svcVerwerktPersoonsgegevensType~
    , "Benodigd bij doel" : doelGegevensType~
    , "Zit in berichten van het type" : berichtSoortGegevensType~
    ]
-------------------------------------------------------------
-ENDCONTEXT
+INTERFACE PersoonsgegevensType ON DeveloperInterfacing FOR Developer
+

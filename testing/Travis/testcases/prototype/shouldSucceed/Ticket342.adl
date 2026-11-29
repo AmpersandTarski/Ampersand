@@ -18,16 +18,18 @@ POPULATION overlapt [Perceel * Perceel] CONTAINS
 
 ENDPATTERN
 
+ENDCONTEXT
 
 --- Interfaces -----
 INTERFACE Percelen : I[ONE]
 BOX [ Percelen           : V[ONE*Perceel]
     ]
+INTERFACE Percelen ON Ticket342
+
 INTERFACE Overlap  : I[Perceel]
 BOX [ Perceel : I
     , "Overlapt"   : overlapt 
     , "Overlapt geflipt"  : overlapt~ 
     , "Overlapt uni overlaptgeflipt"  : overlapt \/ (overlapt~) 
     ]
-
-ENDCONTEXT
+INTERFACE Overlap ON Ticket342

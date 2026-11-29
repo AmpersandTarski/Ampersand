@@ -11,9 +11,13 @@ PATTERN Try15
   RELATION t[A*A]
 ENDPATTERN
 
-INTERFACE TESTTry15 : I[A] cRud BOX [ id : I ]
-INTERFACE TESTTry15 : I[B] cRud BOX [ id : I ]
 ENDCONTEXT
+
+INTERFACE TESTTry15 : I[A] cRud BOX [ id : I ]
+INTERFACE TESTTry15 ON Try15
+
+INTERFACE TESTTry15 : I[B] cRud BOX [ id : I ]
+INTERFACE TESTTry15 ON Try15
 
 {- 
    Purpose: to check that uniqueness of INTERFACE labels are tested.

@@ -4,19 +4,22 @@ PATTERN SelectExprTest
   RELATION r[A*A]
 ENDPATTERN
 
-INTERFACE Overview : I[ONE]
-  BOX [ as : V[ONE*A]
-        BOX [ "id" : I
-            ]
-      ]
-
-INTERFACE Id : I[A]
-  BOX [ "r*"       : r*
-      , "r+"       : r+
-      ]
-
 POPULATION r CONTAINS
     [ ("a", "a")
     ]
 
 ENDCONTEXT
+
+INTERFACE Overview : I[ONE]
+  BOX [ as : V[ONE*A]
+        BOX [ "id" : I
+            ]
+      ]
+INTERFACE Overview ON Bug335Kl0Kl1
+
+INTERFACE Id : I[A]
+  BOX [ "r*"       : r*
+      , "r+"       : r+
+      ]
+INTERFACE Id ON Bug335Kl0Kl1
+
