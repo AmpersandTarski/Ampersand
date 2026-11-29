@@ -42,11 +42,14 @@ POPULATION address[Person*Address] CONTAINS
   [ ("p1", "Main Street 1")
   ]
 
+ENDCONTEXT
+
 INTERFACE Persons : "_SESSION";V[SESSION*Person] cRud BOX
   [ "name" : name cRUd
   , "address" : address cRUd
   ]
-ENDCONTEXT
+INTERFACE Persons ON Registry
+
 ```
 
 The permit system is a second script, `permits.adl`.
@@ -72,12 +75,15 @@ RULE located : applicant |- applicant;Registry.address;Registry.address~
 MEANING "Every applicant has a home address in the register."
 ROLE Clerk MAINTAINS located
 
-INTERFACE Permits FOR Clerk : "_SESSION";V[SESSION*Permit] cRud BOX
+ENDCONTEXT
+
+INTERFACE Permits : "_SESSION";V[SESSION*Permit] cRud BOX
   [ "applicant" : applicant;Registry.name cRud
   , "site" : address cRUd
   , "home address" : applicant;Registry.address cRud
   ]
-ENDCONTEXT
+INTERFACE Permits ON Permits FOR Clerk
+
 ```
 
 The first line is new.
@@ -276,12 +282,12 @@ In all three cases the two contexts land on one database, and the tables are lai
 A relation `readingList[Library.Book*Pupil] [UNI]` of the school becomes a column in the table of the books,
 and `CLASSIFY Pupil ISA Library.Member` puts pupils and members in one table.
 
-One database has one application: that of the context which includes the other contexts on it.
+One database has one back-end: the application of the context which includes the other contexts on it.
 Here that is the school.
 It installs the database with the tables of both contexts, and it guards the rules of both.
-The library has no application of its own, so its interfaces are not generated;
-the compiler tells you so in a warning, with the names of the interfaces.
-If the library needs screens of its own, give it a database of its own.
+An interface runs on the back-end of its context, so the interfaces of the library run on the back-end of the school as well,
+under their prefix, such as `Library.Books`.
+`NAMED` names that back-end, with its database.
 
 The compiler refuses a database name that cannot be installed: a context that is given two names,
 two contexts on one database without a context that includes both,
@@ -411,9 +417,11 @@ It writes in the database of an included context in two cases, both of which occ
   as `copy` does with `new.r`.
 - A `CLASSIFY` statement whose generic concept belongs to the other context adds atoms to that concept, as `CLASSIFY old.A ISA new.A` does.
 
+- An interface of your context whose CRUD rights allow it to change a relation or a concept of the other context.
+
 Everything else stays with its owner.
 A `REPRESENT` statement belongs in the context that declares the concept,
-and the interfaces of a context are the user interface of its own application.
+and an interface does not travel along an inclusion: it runs on the back-end of the context after `ON` in its use.
 
 ## What the compiler tells you
 
@@ -430,7 +438,9 @@ and the interfaces of a context are the user interface of its own application.
 | Two contexts with one database name, neither of which includes the other | "The contexts Registry, Towns land on one database, Shared, and none of them includes all the others." |
 | A context on database `X` that includes a context on `Y`, which includes a context on `X` | "The databases X and Y read each other." |
 | A context that shares the database of the context that includes it, compiled with `--context` | "The context Registry lands on the database Permits together with Permits, which includes it." Compile `Permits`. |
-| A context that shares a database and has interfaces | A warning: it has no application of its own, so its interfaces are not generated. |
+| An interface inside a `CONTEXT` block | "The interface Persons stands inside the context Registry." Declare it outside the block and use it with `INTERFACE Persons ON Registry`. |
+| A use of an interface without a declaration in its file | "There is no declaration of the interface Persons in registry.adl." |
+| A front-end that talks to two back-ends | "The front-end Desk talks to two back-ends: Registry and Permits." |
 | A context that includes a context on a shared database, and not the context that installs that database | "The context Town reads the database School of Library, which School installs, and it does not include School." |
 
 ## Summary

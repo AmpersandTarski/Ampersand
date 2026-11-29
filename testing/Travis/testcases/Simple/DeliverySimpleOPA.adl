@@ -82,7 +82,6 @@ RELATION orderAccepted[Order*Vendor] [UNI] -- an order may not be accepted by mu
 RELATION orderReceived[Order*Client] [UNI] -- an order may not be received by multiple clients
 --  = [ ("Order_1", "Client_1") ]
 
-
 RULE orderInAssortment : orderOf |- orderedAt; sells
 
 RULE allAccepted: orderedAt |- (orderAccepted; orderAccepted~); orderedAt -- == TOT extended to allow hyperlinking to vendor in violation
@@ -98,7 +97,6 @@ VIOLATION (SRC I, TXT " has been accepted by ", TGT I, TXT " but hasn't been pri
 ROLE Vendor MAINTAINS allAccepted
 ROLE OPA MAINTAINS allPrized
 
-
 ROLE Client MAINTAINS dummy
 RULE dummy: orderedAt |- orderedAt
 
@@ -106,6 +104,8 @@ ENDPATTERN
 IDENT Product : Product(productName)
 IDENT Client  : Client(clientName)
 IDENT Vendor  : Vendor(vendorName)
+
+ENDCONTEXT
 
 -- Interfaces
 INTERFACE Overview  : I[ONE]
@@ -118,8 +118,9 @@ BOX[ "All clients"  : V[ONE*Client]
          , vendor  :orderedAt;vendorName
          ]
    ]
+INTERFACE Overview ON DeliverySimple
 
-INTERFACE Client FOR Client : I[Client]
+INTERFACE Client : I[Client]
 BOX [ "Name"   : clientName
     , "Street" : clientAddress
     , "City"   : clientCity
@@ -131,8 +132,9 @@ BOX [ "Name"   : clientName
     , "Orders pending delivery" : orderedBy~ /\ (V; orderAccepted~) /\ -orderReceived~
     , "Received orders"       : orderReceived~
     ]
+INTERFACE Client ON DeliverySimple FOR Client
 
-INTERFACE ClientInfo FOR Vendor : I[Client]
+INTERFACE ClientInfo : I[Client]
 BOX [ "Name"   : clientName
     , "Street" : clientAddress
     , "City"   : clientCity
@@ -157,8 +159,9 @@ BOX [ "Name"   : clientName
          , vendor  :orderedAt;vendorName
          ]
     ]
+INTERFACE ClientInfo ON DeliverySimple FOR Vendor
 
-INTERFACE Vendor FOR Vendor: I[Vendor]
+INTERFACE Vendor: I[Vendor]
 
 BOX [ "Name"     : vendorName
     , "Products" : sells
@@ -182,7 +185,9 @@ BOX [ "Name"     : vendorName
          ]
 
     ]
-INTERFACE Order FOR OPA : I[Order]
+INTERFACE Vendor ON DeliverySimple FOR Vendor
+
+INTERFACE Order : I[Order]
 BOX [ "Client"   : orderedBy
     , "Vendor"   : orderedAt
     , "Products" : orderOf
@@ -191,37 +196,36 @@ BOX [ "Client"   : orderedBy
           ]
     , "Total price" : orderTotal
     ]
-INTERFACE Product FOR Vendor : I[Product]
+INTERFACE Order ON DeliverySimple FOR OPA
+
+INTERFACE Product : I[Product]
 BOX [ "Name"    : productName
     , "Price"   : productPrice
     , "Vendors" : sells~
     ]
+INTERFACE Product ON DeliverySimple FOR Vendor
 
-INTERFACE AcceptOrderByVendor FOR Vendor : I[Order] /\ -(orderAccepted;orderAccepted~)
+INTERFACE AcceptOrderByVendor : I[Order] /\ -(orderAccepted;orderAccepted~)
 BOX [ "Client"  : orderedBy
     , "Vendor"  : orderedAt
     , "Product" : orderOf
     , "sign here to accept" : orderAccepted
     ]
+INTERFACE AcceptOrderByVendor ON DeliverySimple FOR Vendor
 
-INTERFACE ViewOrderByVendor FOR Vendor : I[Order]
+INTERFACE ViewOrderByVendor : I[Order]
 BOX [ "Client"  : orderedBy
     , "Vendor"  : orderedAt
     , "Products" : orderOf
     , "sign here to accept" : orderAccepted
     ]
+INTERFACE ViewOrderByVendor ON DeliverySimple FOR Vendor
 
-INTERFACE OrdersForClient FOR Client : I[Order]
+INTERFACE OrdersForClient : I[Order]
 BOX [ "Client"  : orderedBy
     , "Vendor"  : orderedAt
     , "Product" : orderOf
     , "accepted by"  : orderAccepted
     , "sign here when received" : orderReceived
     ]
-
-
-
-
-
-
-ENDCONTEXT
+INTERFACE OrdersForClient ON DeliverySimple FOR Client

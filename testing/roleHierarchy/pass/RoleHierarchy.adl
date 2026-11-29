@@ -1,0 +1,36 @@
+CONTEXT RoleHierarchy IN ENGLISH
+-- Role hierarchies and role terms after FOR (issue #1376).
+
+ROLE FunctionalMaintainer, TechnicalMaintainer ISA Maintainer
+ROLE Maintainer ISA User
+ROLE Auditor ISA User
+
+RELATION name[Person*Name] [UNI]
+RELATION email[Person*Email] [UNI]
+
+RULE personHasName : I[Person] |- name;name~
+MESSAGE "A person without a name"
+ROLE Maintainer MAINTAINS personHasName
+
+ENDCONTEXT
+
+INTERFACE People : V[SESSION*Person] cRud BOX
+  [ "name" : name ]
+INTERFACE People ON RoleHierarchy FOR User
+
+INTERFACE PersonalInfo : V[SESSION*Person] cRud BOX
+  [ "name" : name
+  , "email" : email
+  ]
+INTERFACE PersonalInfo ON RoleHierarchy FOR User - TechnicalMaintainer
+
+INTERFACE Maintenance : V[SESSION*Person] cRud BOX
+  [ "name" : name
+  , "email" : email
+  ]
+INTERFACE Maintenance ON RoleHierarchy FOR Maintainer \/ Auditor
+
+INTERFACE FunctionalOnly : V[SESSION*Person] cRud BOX
+  [ "name" : name ]
+INTERFACE FunctionalOnly ON RoleHierarchy FOR Maintainer /\ (FunctionalMaintainer \/ Auditor), Auditor
+

@@ -19,7 +19,6 @@ CLASSIFY Lime ISA Citrus
 CLASSIFY Limorange IS Lime /\ Orange
 CLASSIFY Lemon ISA Citrus
 
-
 RELATION ownsNectarines[Person*Nectarine]
 RELATION ownsOranges[Person*Orange]
 RELATION ownsLimes[Person*Lime]
@@ -29,45 +28,6 @@ RELATION citrusOwnedBy[Citrus*Person] -- for testing flip edit
 RELATION ownsLimoranges[Person*Limorange]
 
 RELATION limeProperties[Lime*LimeProperty] -- for testing editing in nested interface
-
-INTERFACE Overview : I[ONE]
-BOX [ "All people" : V[ONE*Person]
-    , "All fruit" : V[ONE*Fruit]
-    , "All citrus fruit" : V[ONE*Citrus]
-    , "All oranges" : V[ONE*Orange]
-    , "All limes" : V[ONE*Lime]
-    , "All limoranges" : V[ONE*Limorange]
-    , "All nectarines" : V[ONE*Nectarine]
-    , "All lemons" : V[ONE*Lemon]
-    ]
-
-INTERFACE Person : I[Person]
-BOX [ "Person atom" : I
-    , "ownsNectarines"  : ownsNectarines
-    , "ownsOranges"  : ownsOranges
-    , "ownsLimes"  : ownsLimes
-        INTERFACE Lime
-    , "ownsLimoranges" : ownsLimoranges
-    , "ownsCitrus" : ownsCitrus
-    , "ownsCitrus;I[Lime]" : ownsCitrus;I[Lime]
-    , "ownsCitrus;I[Orange]" : ownsCitrus;I[Orange]
-    , "ownsCitrus;I[Orange];I[Lime]" : ownsCitrus;I[Orange];I[Lime]                     -- Person*Limorange
-    , "ownsCitrus;I[Orange];I[Lime];I[Citrus]" : ownsCitrus;I[Orange];I[Lime];I[Citrus] -- Person*Limorange
-    , "ownsCitrus;(I[Lime];I[Orange])~;I[Citrus]" : ownsCitrus;(I[Lime];I[Orange])~;I[Citrus] -- Person*Limorange (for testing flipEpsilons)
-    , "ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon]" : ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon] -- not editable
-    , "(I[Citrus];I[Orange];citrusOwnedBy)~" : (I[Citrus];I[Orange];citrusOwnedBy)~
-    , "(I [Orange];citrusOwnedBy)~" : (I[Orange];citrusOwnedBy)~
-    , "(citrusOwnedBy~);I[Orange]" : (citrusOwnedBy~);I[Orange]
-    , "ownsLimes;I[Orange]" : ownsLimes;I[Orange]
-    , "^ term" : ownsLimes;I[Citrus];I[Lemon] -- Should fail
-     -- It's more of a '^' than a 'W' (ownsLimes; Eps Lime [Lime*Citrus]; I[Citrus]; Eps Lemon [Citrus*Lemon]; I[Lemon]), but it will also always be empty.
-     -- NOTE: like W terms, these are currently not guaranteed to be empty, as mutual exclusion for CLASSIFY is not enforced (strangeLemon is an example)
-    ]
-
-INTERFACE Lime : I[Lime]
-BOX [ "Lime atom" : I
-    , "limeProperties" : limeProperties
-    ]
 
 POPULATION ownsNectarines[Person*Nectarine] CONTAINS
   [ ("martijn", "nectarine1")
@@ -106,7 +66,6 @@ POPULATION ownsCitrus[Person*Citrus] CONTAINS
 POPULATION ownsLimoranges[Person*Limorange] CONTAINS
   [ ("martijn", "limorange1") 
   ]
-
 
 POPULATION limeProperties[Lime*LimeProperty] CONTAINS
   [ ("lime1", "large")
@@ -154,3 +113,46 @@ POPULATION owns[Person*Lime] CONTAINS
 -}
 
 ENDCONTEXT
+
+INTERFACE Overview : I[ONE]
+BOX [ "All people" : V[ONE*Person]
+    , "All fruit" : V[ONE*Fruit]
+    , "All citrus fruit" : V[ONE*Citrus]
+    , "All oranges" : V[ONE*Orange]
+    , "All limes" : V[ONE*Lime]
+    , "All limoranges" : V[ONE*Limorange]
+    , "All nectarines" : V[ONE*Nectarine]
+    , "All lemons" : V[ONE*Lemon]
+    ]
+INTERFACE Overview ON SpecEdit
+
+INTERFACE Person : I[Person]
+BOX [ "Person atom" : I
+    , "ownsNectarines"  : ownsNectarines
+    , "ownsOranges"  : ownsOranges
+    , "ownsLimes"  : ownsLimes
+        INTERFACE Lime
+    , "ownsLimoranges" : ownsLimoranges
+    , "ownsCitrus" : ownsCitrus
+    , "ownsCitrus;I[Lime]" : ownsCitrus;I[Lime]
+    , "ownsCitrus;I[Orange]" : ownsCitrus;I[Orange]
+    , "ownsCitrus;I[Orange];I[Lime]" : ownsCitrus;I[Orange];I[Lime]                     -- Person*Limorange
+    , "ownsCitrus;I[Orange];I[Lime];I[Citrus]" : ownsCitrus;I[Orange];I[Lime];I[Citrus] -- Person*Limorange
+    , "ownsCitrus;(I[Lime];I[Orange])~;I[Citrus]" : ownsCitrus;(I[Lime];I[Orange])~;I[Citrus] -- Person*Limorange (for testing flipEpsilons)
+    , "ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon]" : ownsCitrus;I[Orange];I[Lime];I[Citrus];I[Lemon] -- not editable
+    , "(I[Citrus];I[Orange];citrusOwnedBy)~" : (I[Citrus];I[Orange];citrusOwnedBy)~
+    , "(I [Orange];citrusOwnedBy)~" : (I[Orange];citrusOwnedBy)~
+    , "(citrusOwnedBy~);I[Orange]" : (citrusOwnedBy~);I[Orange]
+    , "ownsLimes;I[Orange]" : ownsLimes;I[Orange]
+    , "^ term" : ownsLimes;I[Citrus];I[Lemon] -- Should fail
+     -- It's more of a '^' than a 'W' (ownsLimes; Eps Lime [Lime*Citrus]; I[Citrus]; Eps Lemon [Citrus*Lemon]; I[Lemon]), but it will also always be empty.
+     -- NOTE: like W terms, these are currently not guaranteed to be empty, as mutual exclusion for CLASSIFY is not enforced (strangeLemon is an example)
+    ]
+INTERFACE Person ON SpecEdit
+
+INTERFACE Lime : I[Lime]
+BOX [ "Lime atom" : I
+    , "limeProperties" : limeProperties
+    ]
+INTERFACE Lime ON SpecEdit
+

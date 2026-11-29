@@ -1,0 +1,10 @@
+CONTEXT RoleCycle IN ENGLISH
+-- A cycle in the role hierarchy is an error (issue #1376).
+ROLE Maintainer ISA User
+ROLE User ISA Maintainer
+RELATION name[Person*Name] [UNI]
+ENDCONTEXT
+
+INTERFACE People : V[SESSION*Person] cRud BOX [ "name" : name ]
+INTERFACE People ON RoleCycle FOR User
+

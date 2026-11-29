@@ -19,6 +19,7 @@ import Ampersand.Core.ShowAStruct (AStruct (showA))
 import Ampersand.FSpec.FSpec
 import Ampersand.FSpec.Instances
 import Data.Typeable (typeOf)
+import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
@@ -430,6 +431,25 @@ transformersFormalAmpersand fSpec =
           ++ [ (dirtyId' (genspc isa), dirtyId' (gengen isa))
                | isa@Isa {} <- instanceList fSpec
              ]
+      ),
+      -- The pairs of the ROLE ... ISA ... statements (issue #1376)
+      ( "FormalAmpersand.isaRole",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Role",
+        [ (dirtyId' (arsSpec ri), dirtyId' (arsGen ri))
+          | ctx :: A_Context <- instanceList fSpec,
+            ri <- ctxRoleIsas ctx
+        ]
+      ),
+      -- The transitive closure of isaRole, as the compiler computes it
+      ( "FormalAmpersand.isaRolePlus",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Role",
+        [ (dirtyId' spc, dirtyId' gen)
+          | ctx :: A_Context <- instanceList fSpec,
+            (gen, spcs) <- Map.toList (roleHierarchy (ctxRoleIsas ctx)),
+            spc <- Set.toList spcs
+        ]
       ),
       ( "FormalAmpersand.label",
         "FormalAmpersand.FieldDef",
@@ -934,6 +954,28 @@ transformersPrototypeContext fSpec =
             ifcIsAPI ifc
         ]
       ),
+      ( "PrototypeContext.ifcConcept",
+        "PrototypeContext.Interface",
+        "PrototypeContext.ConceptName",
+        [ (dirtyIdWithoutType' ifc, PopAlphaNumeric . fullName . source . objExpression . ifcObj $ ifc)
+          | ifc :: Interface <- instanceList fSpec
+        ]
+      ),
+      ( "PrototypeContext.ifcCanCreate",
+        "PrototypeContext.Interface",
+        "PrototypeContext.Interface",
+        interfacesWith crudC
+      ),
+      ( "PrototypeContext.ifcCanUpdate",
+        "PrototypeContext.Interface",
+        "PrototypeContext.Interface",
+        interfacesWith crudU
+      ),
+      ( "PrototypeContext.ifcCanDelete",
+        "PrototypeContext.Interface",
+        "PrototypeContext.Interface",
+        interfacesWith crudD
+      ),
       -- the following transformer can be calculated by the Exec Engine.
       -- it is also contained in FormalAmpersand.
       ( "PrototypeContext.isPublic",
@@ -1048,6 +1090,17 @@ transformersPrototypeContext fSpec =
         [] -- TODO
       )
     ]
+  where
+    -- The interfaces in which the object at the root, or an object in a box inside it, has this right.
+    interfacesWith right =
+      [ (dirtyIdWithoutType' ifc, dirtyIdWithoutType' ifc)
+        | ifc :: Interface <- instanceList fSpec,
+          any (right . objcrud) (objectsIn (ifcObj ifc))
+      ]
+    objectsIn obj =
+      obj : case objmsub obj of
+        Just Box {siObjs = items} -> concat [objectsIn (objE item) | item@BxExpr {} <- items]
+        _ -> []
 
 class (Instances a) => HasPurpose a where
   purposes :: FSpec -> a -> [Purpose]

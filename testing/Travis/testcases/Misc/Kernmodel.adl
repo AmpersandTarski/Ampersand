@@ -22,67 +22,19 @@ Daar waar de tekst afwijkt van de bron is die bron uiteraard meer gezaghebbend d
 Functionele eisen zullen worden opgesteld in de hier gedefinieerde taal.
 +}
 
-   INTERFACE Overview : I[ONE] {- Stef Joosten, 19 April 2013 -}
-   BOX[ "Functies" : V[ONE*Functie]
-      , "Organen" : V[ONE*Bestuursorgaan]
-      , "Bevoegdheden" : V[ONE*Bevoegdheid]
-      , "Mandaten" : V[ONE*Mandaat]
-      , "Besluiten" : V[ONE*Besluit]
-      , "Beperkingen" : V[ONE*Beperking]
-      ]
-
    PURPOSE INTERFACE Functie
    {+ Deze interface is uitsluitend bedoeld als voorbeeld voor de les.
       Hij is niet geschikt noch bedoeld als interface in de uiteindelijke applicatie... +}
-   INTERFACE Functie FOR Bestuurder: I[Functie] {- Stef Joosten, 19 April 2013 -}
-   BOX[ "Functie"      : I
-      , "Orgaan": formatie~
-      , "Verkregen mandaten": gemandateerde~
-          BOX [ mandaat : I
-              , besluit : krachtens~
-              , namens  : krachtens~; beslotenDoor
-              ]
-      , "Verleende mandaten": mandaatgever~
-          BOX [ mandaat : I
-              , namens : namens
-              , besluit : krachtens~
-                BOX [ besluit : I
-                    , door : beslotenDoor
-                    ]
-              , bevoegd : krachtens~; bevoegd
-              ]
-      ]
 
    PURPOSE INTERFACE Mandaat 
    {+ Deze interface is uitsluitend bedoeld als voorbeeld voor de les.
       Hij is niet geschikt noch bedoeld als interface in de uiteindelijke applicatie... +}
-   INTERFACE Mandaat FOR Bestuurder: I[Mandaat]  {- Stef Joosten, 19 April 2013 -}
-   BOX[ "Mandaat"      : I
-      , "Mandaatgever": mandaatgever
-      , "gemandateerde": gemandateerde
-      , besluit : krachtens~
-      , bevoegd : krachtens~; bevoegd
-      
-      ]
 PURPOSE INTERFACE Bestuursorgaan 
    {+ Deze interface is uitsluitend bedoeld als voorbeeld voor de les.
       Hij is niet geschikt noch bedoeld als interface in de uiteindelijke applicatie... +}
-   INTERFACE Bestuursorgaan FOR Bestuurder: I[Bestuursorgaan]  {- Henk Boer Chris Haveman, 2 mei 2013 -}
-   BOX[ "Bestuursorgaan" : I
-      , "Bevoegdheid": bevoegdheid
-      , "formatie": formatie
-           
-      ]
 
    PURPOSE INTERFACE Mandaatvoorbehouden 
    {+ Roger Hage en Sebastiaan Hobers +}
-   INTERFACE Mandaatvoorbehouden FOR Bestuurder: I[Mandaat] 
-   BOX[ "Mandaat"      : I
-      , "Bevoegdheid": mandaatbevoegdheid[Mandaat*Bevoegdheid]
-         BOX [ mandaat : I
-              , "Bestuursorgaan": bevoegdheid~
-             ]
-      ]
 
    PATTERN Mandaten
    CONCEPT Mandaat "Een mandaat is de bevoegdheid om in naam van een bestuursorgaan besluiten te nemen." "Artikel 10:1 Awb"
@@ -177,7 +129,6 @@ RELATION departementsleiding[Departement*Functie]
    -- POPULATION ondermandaatgever[Mandaatnemer*Functie] 
 -- POPULATION later toe te voegen
 
-
    RELATION bevoegd[Besluit*Functie]
    PRAGMA "" " is genomen door " " binnen de grenzen van zijn bevoegdheid"
    -- POPULATION RELATION bevoegd[Besluit*Functie] toe te voegen door Erik Gubler en Geraldson Martina
@@ -233,7 +184,6 @@ RELATION departementsleiding[Departement*Functie]
      ; ("Mandaat D", "DJI")
      ]
 
-
    PURPOSE RELATION mandaatgever[Mandaat*Functie] LATEX REF "Artikelen 10:6-9 Awb"
 {+De Awb spreekt van een mandaatgever: de ambtenaar die (een deel van) zijn bevoegdheden mandateert aan ondergeschikte ambtenaren.
 +}
@@ -247,7 +197,6 @@ RELATION departementsleiding[Departement*Functie]
    ; ("Mandaat B", "Minister van Veiligheid en Justitie")
    ; ("Mandaat C", "Minister van Veiligheid en Justitie")
    ]
-
 
    PURPOSE RELATION gemandateerde[Mandaat*Functie] LATEX REF "Artikel 10:2 Awb"
 {+De Awb spreekt van een gemandateerde: de ambtenaar die bevoegdheden krijgt van hogerhand.
@@ -277,7 +226,6 @@ RELATION departementsleiding[Departement*Functie]
      ; ("CVZ - Afdelingshoofd VB", "Mandaat C")
      ]
 
-
    PURPOSE RELATION krachtens[Besluit*Mandaat] LATEX REF "Artikel 10:10 Awb"
 {+De Awb gebruikt het woord ``krachtens'' om aan te geven dat een besluit is genomen op basis van een een mandaat.
 +}
@@ -291,7 +239,6 @@ RELATION departementsleiding[Departement*Functie]
   MEANING "De Awb zegt dat: een krachtens mandaat genomen besluit vermeldt namens welk bestuursorgaan het besluit is genomen. Dat impliceert dat een besluit altijd in naam van een bestuursorgaan wordt genomen"
   PURPOSE RULE NamensWie LATEX REF "Artikel 10:10 Awb"
 {+De Awb zegt dat een krachtens mandaat genomen besluit vermeldt namens welk bestuursorgaan het besluit is genomen. Dat impliceert dat een besluit altijd in naam van een bestuursorgaan wordt genomen. +}
-
 
    -- bevoegdheid hernoemd naar mandaatbevoegdheid omdat bevoegdheid al bestaat
    PURPOSE RELATION mandaatbevoegdheid[Mandaat*Bevoegdheid] LATEX REF "Artikel 10:6 lid 1 Awb"
@@ -362,16 +309,13 @@ Dit betekent dat van elke bevoegdheid de titel kan worden gevonden waar deze bev
    RULE GeenCycles: onder /\ onder~ |- -V
    MEANING "Wanneer functie a onder de verantwoordelijkheid van b valt, dan mag b niet onder de verantwoordelijkheid van a vallen."
 
-
 -- RULE toegevoegd op 4 april door Maarten Bernards en Natali Zepackic en Marcus Krab.
           RULE R1: mandaatgever /\ gemandateerde  |- -V
           MEANING "Een mandaat mag niet door een mandaatgever aan zichzelf verleend worden."
 
-
    RELATION ingediend[Bezwaarschrift*Besluit] [UNI,TOT]
    PRAGMA "" " wordt ingediend "
    MEANING LATEX "De zin ``Tegen besluit $b$ kan een bezwaarschrift $s$ worden ingediend'' behoort tot de gemeenschappelijke taal."
-
 
    POPULATION ingediend[Bezwaarschrift*Besluit] CONTAINS
      [ ("Bezwaarschrift X", "inkoop van Forensische zorg in een particuliere setting met als grensbedrag EUR 50.000.000")
@@ -387,13 +331,11 @@ Dit betekent dat van elke bevoegdheid de titel kan worden gevonden waar deze bev
 {+ Een ingediend bezwaar krachtens genomen besluit door gemandandateerde of mandaatgever mag niet door de gemandanteerde of mandaatgever zelf besloten worden.
 +}
 
-
    -- RULE nog uit te werken door George de Vries en Tim Ruijters.
    -- RULE NamensWie LABEL "Artikel 10:4 Awb" : krachtens;namens |- beslotenDoor
    -- MEANING "De Awb zegt dat: een krachtens mandaat genomen besluit vermeldt namens welk bestuursorgaan het besluit is genomen. Dat impliceert dat een besluit altijd in naam van een bestuursorgaan wordt genomen"
    -- PURPOSE RULE NamensWie REF "Artikel 10:10 Awb"
    -- Zie [http://beta.wikiversity.org/wiki/Mandatering:_analyse_van_wetten#Artikel_10:4 Eerste aanzet uitwerking]
-
 
    CONCEPT MandaatVerleningVoorzien  "MandaatVerleningVoorzien is een mandaat waarvoor geldt dat er bij wettelijk voorschrift in de mandaatverlening is voorzien. Bij deze mandaten is er geen instemming nodig zoals vermeld in artikel 10:4 lid 1 Awb"
    PURPOSE CONCEPT MandaatVerleningVoorzien LATEX REF "Artikel 10:4 lid 2 Awb"
@@ -457,7 +399,6 @@ CONCEPT MandaatIntrekking "Een mandaatintrekking is een gebeurtenis waarbij een 
 
 CONCEPT MandaatIntrekkingWijze "Een Mandaatintrekkingwijze is een wijze waarop mandaten kunnen worden ingetrokken." "vrij naar Artikel 10:8 lid 2 Awb"
 
-
 RELATION mandaatTyperen [Mandaat * MandaatType]
 PRAGMA "" " is van mandaattype "
 PURPOSE RELATION mandaatTyperen [Mandaat * MandaatType] REF "Artikel 10:8 lid 2 Awb" {+ De Awb spreekt van algemene mandaten. AANNAME: Kennelijk bestaan er verschillende soorten mandaten, en kunnen mandaten worden ingedeeld in mandaattypen. +}
@@ -489,7 +430,6 @@ POPULATION mandaatIntrekkingWijzeToestaan [MandaatType * MandaatIntrekkingWijze]
      [("algemeen mandaat", "schriftelijk"); ("specifiek mandaat", "schriftelijk"); ("specifiek mandaat", "mondeling")
      ]
 
-
 -- Regel uitgewerkt op 17-4-2013 door Maarten Bernards en Natali Zepackic. Artikel 10:8 lid 2 Awb
 
 RULE mandaatIntrekkingWijze : mandaatTyperen~ ; mandaatIntrekken~ ; wijzeMandaatIntrekken |- mandaatIntrekkingWijzeToestaan
@@ -507,17 +447,76 @@ ENDPATTERN
    --
    PURPOSE INTERFACE Bestuursorganen
    {+ Toegevoegd op 02-05-20123 door George de Vries en Tim Ruijters +}
-   INTERFACE Bestuursorganen FOR BO: I[Bestuursorgaan]
-   BOX[ "Bestuursorgaan" : I
-      , "Mandaat" : namens~
-      , "Formatieplaats" : formatie
-          BOX [ formatieplaats : I
-              , besluit : bevoegd~
-              , bestuursorgaan  : formatie~
-              ]
-      , besluit : beslotenDoor~
-      ]
    --
 
-
 ENDCONTEXT
+
+INTERFACE Overview : I[ONE] {- Stef Joosten, 19 April 2013 -}
+BOX[ "Functies" : V[ONE*Functie]
+   , "Organen" : V[ONE*Bestuursorgaan]
+   , "Bevoegdheden" : V[ONE*Bevoegdheid]
+   , "Mandaten" : V[ONE*Mandaat]
+   , "Besluiten" : V[ONE*Besluit]
+   , "Beperkingen" : V[ONE*Beperking]
+   ]
+INTERFACE Overview ON Mandatering
+
+INTERFACE Functie: I[Functie] {- Stef Joosten, 19 April 2013 -}
+BOX[ "Functie"      : I
+   , "Orgaan": formatie~
+   , "Verkregen mandaten": gemandateerde~
+       BOX [ mandaat : I
+           , besluit : krachtens~
+           , namens  : krachtens~; beslotenDoor
+           ]
+   , "Verleende mandaten": mandaatgever~
+       BOX [ mandaat : I
+           , namens : namens
+           , besluit : krachtens~
+             BOX [ besluit : I
+                 , door : beslotenDoor
+                 ]
+           , bevoegd : krachtens~; bevoegd
+           ]
+   ]
+INTERFACE Functie ON Mandatering FOR Bestuurder
+
+INTERFACE Mandaat: I[Mandaat]  {- Stef Joosten, 19 April 2013 -}
+BOX[ "Mandaat"      : I
+   , "Mandaatgever": mandaatgever
+   , "gemandateerde": gemandateerde
+   , besluit : krachtens~
+   , bevoegd : krachtens~; bevoegd
+   
+   ]
+INTERFACE Mandaat ON Mandatering FOR Bestuurder
+
+INTERFACE Bestuursorgaan: I[Bestuursorgaan]  {- Henk Boer Chris Haveman, 2 mei 2013 -}
+BOX[ "Bestuursorgaan" : I
+   , "Bevoegdheid": bevoegdheid
+   , "formatie": formatie
+        
+   ]
+INTERFACE Bestuursorgaan ON Mandatering FOR Bestuurder
+
+INTERFACE Mandaatvoorbehouden: I[Mandaat] 
+BOX[ "Mandaat"      : I
+   , "Bevoegdheid": mandaatbevoegdheid[Mandaat*Bevoegdheid]
+      BOX [ mandaat : I
+           , "Bestuursorgaan": bevoegdheid~
+          ]
+   ]
+INTERFACE Mandaatvoorbehouden ON Mandatering FOR Bestuurder
+
+INTERFACE Bestuursorganen: I[Bestuursorgaan]
+BOX[ "Bestuursorgaan" : I
+   , "Mandaat" : namens~
+   , "Formatieplaats" : formatie
+       BOX [ formatieplaats : I
+           , besluit : bevoegd~
+           , bestuursorgaan  : formatie~
+           ]
+   , besluit : beslotenDoor~
+   ]
+INTERFACE Bestuursorganen ON Mandatering FOR BO
+

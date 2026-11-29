@@ -9,22 +9,6 @@ RELATION dienst[Roosterregel*Dienstsoort]
 
 RELATION bon[Tijdsleuf*Werkbon]
 
-INTERFACE Werkbon : I[Werkbon]
-BOX [ "" : I
-    , Regels : bon~;I[Roosterregel]
-      BOX [ begintijd : begintijd 
-          , eindtijd : eindtijd
-          , dienst : dienst
-          , werksoort : werksoort  -- Deze moet worden afgekeurd, omdat de intersectie tussen  niet bestaat.
-          ]
-    ]
-    
-INTERFACE Overview : I[SESSION]
-BOX [ "Werkbonnen" : V[SESSION*Werkbon]
-    ]
-
-
-
 -- The population declarations below show that currently we can create the situation in which
 -- 'werksoort' in the interface above is not empty. This will not be a problem for this
 -- example once the type error is enforced, but there may be some unexpected other effects,
@@ -33,7 +17,6 @@ BOX [ "Werkbonnen" : V[SESSION*Werkbon]
 RELATION populateTijdstip[Tijdstip*Tijdstip] =
   [ ("roosterregel1", "roosterregel1")
   ]
-
 
 -- create a sample roosterregel
 RELATION populateRoosterregel[Roosterregel*Roosterregel] =
@@ -55,6 +38,23 @@ POPULATION werksoort[Tijdverantwoordingsregel*Werksoort] CONTAINS
   ]
     
 ENDCONTEXT
+
+INTERFACE Werkbon : I[Werkbon]
+BOX [ "" : I
+    , Regels : bon~;I[Roosterregel]
+      BOX [ begintijd : begintijd 
+          , eindtijd : eindtijd
+          , dienst : dienst
+          , werksoort : werksoort  -- Deze moet worden afgekeurd, omdat de intersectie tussen  niet bestaat.
+          ]
+    ]
+INTERFACE Werkbon ON Proefje
+
+INTERFACE Overview : I[SESSION]
+BOX [ "Werkbonnen" : V[SESSION*Werkbon]
+    ]
+INTERFACE Overview ON Proefje
+
 {- Which ticket covers this issue?
    Purpose: to ensure that "werksoort" on line 18 gets a type error message.
    Result: FAIL

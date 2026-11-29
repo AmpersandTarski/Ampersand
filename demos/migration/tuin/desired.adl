@@ -15,16 +15,19 @@ MEANING "Elk bed heeft een beheerder."
 MESSAGE "Elk bed heeft een beheerder nodig."
 VIOLATION (TXT "Zoek een beheerder voor ", SRC naam, TXT ".")
 
+ENDCONTEXT
+
 -- De lijst met bedden is niet te bewerken. Een bed bewerk je, en een nieuw bed maak je, in een eigen scherm.
 -- Dat scherm slaat de wijzigingen van de gebruiker op als één transactie, zodat een nieuw bed zijn naam en zijn beheerder samen krijgt.
 INTERFACE Bedden : "_SESSION";V[SESSION*Bed] cRud BOX<TABLE showNavMenu>
   [ "bed" : naam cRud
   , "beheerder" : beheerder cRud
   ]
+INTERFACE Bedden ON Tuin
 
 TRANSACTIONAL INTERFACE Bed : I[Bed] CRuD BOX<FORM>
   [ "bed" : naam CRUD
   , "beheerder" : beheerder CRUD
   ]
+INTERFACE Bed ON Tuin
 
-ENDCONTEXT

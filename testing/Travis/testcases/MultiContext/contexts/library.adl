@@ -11,8 +11,11 @@ POPULATION title[Book*Title] CONTAINS [ ("b1", "Relation Algebra"); ("b2", "Logi
 POPULATION borrower[Book*Member] CONTAINS [ ("b1", "m1") ]
 POPULATION memberName[Member*Name] CONTAINS [ ("m1", "Ada") ]
 
+ENDCONTEXT
+
 INTERFACE Books : "_SESSION";V[SESSION*Book] cRud BOX
   [ "title" : title cRUd
   , "borrower" : borrower;memberName cRud
   ]
-ENDCONTEXT
+INTERFACE Books ON Library
+

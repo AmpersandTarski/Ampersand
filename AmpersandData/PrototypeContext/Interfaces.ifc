@@ -1,19 +1,26 @@
 CONTEXT PrototypeContext IN ENGLISH
 
-    INTERFACE PrototypeContext.Listallinterfaces LABEL "List all interfaces" FOR Administrator: "_SESSION";V[SESSION*PrototypeContext.Interface] cRud BOX <TABLE sortable sortBy="Label" order="asc">
-        [ "Interface"       : I                           cRud
-        , "Label"           : PrototypeContext.label[PrototypeContext.Interface*PrototypeContext.Label]      cRud
-        , "Is public"       : PrototypeContext.isPublic   cRud
-        , "Is API"          : PrototypeContext.isAPI      cRud
-        , "Nav items"       : PrototypeContext.ifc~       cRud
-        , "For roles"       : PrototypeContext.ifcRoles   cRud
-        ]
-
-    INTERFACE PrototypeContext.Editinterface LABEL "Edit interface" FOR Administrator : I[PrototypeContext.Interface] BOX
-        [ "Interface"           : I                           cRud
-        , "Is public"           : PrototypeContext.isPublic   cRUd
-        , "Is API"              : PrototypeContext.isAPI      cRud -- do not allow editing this property, because non-APIs require a design time generated UI
-        , "For roles"           : PrototypeContext.ifcRoles   cRUd
-        ]
-
 ENDCONTEXT
+
+INTERFACE PrototypeContext.Listallinterfaces LABEL "List all interfaces": "_SESSION";V[SESSION*PrototypeContext.Interface] cRud BOX <TABLE sortable sortBy="Label" order="asc">
+    [ "Interface"       : I                           cRud
+    , "Label"           : PrototypeContext.label[PrototypeContext.Interface*PrototypeContext.Label]      cRud
+    , "Is public"       : PrototypeContext.isPublic   cRud
+    , "Is API"          : PrototypeContext.isAPI      cRud
+    , "Opens on"        : PrototypeContext.ifcConcept   cRud
+    , "Can create"      : PrototypeContext.ifcCanCreate cRud
+    , "Can update"      : PrototypeContext.ifcCanUpdate cRud
+    , "Can delete"      : PrototypeContext.ifcCanDelete cRud
+    , "Nav items"       : PrototypeContext.ifc~       cRud
+    , "For roles"       : PrototypeContext.ifcRoles   cRud
+    ]
+INTERFACE PrototypeContext.Listallinterfaces ON PrototypeContext FOR Administrator
+
+INTERFACE PrototypeContext.Editinterface LABEL "Edit interface" : I[PrototypeContext.Interface] BOX
+    [ "Interface"           : I                           cRud
+    , "Is public"           : PrototypeContext.isPublic   cRUd
+    , "Is API"              : PrototypeContext.isAPI      cRud -- do not allow editing this property, because non-APIs require a design time generated UI
+    , "For roles"           : PrototypeContext.ifcRoles   cRUd
+    ]
+INTERFACE PrototypeContext.Editinterface ON PrototypeContext FOR Administrator
+

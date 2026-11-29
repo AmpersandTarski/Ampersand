@@ -5,6 +5,8 @@ RELATION isPartOf[Module*Course]
 RELATION takes[Student*Module]
 REPRESENT Student TYPE ALPHANUMERIC
 
+ENDCONTEXT
+
 INTERFACE Overview : "_SESSION"                  crud
 BOX <TABLE> 
   [ Students : V[SESSION*Student]             crud
@@ -25,5 +27,4 @@ BOX <TABLE>
           , "Students" : isEnrolledFor~    CRUD
           ]
      ]
-
-ENDCONTEXT
+INTERFACE Overview ON Issue890

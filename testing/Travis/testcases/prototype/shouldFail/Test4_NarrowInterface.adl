@@ -6,8 +6,10 @@ CLASSIFY Book ISA Product
 
 RELATION name[Product * String]
 
+ENDCONTEXT
+
 INTERFACE ProductInterface : I[Product]
 BOX [ name : I[Book]  -- Too narrow: target of parent is Product, but we use I[Book]
     ]
+INTERFACE ProductInterface ON Test4NarrowInterface
 
-ENDCONTEXT

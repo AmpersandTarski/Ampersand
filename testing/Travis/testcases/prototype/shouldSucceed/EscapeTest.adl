@@ -29,23 +29,27 @@ PATTERN EscapeTest
     MEANING IN ENGLISH "Every Id identifies precisely one Thing"
 ENDPATTERN
 
-INTERFACE TesterdeTest : "_SESSION";I[SESSION]
-  BOX [ "label ' \"  $ \\ < > & / ? % end" : V[SESSION*Id]
-      , bs : V[SESSION*Thing]
-      ]
-
-INTERFACE Id : I[Id]
-  BOX [ id         : I[Id]
-      , identifies : identifies
-      ]
-
-INTERFACE Th : I[Thing]
-  BOX [ id                 : I[Thing]
-      , "is identified by" : identifies~
-      ]
-
 POPULATION identifies[Id*Thing] CONTAINS
     [ ("1", "atom ' \"  $ \\ < > & / ? % end")
     ]
 
 ENDCONTEXT
+
+INTERFACE TesterdeTest : "_SESSION";I[SESSION]
+  BOX [ "label ' \"  $ \\ < > & / ? % end" : V[SESSION*Id]
+      , bs : V[SESSION*Thing]
+      ]
+INTERFACE TesterdeTest ON EscapeTest
+
+INTERFACE Id : I[Id]
+  BOX [ id         : I[Id]
+      , identifies : identifies
+      ]
+INTERFACE Id ON EscapeTest
+
+INTERFACE Th : I[Thing]
+  BOX [ id                 : I[Thing]
+      , "is identified by" : identifies~
+      ]
+INTERFACE Th ON EscapeTest
+

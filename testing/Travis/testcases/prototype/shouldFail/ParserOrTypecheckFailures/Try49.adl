@@ -9,14 +9,16 @@ RELATION dienst[Roosterregel*Dienstsoort]
 
 RELATION bon[Tijdsleuf*Werkbon]
 
+ENDCONTEXT
+
 INTERFACE Werkbon : I[Werkbon]
 BOX [ "" : I
     , Regels : bon~;I[Roosterregel]
       BOX [ x : werksoort  -- Deze moet worden afgekeurd, omdat de intersectie tussen  niet bestaat.
           ]
     ]
+INTERFACE Werkbon ON Proefje
 
-ENDCONTEXT
 {- 
    Purpose: to ensure that either "werksoort" on line 15, or Roosterregel on line 14 gets a type error message.
    Result: FAIL

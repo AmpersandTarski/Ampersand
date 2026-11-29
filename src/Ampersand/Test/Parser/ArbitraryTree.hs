@@ -186,33 +186,57 @@ instance Arbitrary Origin where
   arbitrary = pure OriginUnknown
 
 instance Arbitrary P_Context where
-  arbitrary =
-    PCtx
-      <$> uppercaseName
-      <*> arbitrary
-      <*> arbitrary
-      <*> arbitrary
-      <*> arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
-      <*> smallListOf arbitrary
+  -- Two declarations of an interface with one name in one file are an error since Ampersand 6,
+  -- because a use would not say which one it means. So the interfaces get names of their own.
+  arbitrary = (\c -> c {ctx_ifcs = L.nubBy (\a b -> ifc_Name a == ifc_Name b) (ctx_ifcs c)}) <$> arbitrary'
+    where
+      arbitrary' =
+        PCtx
+          <$> uppercaseName
+          <*> arbitrary
+          <*> arbitrary
+          <*> arbitrary
+          <*> arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
+          <*> smallListOf arbitrary
 
 instance Arbitrary MetaData where
   arbitrary = MetaData <$> arbitrary <*> safeStr1 <*> safeText
 
 instance Arbitrary P_RoleRule where
   arbitrary = Maintain <$> arbitrary <*> arbitrary <*> listOf1 arbitrary
+
+instance Arbitrary P_RoleIsa where
+  arbitrary = P_RoleIsa <$> arbitrary <*> arbitrary <*> arbitrary
+
+instance Arbitrary RoleTerm where
+  arbitrary = sized genRoleTerm
+    where
+      genRoleTerm :: Int -> Gen RoleTerm
+      genRoleTerm n
+        | n <= 0 = RoleAtom <$> arbitrary
+        | otherwise =
+            oneof
+              [ RoleAtom <$> arbitrary,
+                RoleUnion <$> sub <*> sub,
+                RoleIsect <$> sub <*> sub,
+                RoleDiff <$> sub <*> sub
+              ]
+        where
+          sub = genRoleTerm (n `div` 4)
 
 -- | Only generate explicit representations. Implicit representations come from boxes in interfaces, so they must not be generated.
 instance Arbitrary P_Representation where
@@ -243,6 +267,7 @@ instance Arbitrary P_Pattern where
       <$> arbitrary
       <*> uppercaseName
       <*> arbitrary
+      <*> smallListOf arbitrary
       <*> smallListOf arbitrary
       <*> smallListOf arbitrary
       <*> smallListOf arbitrary

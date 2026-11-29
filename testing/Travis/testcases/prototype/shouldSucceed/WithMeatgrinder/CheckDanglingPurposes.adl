@@ -27,7 +27,6 @@ RELATION rel[Concpt1*Concpt1]
 RULE rule: rel
 IDENT ident : Concpt1(I[Concpt1])
 VIEW view: Concpt1(I[Concpt1])
-INTERFACE Iface : I[ONE] BOX [ "I" LABEL "" : I[ONE] ]
 
 PATTERN Patt
   CONCEPT PattConcpt "{definition of PattConcpt}"
@@ -52,3 +51,6 @@ ENDPATTERN
 CONCEPT Concpt2 "{definition of Concpt2}"
 CONCEPT Concpt3 "{definition of Concpt3}"
 ENDCONTEXT
+
+INTERFACE Iface : I[ONE] BOX [ "I" LABEL "" : I[ONE] ]
+INTERFACE Iface ON Purposes

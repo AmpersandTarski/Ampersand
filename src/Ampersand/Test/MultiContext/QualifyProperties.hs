@@ -190,7 +190,8 @@ systemOf nodes edges =
         Map.fromListWith
           (flip (<>))
           [(key from, [SystemEdge OriginUnknown (key target) alias (Just alias)]) | (from, target, alias) <- edges],
-      sysNamed = []
+      sysNamed = [],
+      sysFrontends = []
     }
   where
     key nm = (T.unpack nm <> ".adl", nm)
@@ -205,6 +206,7 @@ emptied ctx =
       ctx_cs = [],
       ctx_ks = [],
       ctx_rrules = [],
+      ctx_risas = [],
       ctx_reprs = [],
       ctx_vs = [],
       ctx_gs = [],

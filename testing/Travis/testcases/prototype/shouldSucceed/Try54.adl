@@ -7,6 +7,8 @@ ENDPATTERN
 
 POPULATION Position CONTAINS [ "valid", "invalid" ]
 
+ENDCONTEXT
+
 INTERFACE Twovalued : "_SESSION"[SESSION]
 BOX [ probeer : V[SESSION*Position] ]
-ENDCONTEXT
+INTERFACE Twovalued ON Try54

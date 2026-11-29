@@ -7,10 +7,11 @@ POPULATION myFatherIs CONTAINS [ ( "Rieks", "Pierre" ) ]
 POPULATION myFatherIs CONTAINS [ ( "Pierre", "Harry" ) ] 
 POPULATION myFatherIs CONTAINS [ ( "Harry", "Peter" ) ] 
 
+ENDCONTEXT
+
 INTERFACE Persons: "_SESSION";V[SESSION*Person] cRud BOX <TABLE sortable hideEmptyTable>
    [ "Me"        : I cRud
    , "My father" : myFatherIs cRud
    , "My son"    : myFatherIs~ cRud
    ]
-
-ENDCONTEXT
+INTERFACE Persons ON Bug760

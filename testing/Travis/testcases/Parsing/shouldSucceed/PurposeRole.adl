@@ -9,8 +9,11 @@ ROLE Contentmanager MAINTAINS publishApproved
 PURPOSE ROLE Contentmanager
 {+ Somebody must see to it that only approved articles are published. +}
 
-INTERFACE Articles FOR Reader : V[SESSION*Article] BOX [ approved : approvedBy ]
 PURPOSE ROLE Reader
 {+ Readers need an overview of the articles and who approved them. +}
 
 ENDCONTEXT
+
+INTERFACE Articles : V[SESSION*Article] BOX [ approved : approvedBy ]
+INTERFACE Articles ON PurposeRole FOR Reader
+

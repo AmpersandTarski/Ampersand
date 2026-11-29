@@ -18,6 +18,8 @@ RULE starIsId  : r* = I[Node]
 RULE plusEmpty : r+ |- -V[Node*Node]
 RULE redEmpty  : r% |- -V[Node*Node]
 
+ENDCONTEXT
+
 INTERFACE Empty : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
@@ -25,5 +27,5 @@ INTERFACE Empty : "_SESSION"[SESSION] ; V[SESSION*Node]
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
+INTERFACE Empty ON KleeneEmptyRelation
 
-ENDCONTEXT

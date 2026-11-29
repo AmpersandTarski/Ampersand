@@ -5,6 +5,8 @@ CONTEXT Issue1533
 
 RELATION editLand[SESSION*LandCode] [UNI]
 
-INTERFACE Landenlijst : "_SESSION"[SESSION];editLand BOX []
-
 ENDCONTEXT
+
+INTERFACE Landenlijst : "_SESSION"[SESSION];editLand BOX []
+INTERFACE Landenlijst ON Issue1533
+

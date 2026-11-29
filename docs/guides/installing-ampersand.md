@@ -174,11 +174,13 @@ VIOLATION (TXT "{EX} SetNavToOnCommit;/Hello_44__32_World"
           ,TXT "{EX} InsPair;sayHelloReq;SESSION;", SRC I, TXT ";SESSION;", TGT I
           )
 
+ENDCONTEXT
+
 INTERFACE "Hello, World": "_SESSION"[SESSION] cRud BOX<TABLE>
    [ "Hello, world. My name is" : sessionMyName cRud
    ]
+INTERFACE "Hello, World" ON HelloWorld
 
-ENDCONTEXT
 ```
 
 Don't worry if you do not understand what everything in this script means. That isn't important for now.

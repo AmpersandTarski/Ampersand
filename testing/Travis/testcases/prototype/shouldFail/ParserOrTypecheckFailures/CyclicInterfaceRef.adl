@@ -1,16 +1,20 @@
 CONTEXT CyclicInterfaceRef IN ENGLISH
 -- Test context that should fail to compile because of cyclic interface references
 
+ENDCONTEXT
+
 INTERFACE GrandParent : I[A]
  BOX[ label : V[A*B] INTERFACE Parent
     ]
+INTERFACE GrandParent ON CyclicInterfaceRef
 
 INTERFACE Parent : I[B]
  BOX[ label : V[B*C] INTERFACE Child
     ]
+INTERFACE Parent ON CyclicInterfaceRef
 
 INTERFACE Child : I[C]
  BOX[ label : V[C*A] INTERFACE GrandParent
     ]
+INTERFACE Child ON CyclicInterfaceRef
 
-ENDCONTEXT

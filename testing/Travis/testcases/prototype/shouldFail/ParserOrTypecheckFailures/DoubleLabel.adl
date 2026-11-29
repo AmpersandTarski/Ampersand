@@ -1,11 +1,12 @@
 CONTEXT Test IN ENGLISH
 
+ENDCONTEXT
+
 INTERFACE Overview : I[ONE]
   BOX [ l : V[ONE]
       , l : V[ONE]
       ]
-
-ENDCONTEXT
+INTERFACE Overview ON Test
 
 {- 
    Purpose: to examine the error message caused by duplicate labels in a BOX statement.

@@ -18,10 +18,13 @@ module Ampersand.Commands.Deploy
   )
 where
 
+import Ampersand.ADL1 (AClassify (..), AEnforce (..), Cruds (..), HasSignature (..), ObjectDef (..))
 import Ampersand.Basics
-import Ampersand.Core.ParseTree (contextDatabases, foreignContextFiles, foreignContexts, foreignLabelViews, ownDatabase)
+import Ampersand.Core.ParseTree (contextDatabases, databaseOfLabel, foreignContextFiles, foreignContexts, foreignLabelViews, frontendsOf, ownDatabase)
 import Ampersand.FSpec
+import Ampersand.Input.ADL1.CtxError (Guarded (..))
 import Ampersand.Misc.HasClasses
+import Ampersand.Types.Config (HasRunner)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.Encode.Pretty as JSON
 import qualified RIO.ByteString.Lazy as BL
@@ -30,6 +33,7 @@ import RIO.Directory
 import RIO.FilePath
 import qualified RIO.List as L
 import qualified RIO.NonEmpty as NE
+import qualified RIO.Set as Set
 import qualified RIO.Text as T
 
 -- | One database of the system, as the deployment sees it, with its application.
@@ -48,12 +52,29 @@ data Member = Member
     mDefaultDb :: !Text,
     -- | the databases it reads: the name by which the generated SQL refers to each of them, and its service
     mReaches :: ![(Text, Text)],
+    -- | the databases it writes besides its own: through ENFORCE, CLASSIFY, or an interface that can change their data
+    mWrites :: ![Text],
     -- | the port on which its application answers
     mPort :: !Int
   }
 
+-- | A front-end of the system (a FRONTEND statement): a web server that serves the generated interfaces of its
+--   front-end and passes the requests to the API on to its back-end, so that the browser sees one origin.
+data FrontMember = FrontMember
+  { -- | the name of the service, and of the directory with its Dockerfile
+    fId :: !Text,
+    -- | the name of the front-end in the script
+    fName :: !Text,
+    -- | the back-end it talks to
+    fBackend :: !Member,
+    -- | the roles of the front-end; none: every interface of the back-end
+    fRoleNames :: ![Text],
+    -- | the port on which it answers
+    fPort :: !Int
+  }
+
 deploy ::
-  (HasOutputFile env, HasDirOutput env, HasFSpecGenOpts env, HasLogFunc env) =>
+  (HasOutputFile env, HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) =>
   FSpec ->
   RIO env ()
 deploy fSpec = do
@@ -67,8 +88,18 @@ deploy fSpec = do
       -- Everything that an image needs has to be inside the directory that Docker builds from.
       scripts = commonDirectory (map takeDirectory (rootFile : map (T.unpack . snd) (foreignContextFiles (metas fSpec))))
       buildDir = commonDirectory [scripts, outDir]
-      members = membersOf fSpec
-      write file content = do
+  -- What a database writes follows from the context that installs it, compiled as its image compiles it.
+  -- The compiled context is compiled again with the options of the image, because the CRUD defaults decide what an interface can change.
+  members <- mapM withWrites (membersOf fSpec)
+  let frontends =
+        zipWith
+          (\i f -> f {fPort = 8080 + length members + i})
+          [0 ..]
+          [ FrontMember (serviceOf nm) nm m rs 0
+            | (nm, db, rs) <- frontendsOf (metas fSpec),
+              m <- take 1 [m' | m' <- members, mDefaultDb m' == db]
+          ]
+  let write file content = do
         liftIO $ createDirectoryIfMissing True (takeDirectory file)
         writeFileUtf8 file content
         logInfo $ "  " <> display (T.pack (makeRelative outDir file))
@@ -84,20 +115,113 @@ deploy fSpec = do
   forM_ members $ \m ->
     write (outDir </> T.unpack (mId m) </> "Dockerfile")
       $ dockerfile m (toPosix (makeRelative buildDir scripts)) (toPosix (makeRelative scripts rootFile))
-  write composeFile (compose members (toPosix (relativeTo outDir buildDir)) (toPosix (makeRelative buildDir outDir)))
-  write (outDir </> ".env.example") (envExample members)
-  write (outDir </> "db-init" </> "01-grant.sql") grants
+  forM_ frontends $ \f -> do
+    write (outDir </> T.unpack (fId f) </> "Dockerfile")
+      $ frontendDockerfile f (toPosix (makeRelative buildDir scripts)) (toPosix (makeRelative scripts rootFile)) (toPosix (makeRelative buildDir outDir))
+    write (outDir </> T.unpack (fId f) </> "nginx.conf") (nginxConf f)
+  write composeFile (compose members frontends (toPosix (relativeTo outDir buildDir)) (toPosix (makeRelative buildDir outDir)))
+  write (outDir </> ".env.example") (envExample members frontends)
+  write (outDir </> "db-init" </> "01-grants.sh") (grants members)
   write (outDir </> "install.sh") (installScript members)
   -- The generated README tells the reader to run ./install.sh, so the file has to be executable.
   liftIO $ do
     perms <- getPermissions (outDir </> "install.sh")
     setPermissions (outDir </> "install.sh") (setOwnerExecutable True perms)
-  write (outDir </> "README.md") (readme members (T.pack (takeFileName composeFile)))
+  write (outDir </> "README.md") (readme members frontends (T.pack (takeFileName composeFile)))
   liftIO $ createDirectoryIfMissing True outDir
-  BL.writeFile (outDir </> "system.json") (JSON.encodePretty (systemJson members) <> "\n")
+  BL.writeFile (outDir </> "system.json") (JSON.encodePretty (systemJson members frontends) <> "\n")
   logInfo "  system.json"
   where
     toPosix = T.map (\c -> if c == '\\' then '/' else c) . T.pack
+    withWrites m = do
+      result <- local (set compiledContextL (mOption m) . set defaultCrudL (False, True, False, False) . set allConceptTablesL True) createFspec
+      case result of
+        Checked f _ -> pure m {mWrites = writtenDatabases f}
+        Errors err -> fatal ("The context " <> mName m <> " compiled for `ampersand deploy`, and does not compile now:\n" <> tshow err)
+
+-- | The name of a service, made from a name in the script.
+serviceOf :: Text -> Text
+serviceOf = T.map toLower . T.filter isAlphaNum
+
+-- | The variable of the environment that holds the port of a front-end.
+frontendPortVar :: FrontMember -> Text
+frontendPortVar f = T.toUpper (fId f) <> "_PORT"
+
+-- | The image of a front-end: the frontend generator of the framework builds the interfaces of the front-end,
+--   and a web server serves them and passes the requests to the API on to the back-end.
+frontendDockerfile :: FrontMember -> Text -> Text -> Text -> Text
+frontendDockerfile f scripts rootFile outDir =
+  T.unlines
+    $ [ "# The front-end " <> fName f <> ", which talks to the back-end of the database " <> mDefaultDb (fBackend f) <> ".",
+        "# Generated by `ampersand deploy`. Build it with the compose file in the directory above,",
+        "# which sets the directory that Docker builds from.",
+        "ARG FRAMEWORK_IMAGE=ampersandtarski/prototype-framework:latest",
+        "FROM ${FRAMEWORK_IMAGE} AS build",
+        "",
+        "# The scripts of the whole system: a context is compiled together with the contexts it reaches.",
+        "COPY " <> (if scripts == "." then "." else scripts <> "/") <> " /usr/local/project/",
+        "",
+        "# The interfaces of this front-end: those for its roles, and those for every role.",
+        "RUN ampersand proto --frontend-version Angular --no-backend /usr/local/project/" <> rootFile <> " \\"
+      ]
+    <> ["  --context " <> mOption (fBackend f) <> " \\" | not (T.null (mOption (fBackend f)))]
+    <> [ "  --for-frontend " <> fName f <> " \\",
+         "  --all-concept-tables \\",
+         "  --proto-dir /var/www/frontend/src/app/generated \\",
+         "  --crud-defaults cRud \\",
+         "  --verbose",
+         "WORKDIR /var/www/frontend",
+         "RUN npx ng build",
+         "",
+         "# A web server that serves the front-end and passes the API on to the back-end.",
+         "FROM nginx:1.27-alpine",
+         "COPY --from=build /var/www/frontend/dist/prototype-frontend/ /usr/share/nginx/html/",
+         "COPY " <> (if outDir == "." then "" else outDir <> "/") <> fId f <> "/nginx.conf /etc/nginx/conf.d/default.conf"
+       ]
+
+-- | The web server of a front-end. The browser reaches the front-end and its API under one origin,
+--   so the session cookie and the relative path of the API work as they do with the back-end itself.
+nginxConf :: FrontMember -> Text
+nginxConf f =
+  T.unlines
+    [ "# The front-end " <> fName f <> ". Generated by `ampersand deploy`.",
+      "server {",
+      "  listen 80;",
+      "  root /usr/share/nginx/html;",
+      "  # The API belongs to the back-end " <> mId (fBackend f) <> ".",
+      "  location /api/ {",
+      "    proxy_pass http://" <> mId (fBackend f) <> ":80;",
+      "    proxy_set_header Host $host;",
+      "    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;",
+      "    proxy_set_header X-Forwarded-Proto $scheme;",
+      "  }",
+      "  # Every other path is a route of the single-page application.",
+      "  location / {",
+      "    try_files $uri $uri/ /index.html;",
+      "  }",
+      "}"
+    ]
+
+-- | The databases that the compiled context writes besides its own.
+--   It writes the database of a relation that an ENFORCE statement fills, of the generic concept of a CLASSIFY statement,
+--   and of every relation and concept that one of its interfaces can change.
+--   The ENFORCE statements include those of the contexts it reaches, because its ExecEngine runs them (DC-16).
+writtenDatabases :: FSpec -> [Text]
+writtenDatabases fSpec = L.nub [db | lbl <- labels, Just (db, _) <- [databaseOfLabel ms lbl], Just db /= ownDatabase ms]
+  where
+    ms = metas fSpec
+    foreignLabels = map fst (foreignContexts ms)
+    labelOf :: Name -> [Text]
+    labelOf nm = [l | h : _ <- [nameSpaceOf nm], let l = namePartToText h, l `elem` foreignLabels]
+    labels =
+      concatMap (labelOf . name . enfRel) (allEnforces fSpec)
+        <> concat [labelOf (name (gengen g)) | g@Isa {} <- vgens fSpec]
+        <> concatMap (concatMap objectWrites . allObjects . ifcObj) (interfaceS fSpec)
+    allObjects o = o : concatMap allObjects (fields o)
+    objectWrites o =
+      let c = objcrud o
+       in (if crudC c || crudU c || crudD c then concatMap (labelOf . name) (Set.toList (bindedRelationsIn (objExpression o))) else [])
+            <> (if crudC c || crudD c then labelOf (name (target (objExpression o))) else [])
 
 -- | The databases of the system: the database of the compiled context first, then the databases it reaches.
 --   Every database has one application, that of the context which includes the other contexts on it;
@@ -133,6 +257,7 @@ membersOf fSpec = zipWith withPort [0 ..] (viewer : map other otherDatabases)
           mVar = variable ownDb,
           mDefaultDb = ownDb,
           mReaches = L.nub [(db, serviceName db) | (l, db, _) <- databases, l /= "", db /= ownDb],
+          mWrites = [],
           mPort = 0
         }
     other (db, root) =
@@ -144,11 +269,12 @@ membersOf fSpec = zipWith withPort [0 ..] (viewer : map other otherDatabases)
           mVar = variable db,
           mDefaultDb = db,
           mReaches = L.nub [(databaseOf here, serviceName (databaseOf here)) | (owner, here, _) <- views, owner == root, databaseOf here /= db],
+          mWrites = [],
           mPort = 0
         }
     withPort :: Int -> Member -> Member
     withPort i m = m {mPort = 8080 + i}
-    serviceName = T.map toLower . T.filter isAlphaNum
+    serviceName = serviceOf
     variable = (<> "_DBNAME") . T.map toUpper . T.filter isAlphaNum
 
 -- | The order in which the applications are installed: a database after every database it reads.
@@ -196,8 +322,8 @@ dockerfile m scripts rootFile =
              "  --verbose"
            ]
 
-compose :: [Member] -> Text -> Text -> Text
-compose members buildDir outDir =
+compose :: [Member] -> [FrontMember] -> Text -> Text -> Text
+compose members frontends buildDir outDir =
   T.unlines
     $ [ "# A system of contexts: " <> T.intercalate ", " (concatMap mContexts members) <> ".",
         "# Generated by `ampersand deploy`.",
@@ -213,25 +339,47 @@ compose members buildDir outDir =
         "services:"
       ]
     <> concatMap service members
+    <> concatMap frontendService frontends
     <> [ "  db:",
-         "    image: mariadb:10.6",
+         "    image: mariadb:12.3",
          "    restart: unless-stopped",
          "    command: [\"--lower-case-table-names=1\", \"--sql-mode=ANSI,TRADITIONAL\"]",
          "    environment:",
          "      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-ampersand}",
          "      - MYSQL_USER=ampersand",
          "      - MYSQL_PASSWORD=${MYSQL_AMPERSAND_PASSWORD:-ampersand}",
-         "    volumes:",
+         "      # Upgrades the system tables of a database volume made by an older MariaDB at startup.",
+         "      - MARIADB_AUTO_UPGRADE=1",
+         "      # The names of the databases and the passwords of the applications, for db-init/01-grants.sh."
+       ]
+    <> concat [["      - " <> mVar m <> "=" <> dbName m, "      - " <> passwordVar m <> "=" <> password m] | m <- members]
+    <> [ "    volumes:",
          "      - db-data:/var/lib/mysql",
          "      - ./db-init:/docker-entrypoint-initdb.d",
          "    healthcheck:",
-         "      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uampersand\", \"-p${MYSQL_AMPERSAND_PASSWORD:-ampersand}\", \"--silent\"]",
+         "      test: [\"CMD\", \"mariadb-admin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uampersand\", \"-p${MYSQL_AMPERSAND_PASSWORD:-ampersand}\", \"--silent\"]",
          "      interval: 2s",
          "      timeout: 5s",
          "      retries: 45"
        ]
   where
     dbName m = "${" <> mVar m <> ":-" <> mDefaultDb m <> "}"
+    frontendService f =
+      [ "  " <> fId f <> ":",
+        "    platform: linux/amd64",
+        "    build:",
+        "      context: " <> buildDir,
+        "      dockerfile: " <> (if outDir == "." then "" else outDir <> "/") <> fId f <> "/Dockerfile",
+        "      args:",
+        "        - FRAMEWORK_IMAGE=${FRAMEWORK_IMAGE:-ampersandtarski/prototype-framework:latest}",
+        "    restart: unless-stopped",
+        "    depends_on:",
+        "      " <> mId (fBackend f) <> ":",
+        "        condition: service_started",
+        "    ports:",
+        "      - \"${" <> frontendPortVar f <> ":-" <> tshow (fPort f) <> "}:80\"",
+        ""
+      ]
     byId i = case filter ((== i) . mId) members of
       m : _ -> m
       [] -> fatal ("The context " <> i <> " is not part of the system.")
@@ -254,8 +402,8 @@ compose members buildDir outDir =
              "    environment:",
              "      - AMPERSAND_DEBUG_MODE=${AMPERSAND_DEBUG_MODE:-true}",
              "      - AMPERSAND_DBHOST=db",
-             "      - AMPERSAND_DBUSER=ampersand",
-             "      - AMPERSAND_DBPASS=${MYSQL_AMPERSAND_PASSWORD:-ampersand}",
+             "      - AMPERSAND_DBUSER=" <> mId m,
+             "      - AMPERSAND_DBPASS=" <> password m,
              "      - AMPERSAND_DBNAME=" <> dbName m,
              "      - AMPERSAND_SERVER_URL=http://localhost:${" <> T.dropEnd 7 (mVar m) <> "_PORT:-" <> tshow (mPort m) <> "}"
            ]
@@ -264,8 +412,8 @@ compose members buildDir outDir =
            ]
         <> [""]
 
-envExample :: [Member] -> Text
-envExample members =
+envExample :: [Member] -> [FrontMember] -> Text
+envExample members frontends =
   T.unlines
     $ [ "# The names of the databases. The default is the name in the script:",
         "# the name of the context, or the name that the inclusion statement gives with NAMED.",
@@ -276,21 +424,61 @@ envExample members =
          "# The ports on which the applications answer."
        ]
     <> [T.dropEnd 7 (mVar m) <> "_PORT=" <> tshow (mPort m) | m <- members]
+    <> [frontendPortVar f <> "=" <> tshow (fPort f) | f <- frontends]
     <> [ "",
          "MYSQL_ROOT_PASSWORD=ampersand",
          "MYSQL_AMPERSAND_PASSWORD=ampersand",
+         "# The passwords of the database users, one per application."
+       ]
+    <> [passwordVar m <> "=ampersand" | m <- members]
+    <> [ "",
          "# The prototype framework. It has to know the setting AMPERSAND_CONTEXT_DBNAMES,",
          "# and its compiler has to know systems of contexts (the option --context).",
          "FRAMEWORK_IMAGE=ampersandtarski/prototype-framework:latest"
        ]
 
-grants :: Text
-grants =
+-- | The variable of the environment that holds the password of the database user of an application.
+passwordVar :: Member -> Text
+passwordVar m = T.dropEnd 7 (mVar m) <> "_DBPASS"
+
+-- | The password of the database user of an application, as the compose file writes it.
+password :: Member -> Text
+password m = "${" <> passwordVar m <> ":-ampersand}"
+
+-- | The rights of the database users, one user per application (issue #1719).
+--   An application has every right on its own database, SELECT on every database it reads,
+--   and SELECT, INSERT, UPDATE and DELETE on every database it writes.
+--   It is a shell script, because the names of the databases come from the environment of the database server.
+grants :: [Member] -> Text
+grants members =
   T.unlines
-    [ "-- Every application creates its own database when it is installed,",
-      "-- and reads the databases of the contexts it reaches.",
-      "GRANT ALL PRIVILEGES ON *.* TO 'ampersand'@'%';"
-    ]
+    $ [ "#!/bin/bash",
+        "# The rights of the database users, one user per application. Generated by `ampersand deploy`.",
+        "# An application has every right on its own database, reads the databases of the contexts it reaches,",
+        "# and writes a database of another context only where it enforces a rule on it, classifies into it,",
+        "# or has an interface that can change its data.",
+        "# The database server runs this script once, when it starts with an empty volume.",
+        "set -euo pipefail",
+        "mariadb -uroot -p\"${MARIADB_ROOT_PASSWORD:-${MYSQL_ROOT_PASSWORD}}\" <<SQL"
+      ]
+    <> concatMap user members
+    <> ["SQL"]
+  where
+    db m = "\\`${" <> mVar m <> "}\\`"
+    byDb d = case filter ((== d) . mDefaultDb) members of
+      m : _ -> m
+      [] -> fatal ("The database " <> d <> " is not part of the system.")
+    user m =
+      [ "CREATE USER IF NOT EXISTS '" <> mId m <> "'@'%' IDENTIFIED BY '${" <> passwordVar m <> "}';",
+        "GRANT ALL PRIVILEGES ON " <> db m <> ".* TO '" <> mId m <> "'@'%';"
+      ]
+        <> [ "GRANT SELECT ON " <> db (byDb d) <> ".* TO '" <> mId m <> "'@'%';"
+             | (d, _) <- mReaches m,
+               d `notElem` mWrites m
+           ]
+        <> [ "GRANT SELECT, INSERT, UPDATE, DELETE ON " <> db (byDb d) <> ".* TO '" <> mId m <> "'@'%';"
+             | d <- mWrites m
+           ]
 
 installScript :: [Member] -> Text
 installScript members =
@@ -315,8 +503,8 @@ installScript members =
       ]
     <> ["install " <> mId m <> " \"${" <> T.dropEnd 7 (mVar m) <> "_PORT:-" <> tshow (mPort m) <> "}\"" | m <- installOrder members]
 
-readme :: [Member] -> Text -> Text
-readme members composeFile =
+readme :: [Member] -> [FrontMember] -> Text -> Text
+readme members frontends composeFile =
   T.unlines
     $ [ "# Deployment of a system of contexts",
         "",
@@ -330,6 +518,19 @@ readme members composeFile =
     <> [ "| " <> T.intercalate " | " [mDefaultDb m, T.intercalate ", " (mContexts m), mId m, tshow (mPort m), T.intercalate ", " (map snd (mReaches m))] <> " |"
          | m <- members
        ]
+    <> ( if null frontends
+           then []
+           else
+             [ "",
+               "Every front-end serves the interfaces of its roles and passes the requests to the API on to its back-end.",
+               "",
+               "| Front-end | Back-end | Roles | Service | Port |",
+               "| --- | --- | --- | --- | --- |"
+             ]
+               <> [ "| " <> T.intercalate " | " [fName f, mId (fBackend f), if null (fRoleNames f) then "every role" else T.intercalate ", " (fRoleNames f), fId f, tshow (fPort f)] <> " |"
+                    | f <- frontends
+                  ]
+       )
     <> [ "",
          "## Running it",
          "",
@@ -359,13 +560,13 @@ readme members composeFile =
          "",
          "- `" <> composeFile <> "`: the services.",
          "- `<service>/Dockerfile`: the image of one application.",
-         "- `db-init/01-grant.sql`: the rights of the database user.",
+         "- `db-init/01-grants.sh`: the rights of the database users, one per application.",
          "- `install.sh`: installs every application.",
          "- `system.json`: the same facts for a program to read."
        ]
 
-systemJson :: [Member] -> JSON.Value
-systemJson members =
+systemJson :: [Member] -> [FrontMember] -> JSON.Value
+systemJson members frontends =
   JSON.object
     [ "contexts"
         JSON..= [ JSON.object
@@ -377,9 +578,21 @@ systemJson members =
                       "defaultDatabase" JSON..= mDefaultDb m,
                       "port" JSON..= mPort m,
                       -- `label` is the key under which AMPERSAND_CONTEXT_DBNAMES names the database; since v5.12.0 that is the name of the database in the script
-                      "reaches" JSON..= [JSON.object ["label" JSON..= db, "database" JSON..= db, "service" JSON..= i] | (db, i) <- mReaches m]
+                      "reaches" JSON..= [JSON.object ["label" JSON..= db, "database" JSON..= db, "service" JSON..= i] | (db, i) <- mReaches m],
+                      "writes" JSON..= mWrites m,
+                      "databaseUser" JSON..= mId m
                     ]
                   | m <- members
+                ],
+      "frontends"
+        JSON..= [ JSON.object
+                    [ "service" JSON..= fId f,
+                      "frontend" JSON..= fName f,
+                      "backend" JSON..= mId (fBackend f),
+                      "roles" JSON..= fRoleNames f,
+                      "port" JSON..= fPort f
+                    ]
+                  | f <- frontends
                 ],
       "installOrder" JSON..= map mId (installOrder members)
     ]
@@ -394,9 +607,9 @@ commonDirectory dirs = case map splitDirectories dirs of
 
 -- | The path of a directory, relative to another directory that need not contain it.
 relativeTo :: FilePath -> FilePath -> FilePath
-relativeTo start target
+relativeTo start goal
   | null path = "."
   | otherwise = joinPath path
   where
-    shared = length (splitDirectories (commonDirectory [start, target]))
-    path = replicate (length (splitDirectories start) - shared) ".." <> drop shared (splitDirectories target)
+    shared = length (splitDirectories (commonDirectory [start, goal]))
+    path = replicate (length (splitDirectories start) - shared) ".." <> drop shared (splitDirectories goal)

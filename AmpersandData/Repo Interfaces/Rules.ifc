@@ -2,6 +2,18 @@ CONTEXT FormalAmpersand IN ENGLISH
 INCLUDE "Concepts.adl"
 --INCLUDE "Atoms.xlsx"
 
+VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
+
+VIEW Concept : Concept(name)
+
+VIEW Pair : Pair(TXT "(",lAtom;repr,TXT ",",rAtom;repr,TXT ")")
+
+VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")
+
+VIEW Rule: Rule(name[Rule*RuleName])
+
+ENDCONTEXT
+
 INTERFACE Overview : "_SESSION"[SESSION]
 BOX <TABS>
     [ atoms : V[SESSION*Atom]
@@ -37,23 +49,20 @@ BOX <TABS>
            , purpose : purpose
            ]
     ]
-
-VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
+INTERFACE Overview ON FormalAmpersand
 
 INTERFACE Atom: I[Atom]
 BOX [ repr : repr
      , pop  : pop
      ]
-
-VIEW Concept : Concept(name)
+INTERFACE Atom ON FormalAmpersand
 
 INTERFACE Concept: I[Concept]
 BOX [ name             : name
      , generalizations  : isa
      , specializations  : isa~
      ]
-
-VIEW Pair : Pair(TXT "(",lAtom;repr,TXT ",",rAtom;repr,TXT ")")
+INTERFACE Concept ON FormalAmpersand
 
 INTERFACE Pair: I[Pair]
 BOX [ pair           : I
@@ -61,15 +70,11 @@ BOX [ pair           : I
      , rAtom          : rAtom
      , "relation(s)"  : in
      ]
-
-VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")
+INTERFACE Pair ON FormalAmpersand
 
 INTERFACE Relation: I[Relation]
 BOX [ name    : name
      , source  : source
      , target  : target
      ]
-
-VIEW Rule: Rule(name[Rule*RuleName])
-
-ENDCONTEXT
+INTERFACE Relation ON FormalAmpersand

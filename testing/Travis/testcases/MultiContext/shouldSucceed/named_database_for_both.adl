@@ -13,8 +13,11 @@ POPULATION class[Pupil*Class] CONTAINS [ ("m1", "1A") ]
 RULE pupilsHaveNames : I[Pupil] |- Library.memberName;Library.memberName~
 MEANING "A pupil is a member and so has a name."
 
+ENDCONTEXT
+
 INTERFACE Pupils : "_SESSION";V[SESSION*Pupil] CRud BOX
   [ "name" : Library.memberName cRUd
   , "class" : class cRUd
   ]
-ENDCONTEXT
+INTERFACE Pupils ON School
+

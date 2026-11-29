@@ -28,7 +28,6 @@ RELATION clientCity[Client*City] [MAP]
 
 VIEW Client: Client(clientName, TXT ", ", clientAddress, TXT " in ", clientCity)
 
-
 -- Vendor
 
 RELATION vendorName[Vendor*Name] [MAP] 
@@ -46,7 +45,6 @@ RELATION sells[Vendor*Product]
     ]
 
 VIEW Vendor: Vendor(vendorName)
-    
 
 -- Product
 
@@ -68,7 +66,6 @@ RELATION productPrice[Product*Price] [MAP]
 
 VIEW Product: Product(productName)
 
-
 -- Order
 
 RELATION orderedBy[Order*Client] [MAP]
@@ -83,113 +80,7 @@ VIEW Order: Order( orderOf;productName
                  , TXT " at ", orderedAt;vendorName
                  )
 
-
 -- Interfaces
-
-INTERFACE Overview  : I[SESSION]
-BOX <TABS>
-    ["Clients"  : V[SESSION*Client]
-   , "Vendors"  : V[SESSION*Vendor] 
-   , "Products" : V[SESSION*Product]
-   , "Orders"   : V[SESSION*Order]
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-   ]
-   
-INTERFACE Client FOR Client : I[Client]
-BOX [ "Name"   : clientName
-    , "Street" : clientAddress
-    , "City"   : clientCity
-    , "All orders" : orderedBy~
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-    , "Orders to be accepted by provider" : orderedBy~ /\ -(V; orderAccepted~)
-    , "Orders pending delivery" : orderedBy~ /\ (V; orderAccepted~) /\ -orderReceived~
-    , "Received orders"       : orderReceived~
-    ]
-
-INTERFACE ClientInfo FOR Vendor : I[Client]
-BOX [ "Name"   : clientName
-    , "Street" : clientAddress
-    , "City"   : clientCity
-    , "All orders" : orderedBy~
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-    , "Orders to be accepted by provider" : orderedBy~ /\ -(V; orderAccepted~)
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-    , "Orders pending delivery" : orderedBy~ /\ (V; orderAccepted~) /\ -orderReceived~
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-    , "Received orders"       : orderReceived~
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-    ]
-
-INTERFACE Vendor FOR Vendor: I[Vendor]
-
-BOX [ "Name"     : vendorName
-    , "Products" : sells
-      BOX [ "Name"  : productName       
-          , "Price" : productPrice
-          ]
-    , "Orders to be accepted" : orderedAt~ /\ -orderAccepted~
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ] 
-    , "Orders to be delivered"       : orderAccepted~ /\ -(orderAccepted~;orderReceived;V)
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ]
-    , "Past orders"       : orderAccepted~ /\ orderAccepted~;orderReceived;V
-     BOX [ product : orderOf;productName
-         , client  : orderedBy;clientName
-         , vendor  :orderedAt;vendorName
-         ]
-         
-    ]
-
-INTERFACE Product FOR Vendor : I[Product]
-BOX [ "Name"    : productName
-    , "Price"   : productPrice
-    , "Vendors" : sells~
-    ]
-
-INTERFACE AcceptOrderByVendor FOR Vendor : I[Order] /\ -(orderAccepted;orderAccepted~)
-BOX [ "Client"  : orderedBy
-    , "Vendor"  : orderedAt
-    , "Product" : orderOf
-    , "sign here to accept" : orderAccepted
-    ]
-
-INTERFACE ViewOrderByVendor FOR Vendor : I[Order]
-BOX [ "Client"  : orderedBy
-    , "Vendor"  : orderedAt
-    , "Product" : orderOf
-    , "sign here to accept" : orderAccepted
-    ]
-
-INTERFACE OrdersForClient FOR Client : I[Order]
-BOX [ "Client"  : orderedBy
-    , "Vendor"  : orderedAt
-    , "Product" : orderOf
-    , "accepted by"  : orderAccepted
-    , "sign here when received" : orderReceived
-    ]
 
 -- Rules
 
@@ -200,7 +91,6 @@ RELATION orderAccepted[Order*Vendor] [UNI] -- an order may not be accepted by mu
 
 RELATION orderReceived[Order*Client] [UNI] -- an order may not be received by multiple clients
 --  = [ ("Order_1", "Client_1") ]
-
 
 RULE orderInAssortment : orderOf |- orderedAt; sells 
 MEANING "Products ordered at a vendor must be sold by that vendor"
@@ -233,5 +123,117 @@ ROLE Client MAINTAINS allReceived
 
 ENDPATTERN
 
-
 ENDCONTEXT
+
+INTERFACE Overview  : I[SESSION]
+BOX <TABS>
+    ["Clients"  : V[SESSION*Client]
+   , "Vendors"  : V[SESSION*Vendor] 
+   , "Products" : V[SESSION*Product]
+   , "Orders"   : V[SESSION*Order]
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+   ]
+INTERFACE Overview ON DeliverySimple
+
+INTERFACE Client : I[Client]
+BOX [ "Name"   : clientName
+    , "Street" : clientAddress
+    , "City"   : clientCity
+    , "All orders" : orderedBy~
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+    , "Orders to be accepted by provider" : orderedBy~ /\ -(V; orderAccepted~)
+    , "Orders pending delivery" : orderedBy~ /\ (V; orderAccepted~) /\ -orderReceived~
+    , "Received orders"       : orderReceived~
+    ]
+INTERFACE Client ON DeliverySimple FOR Client
+
+INTERFACE ClientInfo : I[Client]
+BOX [ "Name"   : clientName
+    , "Street" : clientAddress
+    , "City"   : clientCity
+    , "All orders" : orderedBy~
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+    , "Orders to be accepted by provider" : orderedBy~ /\ -(V; orderAccepted~)
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+    , "Orders pending delivery" : orderedBy~ /\ (V; orderAccepted~) /\ -orderReceived~
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+    , "Received orders"       : orderReceived~
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+    ]
+INTERFACE ClientInfo ON DeliverySimple FOR Vendor
+
+INTERFACE Vendor: I[Vendor]
+
+BOX [ "Name"     : vendorName
+    , "Products" : sells
+      BOX [ "Name"  : productName       
+          , "Price" : productPrice
+          ]
+    , "Orders to be accepted" : orderedAt~ /\ -orderAccepted~
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ] 
+    , "Orders to be delivered"       : orderAccepted~ /\ -(orderAccepted~;orderReceived;V)
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ]
+    , "Past orders"       : orderAccepted~ /\ orderAccepted~;orderReceived;V
+     BOX [ product : orderOf;productName
+         , client  : orderedBy;clientName
+         , vendor  :orderedAt;vendorName
+         ]
+         
+    ]
+INTERFACE Vendor ON DeliverySimple FOR Vendor
+
+INTERFACE Product : I[Product]
+BOX [ "Name"    : productName
+    , "Price"   : productPrice
+    , "Vendors" : sells~
+    ]
+INTERFACE Product ON DeliverySimple FOR Vendor
+
+INTERFACE AcceptOrderByVendor : I[Order] /\ -(orderAccepted;orderAccepted~)
+BOX [ "Client"  : orderedBy
+    , "Vendor"  : orderedAt
+    , "Product" : orderOf
+    , "sign here to accept" : orderAccepted
+    ]
+INTERFACE AcceptOrderByVendor ON DeliverySimple FOR Vendor
+
+INTERFACE ViewOrderByVendor : I[Order]
+BOX [ "Client"  : orderedBy
+    , "Vendor"  : orderedAt
+    , "Product" : orderOf
+    , "sign here to accept" : orderAccepted
+    ]
+INTERFACE ViewOrderByVendor ON DeliverySimple FOR Vendor
+
+INTERFACE OrdersForClient : I[Order]
+BOX [ "Client"  : orderedBy
+    , "Vendor"  : orderedAt
+    , "Product" : orderOf
+    , "accepted by"  : orderAccepted
+    , "sign here when received" : orderReceived
+    ]
+INTERFACE OrdersForClient ON DeliverySimple FOR Client

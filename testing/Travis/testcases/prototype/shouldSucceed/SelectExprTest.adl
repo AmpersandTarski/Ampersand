@@ -12,6 +12,14 @@ PATTERN SelectExprTest
   RELATION t[A*B]
 ENDPATTERN
 
+POPULATION r CONTAINS
+    [ ("Ieniemienie", "Pino")
+    ; ("Tommie", "Tommie")
+    ; ("Pino", "Ieniemienie")
+    ]
+
+ENDCONTEXT
+
 INTERFACE Overview : I[ONE]
   BOX [ as : V[ONE*A]
         BOX [ "id" : I
@@ -20,6 +28,7 @@ INTERFACE Overview : I[ONE]
             , t    : t
             ]
       ]
+INTERFACE Overview ON SelectExprTest
 
 INTERFACE Id: I[A]
   BOX [ id         : I[A]
@@ -38,11 +47,5 @@ INTERFACE Id: I[A]
 --      , "r*"       : r*
 --      , "r+"       : r+
       ]
+INTERFACE Id ON SelectExprTest
 
-POPULATION r CONTAINS
-    [ ("Ieniemienie", "Pino")
-    ; ("Tommie", "Tommie")
-    ; ("Pino", "Ieniemienie")
-    ]
-
-ENDCONTEXT

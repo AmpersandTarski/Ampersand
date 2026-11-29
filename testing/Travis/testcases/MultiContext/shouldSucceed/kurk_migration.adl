@@ -10,7 +10,6 @@ Here the two systems are the scripts they are in production, and the aliases sup
 
 The numbers of the steps refer to section 4.1 of that paper. +}
 
-
 -- Step 1. The data sets of both systems are both present, kept apart by the aliases.
 -- The concepts of the two systems are different concepts. The migration states which ones correspond:
 -- every atom of the existing system is an atom of the desired system.
@@ -30,12 +29,14 @@ ENFORCE copy : new.r >: old.r - copyR
 -- and a blocking invariant blockTotalR that keeps a repaired violation from recurring.
 ROLE User MAINTAINS new.totalR
 
+ENDCONTEXT
+
 -- Every atom of old.A is an atom of new.A, so new.r and fixedTotalR apply to it as well.
-INTERFACE Migration FOR User : "_SESSION";V[SESSION*old.A] cRud BOX
+INTERFACE Migration : "_SESSION";V[SESSION*old.A] cRud BOX
   [ "A" : I cRud
   , "old r" : old.r cRud
   , "new r" : new.r CRUd
   , "fixed" : fixedTotalR cRud
   ]
+INTERFACE Migration ON Migration FOR User
 
-ENDCONTEXT

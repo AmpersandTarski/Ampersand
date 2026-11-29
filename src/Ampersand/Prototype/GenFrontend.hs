@@ -5,6 +5,7 @@ module Ampersand.Prototype.GenFrontend (doGenFrontend) where
 import Ampersand.ADL1
 import Ampersand.Basics
 import Ampersand.Classes.Relational
+import Ampersand.Core.ParseTree (frontendsOf)
 -- only import instances
 
 import Ampersand.FSpec (Instances (instanceList))
@@ -17,6 +18,8 @@ import Ampersand.Types.Config
 import RIO.Char
 import RIO.Directory
 import RIO.FilePath
+import qualified RIO.Map as Map
+import qualified RIO.Set as Set
 import qualified RIO.Text as T
 import Text.StringTemplate.GenericStandard ()
 
@@ -54,7 +57,7 @@ copyTemplates = do
       copyDirRecursively absTempDir toDir
     else logDebug $ "No project-specific templates are copied (there is no such directory " <> display (T.pack absTempDir) <> ")"
 
-buildFESpec :: (HasDirPrototype env) => FSpec -> RIO env FESpec
+buildFESpec :: (HasDirPrototype env, HasFSpecGenOpts env) => FSpec -> RIO env FESpec
 buildFESpec fSpec = do
   ifcs <- buildInterfaces fSpec
   return
@@ -95,11 +98,28 @@ buildViewSegment viewSegment =
         ViewText {} -> "'" <> (vsgmTxt . vsmLoad $ viewSegment) <> "'"
     }
 
-buildInterfaces :: (HasDirPrototype env) => FSpec -> RIO env [FEInterface]
-buildInterfaces fSpec = mapM buildInterface allIfcs
+buildInterfaces :: (HasDirPrototype env, HasFSpecGenOpts env) => FSpec -> RIO env [FEInterface]
+buildInterfaces fSpec = do
+  frontend <- view forFrontendL
+  mapM buildInterface (ofFrontend frontend)
   where
     allIfcs :: [Interface]
     allIfcs = interfaceS fSpec
+    -- The interfaces of a front-end (a FRONTEND statement): those for one of its roles, or for a role below one of them,
+    -- and those for every role. A front-end without roles offers every interface of its back-end.
+    ofFrontend :: Text -> [Interface]
+    ofFrontend nm
+      | T.null nm = allIfcs
+      | otherwise = case [rs | (n, _, rs) <- frontendsOf (metas fSpec), n == nm] of
+          [] -> fatal ("The script describes no front-end " <> nm <> " for this back-end.")
+          rs : _
+            | null rs -> allIfcs
+            | otherwise -> filter (\ifc -> null (ifcRoles ifc) || any ((`Set.member` wanted rs) . fullName) (ifcRoles ifc)) allIfcs
+    wanted :: [Text] -> Set.Set Text
+    wanted rs =
+      Set.fromList rs
+        <> Set.fromList [fullName r' | r <- Map.keys hierarchy <> concatMap ifcRoles allIfcs, fullName r `elem` rs, r' <- Set.toList (rolesBelow hierarchy r)]
+    hierarchy = roleHierarchy (maybe [] ctxRoleIsas (originalContext fSpec))
 
     buildInterface :: (HasDirPrototype env) => Interface -> RIO env FEInterface
     buildInterface ifc = do

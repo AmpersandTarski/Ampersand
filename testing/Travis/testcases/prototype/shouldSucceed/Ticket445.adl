@@ -3,9 +3,10 @@ CONTEXT Ticket445 IN DUTCH
 
 RELATION sessionAccount[SESSION*Account] [UNI]
 
+-----------------------------------------------------------
+ENDCONTEXT
+
 INTERFACE MijnAccount : V[ONE*SESSION];"_SESSION";sessionAccount 
 BOX[ "Account"  : I
    ]
-
------------------------------------------------------------
-ENDCONTEXT
+INTERFACE MijnAccount ON Ticket445

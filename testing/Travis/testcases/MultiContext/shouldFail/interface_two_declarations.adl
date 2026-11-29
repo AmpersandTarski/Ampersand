@@ -1,0 +1,7 @@
+CONTEXT Twice IN ENGLISH
+RELATION r[A*B]
+ENDCONTEXT
+INTERFACE As : "_SESSION";V[SESSION*A] BOX [ "b" : r ]
+INTERFACE As : "_SESSION";V[SESSION*B] BOX [ "a" : r~ ]
+-- Two declarations with the same name in one file: the use does not say which one it means.
+INTERFACE As ON Twice

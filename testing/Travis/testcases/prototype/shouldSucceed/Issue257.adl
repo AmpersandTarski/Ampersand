@@ -1,16 +1,5 @@
 CONTEXT Bug257 IN ENGLISH
 
- INTERFACE SendMessage : "_SESSION"[SESSION]
- BOX[ "Send Message" : I[SESSION] BOX <TABLE>
-      [ "To (person)": sessionMsgPerson
-      , "Message text" : sessionMsgText
-      ]
-    , "Message send requests" : V[SESSION*MsgSendRequest] BOX <TABLE>
-      [ "To" : msgsrPerson
-      , "Message text" : msgsrText
-      ]
-    ]
-
  RELATION sessionMsgPerson[SESSION*Person] [UNI] -- Person to send the message to
  RELATION sessionMsgText[SESSION*MsgText] [UNI] -- Text to be sent
 
@@ -28,3 +17,15 @@ CONTEXT Bug257 IN ENGLISH
            )
 
  ENDCONTEXT
+
+INTERFACE SendMessage : "_SESSION"[SESSION]
+BOX[ "Send Message" : I[SESSION] BOX <TABLE>
+     [ "To (person)": sessionMsgPerson
+     , "Message text" : sessionMsgText
+     ]
+   , "Message send requests" : V[SESSION*MsgSendRequest] BOX <TABLE>
+     [ "To" : msgsrPerson
+     , "Message text" : msgsrText
+     ]
+   ]
+INTERFACE SendMessage ON Bug257
