@@ -33,11 +33,13 @@ ENFORCE actieveMedewerkers := I[Project] ; V[Project*Medewerker] ; (I[Medewerker
 -- Een VIEW met HTML template (huidige syntax voor Object type)
 VIEW ActieveMedewerkerPicklist: Medewerker HTML TEMPLATE "FilteredPicklist.html" ENDVIEW
 
+ENDCONTEXT
+
 INTERFACE ProjectMedewerkerToewijzing : I[Project] BOX<FORM>
   [ "Project ID" : I
   , "Huidige toewijzing (PROBLEEM: toont ALLE medewerkers)" : projectLeid  -- Dit toont alle 5 medewerkers
   , "Gewenste filtering (zou ActieveMedewerkerPicklist VIEW moeten gebruiken)" : projectLeid<ActieveMedewerkerPicklist>
   , "Gewenste filtering (conceptueel)" : actieveMedewerkers cRud  -- Dit zou alleen actieve medewerkers moeten tonen
   ]
+INTERFACE ProjectMedewerkerToewijzing ON FilteredPicklistExample
 
-ENDCONTEXT

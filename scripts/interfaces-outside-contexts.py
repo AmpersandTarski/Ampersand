@@ -231,8 +231,11 @@ def main(argv):
     files = list(script_files(a for a in argv if a != "--check"))
     changed = 0
     for f in files:
-        with open(f, encoding="utf-8") as h:
-            text = h.read()
+        # Read the bytes as they are, so that a file with Windows line endings keeps them.
+        with open(f, encoding="utf-8", newline="") as h:
+            raw = h.read()
+        crlf = "\r\n" in raw
+        text = raw.replace("\r\n", "\n")
         try:
             new, moved = convert(text)
         except ValueError as err:
@@ -245,8 +248,8 @@ def main(argv):
             if check:
                 print(f"{f}: {moved} interface(s) inside a CONTEXT block")
             else:
-                with open(f, "w", encoding="utf-8") as h:
-                    h.write(new)
+                with open(f, "w", encoding="utf-8", newline="") as h:
+                    h.write(new.replace("\n", "\r\n") if crlf else new)
                 print(f"{f}: moved {moved} interface(s)")
     return 1 if check and changed else 0
 
