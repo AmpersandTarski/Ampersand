@@ -28,6 +28,8 @@ RULE DoorsnedeInR : ri;s |- rs
 RULE VoorouderTransitief : voorouder;voorouder |- voorouder
 RULE BereikViaVoorouder : rs;voorouder |- r;s;voorouder
 
+ENDCONTEXT
+
 INTERFACE Lees : I[A] cRud BOX
   [ rs : rs cRud
   , ru : ru cRud
@@ -35,4 +37,5 @@ INTERFACE Lees : I[A] cRud BOX
   , ri : ri cRud
   , voorouders : rs;voorouder cRud
   ]
-ENDCONTEXT
+INTERFACE Lees ON Experiment
+
