@@ -3,6 +3,9 @@ CONTEXT Campus IN ENGLISH
 -- The interfaces of an included context are the user interface of its own application.
 -- Another context cannot refer to them.
 RELATION student[Lib.Member*Student] [UNI]
-INTERFACE Students FOR Librarian : "_SESSION";V[SESSION*Student] BOX
-  [ "card" : student~ INTERFACE Lib.Members ]
 ENDCONTEXT
+
+INTERFACE Students : "_SESSION";V[SESSION*Student] BOX
+  [ "card" : student~ INTERFACE Lib.Members ]
+INTERFACE Students ON Campus FOR Librarian
+

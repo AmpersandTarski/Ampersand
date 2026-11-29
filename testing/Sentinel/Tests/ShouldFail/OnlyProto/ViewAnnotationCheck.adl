@@ -5,6 +5,24 @@ CLASSIFY Lime ISA Citrus
 CLASSIFY Orange ISA Citrus
 CLASSIFY Limorange IS Lime /\ Orange
 
+VIEW CitrusView: Citrus DEFAULT { value: I }
+HTML TEMPLATE "NonexistentDummy.html"
+ENDVIEW
+
+VIEW LimeView: Lime DEFAULT { value: I }
+HTML TEMPLATE "NonexistentDummy.html"
+ENDVIEW
+
+VIEW OrangeView: Orange DEFAULT { value: I }
+HTML TEMPLATE "NonexistentDummy.html"
+ENDVIEW
+
+VIEW LimorangeView: Limorange DEFAULT { value: I }
+HTML TEMPLATE "NonexistentDummy.html"
+ENDVIEW
+
+ENDCONTEXT
+
 INTERFACE Overview : I[SESSION]
 BOX [ "Citrus    as Citrus"    : V[SESSION*Citrus]    <CitrusView>
     --, "Citrus    as Orange"    : V[SESSION*Citrus]    <OrangeView>    -- should fail  
@@ -23,20 +41,5 @@ BOX [ "Citrus    as Citrus"    : V[SESSION*Citrus]    <CitrusView>
     , "Limorange as Lime"      : V[SESSION*Limorange] <LimeView>
     , "Limorange as Limorange" : V[SESSION*Limorange] <LimorangeView>
     ]
-VIEW CitrusView: Citrus DEFAULT { value: I }
-HTML TEMPLATE "NonexistentDummy.html"
-ENDVIEW
+INTERFACE Overview ON ViewAnnotationCheck
 
-VIEW LimeView: Lime DEFAULT { value: I }
-HTML TEMPLATE "NonexistentDummy.html"
-ENDVIEW
-
-VIEW OrangeView: Orange DEFAULT { value: I }
-HTML TEMPLATE "NonexistentDummy.html"
-ENDVIEW
-
-VIEW LimorangeView: Limorange DEFAULT { value: I }
-HTML TEMPLATE "NonexistentDummy.html"
-ENDVIEW
-
-ENDCONTEXT

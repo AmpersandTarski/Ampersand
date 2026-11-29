@@ -2,6 +2,7 @@ CONTEXT Issue1018
 
 RELATION r[X*Session]
 
-INTERFACE Test: V[Session*X] BOX [ "line": TXT "something" ]
-
 ENDCONTEXT
+
+INTERFACE Test: V[Session*X] BOX [ "line": TXT "something" ]
+INTERFACE Test ON Issue1018

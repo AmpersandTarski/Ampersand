@@ -34,6 +34,8 @@ RULE redInBase       : r% |- r
 RULE baseInPlus      : r |- r+
 RULE acyclicR        : r+ /\ I[Node] |- -V[Node*Node]
 
+ENDCONTEXT
+
 INTERFACE Kleene : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
@@ -42,5 +44,5 @@ INTERFACE Kleene : "_SESSION"[SESSION] ; V[SESSION*Node]
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
+INTERFACE Kleene ON KleeneChainShortcut
 
-ENDCONTEXT

@@ -24,6 +24,9 @@ POPULATION isDeelnormVan     CONTAINS [ ("N1", "N") ]
 POPULATION isDeelnormVan     CONTAINS [ ("N2", "N") ]
 POPULATION heeftVoldaanAan   CONTAINS [ ("Afd1", "N3") ]
 --------------------------------------------------------
+ENDCONTEXT
+
+--------------------------------------------------------
 INTERFACE TEST : I[ONE]
 BOX[ "Afdelingen" : V[ONE*Afdeling]
    BOX[ "Afdeling" : I
@@ -35,5 +38,4 @@ BOX[ "Afdelingen" : V[ONE*Afdeling]
       , "Heeft deelnormen" : isDeelnormVan~
       ]
    ]
---------------------------------------------------------
-ENDCONTEXT
+INTERFACE TEST ON Ticket440

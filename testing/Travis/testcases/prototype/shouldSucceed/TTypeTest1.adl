@@ -10,17 +10,18 @@ REPRESENT Foto TYPE BINARY
 POPULATION huisnummer CONTAINS [ ("adres van Han" , 12) ]
 POPULATION straat     CONTAINS [ ("adres van Han" , "Eikenlaan") ]
 POPULATION woonplaats CONTAINS [ ("adres van Han" , "Peize") ]
-  
 
-INTERFACE Adressen FOR admin : "_SESSION"[SESSION]
+ENDCONTEXT
+
+INTERFACE Adressen : "_SESSION"[SESSION]
 BOX ["Adressen" : V[SESSION*NAW] 
     ]
-INTERFACE Adres FOR admin :I[NAW] 
+INTERFACE Adressen ON TtypesTest FOR admin
+
+INTERFACE Adres :I[NAW] 
 BOX [ ie: I
     , huisnummer : huisnummer
     , straat : straat
     , woonplaats : woonplaats
     ]
-
-
-ENDCONTEXT
+INTERFACE Adres ON TtypesTest FOR admin

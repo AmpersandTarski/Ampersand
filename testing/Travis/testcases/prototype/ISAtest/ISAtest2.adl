@@ -61,43 +61,8 @@ RULE delvvBFDef: vvBFDef |- vvVerplichting;critBF
 VIOLATION (TXT "{EX} DelPair vvBFDef;Verwachtingsverzameling;", SRC I, TXT ";Bedrijfsfunctie;", TGT I)
 
 ENDPATTERN
-------------------------------------------------------------
-INTERFACE Overzicht FOR Developer, ExecEngine : I[ONE]
-BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
-   , Criteria               : V[ONE*Criterium]
-   , "Verplichtingen"         : V[ONE*Verplichting]
-   , "Externe verplichtingen" : V[ONE*ExterneVerplichting]
-   , "Verwachtingen"          : V[ONE*Verwachting]
-   , "Externe verwachtingen"  : V[ONE*ExterneVerwachting]
-   , "Gewetensvragen"         : V[ONE*Gewetensvraag]
-   , "Verwachtingsvz'n"       : V[ONE*Verwachtingsverzameling]
-   ]
 
 --[Bedrijfsfuncties]---------------------------------------
-
-INTERFACE Bedrijfsfunctie -- I[Bedrijfsfunctie]
-  FOR Developer : I[Bedrijfsfunctie]
-BOX[ "ID" : I
-   , "Naam" : bfNaam
-   , "Heeft een relatie met" : critBF~;critTAV /\ -I[Bedrijfsfunctie]
-   ]
-
-INTERFACE BIALijst -- I[Bedrijfsfunctie]
-  FOR Developer : I[Bedrijfsfunctie]
-BOX[ "Algemeen" : I
-   , "Nieuwe verplichtingen" : nieuweVerplichting
-      BOX[ Verplichting : I[Verplichting]
-         , "ID"           : critID
-         , "Criterium"    : critText
-         , "T.a.v."       : critTAV
-         ]
-   , "Externe verplichtingen"  : biaVerplichtingDef -- De constructie I;relatie dient om te voorkomen dat er geedit wordt
-   BOX[ Verplichting : I[ExterneVerplichting]
-      , "Criterium"    : I;critText
-      , "T.a.v."       : I;critTAV
-      ]
-   ]
-
 
 PATTERN BIAlijstInterface LABEL "{EE} BIA-lijst interface"
 RELATION nieuweVerplichting[Bedrijfsfunctie*Verplichting] -- in deze relatie worden nieuwe verplichtingen aangemaakt.
@@ -115,8 +80,50 @@ ENDPATTERN
 
 --[Verplichtingen]-----------------------------------------
 
-INTERFACE Verplichting -- I[Verplichting]
-  FOR Developer : I[Verplichting]
+--[Verwachtingsverzamelingen en gewetensvragen]------------
+
+--[Verwachtingen]------------------------------------------
+
+------------------------------------------------------------
+ENDCONTEXT
+
+------------------------------------------------------------
+INTERFACE Overzicht : I[ONE]
+BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
+   , Criteria               : V[ONE*Criterium]
+   , "Verplichtingen"         : V[ONE*Verplichting]
+   , "Externe verplichtingen" : V[ONE*ExterneVerplichting]
+   , "Verwachtingen"          : V[ONE*Verwachting]
+   , "Externe verwachtingen"  : V[ONE*ExterneVerwachting]
+   , "Gewetensvragen"         : V[ONE*Gewetensvraag]
+   , "Verwachtingsvz'n"       : V[ONE*Verwachtingsverzameling]
+   ]
+INTERFACE Overzicht ON ARMISATEST FOR Developer, ExecEngine
+
+INTERFACE Bedrijfsfunctie : I[Bedrijfsfunctie]
+BOX[ "ID" : I
+   , "Naam" : bfNaam
+   , "Heeft een relatie met" : critBF~;critTAV /\ -I[Bedrijfsfunctie]
+   ]
+INTERFACE Bedrijfsfunctie ON ARMISATEST -- I[Bedrijfsfunctie] FOR Developer
+
+INTERFACE BIALijst : I[Bedrijfsfunctie]
+BOX[ "Algemeen" : I
+   , "Nieuwe verplichtingen" : nieuweVerplichting
+      BOX[ Verplichting : I[Verplichting]
+         , "ID"           : critID
+         , "Criterium"    : critText
+         , "T.a.v."       : critTAV
+         ]
+   , "Externe verplichtingen"  : biaVerplichtingDef -- De constructie I;relatie dient om te voorkomen dat er geedit wordt
+   BOX[ Verplichting : I[ExterneVerplichting]
+      , "Criterium"    : I;critText
+      , "T.a.v."       : I;critTAV
+      ]
+   ]
+INTERFACE BIALijst ON ARMISATEST -- I[Bedrijfsfunctie] FOR Developer
+
+INTERFACE Verplichting : I[Verplichting]
 BOX[ "ID" : I[Verplichting]
    BOX[ "ID"          : I
       , "Van (BF)"    : critBF
@@ -138,11 +145,9 @@ BOX[ "ID" : I[Verplichting]
          ]
       ]
    ]
+INTERFACE Verplichting ON ARMISATEST -- I[Verplichting] FOR Developer
 
---[Verwachtingsverzamelingen en gewetensvragen]------------
-
-INTERFACE Verwachtingsverzameling -- I[Verwachtingsverzameling]
-  FOR Developer  : I[Verwachtingsverzameling]
+INTERFACE Verwachtingsverzameling  : I[Verwachtingsverzameling]
 BOX[ Verwachtingsverzameling : I[Verwachtingsverzameling]
    BOX[ "ID" : I
       , Verplichting : vvVerplichting
@@ -163,9 +168,9 @@ BOX[ Verwachtingsverzameling : I[Verwachtingsverzameling]
       , "Tav"        : critTAV
       ]
    ]
+INTERFACE Verwachtingsverzameling ON ARMISATEST -- I[Verwachtingsverzameling] FOR Developer
 
-INTERFACE Gewetensvraag -- I[Gewetensvraag]
-  FOR Developer : I[Gewetensvraag]
+INTERFACE Gewetensvraag : I[Gewetensvraag]
 BOX[ Gewetensvraag: I[Gewetensvraag]
    BOX[ "ID"        : I
        
@@ -186,11 +191,9 @@ BOX[ Gewetensvraag: I[Gewetensvraag]
       ]
    , "in afdekking" : vvVerwachting~;(I /\ afdekking~;afdekking)
    ]
+INTERFACE Gewetensvraag ON ARMISATEST -- I[Gewetensvraag] FOR Developer
 
---[Verwachtingen]------------------------------------------
-
-INTERFACE Verwachting -- I[Verwachting]
-  FOR Developer : I[Verwachting]
+INTERFACE Verwachting : I[Verwachting]
 BOX[ "ID" : I[Verwachting]
    BOX[ "ID"          : I
       , "Van (BF)"    : critBF
@@ -204,6 +207,4 @@ BOX[ "ID" : I[Verwachting]
       , "Externe verplichtingen" : I[Verplichting];I[ExterneVerplichting]
       ]
    ]
-
-------------------------------------------------------------
-ENDCONTEXT
+INTERFACE Verwachting ON ARMISATEST -- I[Verwachting] FOR Developer

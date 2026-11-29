@@ -14,10 +14,6 @@ RULE ClickRegistration LABEL "Please click on \"Registration\" to specify your n
    "_SESSION"[SESSION] |- sessionMyName;sessionMyName~
 VIOLATION (TXT "You can find the 'Registration' item in the navigationbar (top of the screen).")
 
-INTERFACE Registration: "_SESSION"[SESSION] cRud BOX
-   [ "My name is" : sessionMyName cRUd 
-   ]
-
 RELATION sayHelloReq[SESSION*SESSION] [PROP]
 ROLE ExecEngine MAINTAINS SayHello
 RULE SayHello LABEL "Say hello when name is specified" : "_SESSION"[SESSION] /\ sessionMyName;sessionMyName~ |- sayHelloReq
@@ -25,8 +21,15 @@ VIOLATION (TXT "{EX} SetNavToOnCommit;/Hello_44__32_World"
           ,TXT "{EX} InsPair;sayHelloReq;SESSION;", SRC I, TXT ";SESSION;", TGT I
           )
 
+ENDCONTEXT
+
+INTERFACE Registration: "_SESSION"[SESSION] cRud BOX
+   [ "My name is" : sessionMyName cRUd 
+   ]
+INTERFACE Registration ON HelloWorld
+
 INTERFACE HelloWorld: "_SESSION"[SESSION] cRud BOX
    [ "Hello, world. My name is" : sessionMyName cRud
    ]
-
-ENDCONTEXT  
+INTERFACE HelloWorld ON HelloWorld
+  

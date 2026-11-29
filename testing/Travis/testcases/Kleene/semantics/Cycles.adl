@@ -42,6 +42,8 @@ RULE loopsExact : I[Node] /\ r+ = expectedLoops
 RULE starLaw    : r* = I[Node] \/ r+
 RULE plusUnfold : r+ = r \/ r;r+
 
+ENDCONTEXT
+
 INTERFACE Cycles : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
@@ -49,5 +51,5 @@ INTERFACE Cycles : "_SESSION"[SESSION] ; V[SESSION*Node]
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
+INTERFACE Cycles ON KleeneCycles
 
-ENDCONTEXT

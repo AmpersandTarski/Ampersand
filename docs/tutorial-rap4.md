@@ -97,6 +97,8 @@ MESSAGE "Attempt to enroll student(s) for a module that is not part of the stude
 VIOLATION (TXT "Student ", SRC I, TXT " enrolled for the module ", TGT I, TXT " which is not part of the course ", SRC I[Student];takes)
 ENDPATTERN
 
+ENDCONTEXT
+
 INTERFACE Overview : "_SESSION"                  cRud
 BOX <TABS>
      [ Students : V[SESSION*Student]             cRuD
@@ -117,8 +119,8 @@ BOX <TABS>
                 , "Students" : isEnrolledFor~    CRUD
                 ]
      ]
+INTERFACE Overview ON Enrollment
 
-ENDCONTEXT
 ```
 
 ## Your tool: RAP4

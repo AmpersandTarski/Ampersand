@@ -6,7 +6,8 @@ RELATION r[G*Iets]
 RELATION s[S*S]
 ENDPATTERN
 
+ENDCONTEXT
+
 INTERFACE TeValideren : I[S]
 BOX [ iets : s;r ]
-
-ENDCONTEXT
+INTERFACE TeValideren ON Try47

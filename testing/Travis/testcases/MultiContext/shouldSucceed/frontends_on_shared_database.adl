@@ -1,0 +1,25 @@
+CONTEXT School INCLUDES Library FROM "../contexts/library.adl" NAMED School
+
+CONTEXT School IN ENGLISH
+PURPOSE CONTEXT School
+{+ The school and its library share one database, and so one back-end.
+An interface on the library and an interface on the school both run on it,
+and two front-ends talk to it, one for each role. +}
+RELATION pupil[Pupil*Library.Member] [UNI,TOT]
+ENDCONTEXT
+
+-- An interface on the library, declared here: its names are those of the library.
+INTERFACE Members : "_SESSION";V[SESSION*Member] cRud BOX
+  [ "name" : memberName cRud ]
+INTERFACE Members ON Library FROM "../contexts/library.adl" FOR Librarian
+
+-- An interface on the school, used twice: the roles of both uses are joined.
+INTERFACE Pupils : "_SESSION";V[SESSION*Pupil] cRud BOX
+  [ "member" : pupil;Library.memberName cRud ]
+INTERFACE Pupils ON School FOR Teacher
+INTERFACE Pupils ON School FOR Librarian
+
+FRONTEND Desk ON School FOR Librarian
+FRONTEND Classroom ON School FOR Teacher
+-- A second statement about one front-end is joined with the first.
+FRONTEND Classroom ON Library FROM "../contexts/library.adl"

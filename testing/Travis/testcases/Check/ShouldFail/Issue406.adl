@@ -1,6 +1,8 @@
 CONTEXT Issue406a IN ENGLISH
-   INTERFACE Foo : I[A]
    RELATION s[A*B]
 ENDCONTEXT
+
+INTERFACE Foo : I[A]
+INTERFACE Foo ON Issue406a
 
 -- Every INTERFACE expression needs a BOX part. See https://github.com/AmpersandTarski/Ampersand/issues/406

@@ -29,11 +29,13 @@ RULE plusUnfoldRight : r+ = r \/ r+;r
 RULE starLaw         : r* = I[Node] \/ r+
 RULE acyclicR        : r+ /\ I[Node] |- -V[Node*Node]
 
+ENDCONTEXT
+
 INTERFACE LongChain : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
+INTERFACE LongChain ON KleeneLongChain
 
-ENDCONTEXT

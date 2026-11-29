@@ -13,9 +13,11 @@ MEANING "Every A is paired with a B."
 MESSAGE "Relation r[A*B] must be total."
 VIOLATION (TXT "Pair ", SRC I, TXT " with an (any) atom from B.")
 
+ENDCONTEXT
+
 INTERFACE Kurk : "_SESSION";V[SESSION*A] CRuD BOX<TABLE>
   [ "A" : I cRud
   , "B" : r CRUD
   ]
+INTERFACE Kurk ON Kurk
 
-ENDCONTEXT

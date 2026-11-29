@@ -42,16 +42,20 @@ POPULATION borrower[Book*Member] CONTAINS [ ("b1", "m1") ]
 POPULATION onLoan[Book*Book] CONTAINS [ ("b1", "b1") ]
 POPULATION Novel CONTAINS [ "b2" ]
 
-INTERFACE Books FOR Librarian : "_SESSION";V[SESSION*Book] BOX
-  [ "title" : title
-  , "borrower" : borrower <memberView>
-  , "member" : borrower INTERFACE Members
-  ]
 PURPOSE INTERFACE Books {+ To see which book is where. +}
-
-INTERFACE Members FOR Librarian : I[Member] BOX
-  [ "name" : memberName ]
 
 VIEW memberView : Member { name : memberName } ENDVIEW
 
 ENDCONTEXT
+
+INTERFACE Books : "_SESSION";V[SESSION*Book] BOX
+  [ "title" : title
+  , "borrower" : borrower <memberView>
+  , "member" : borrower INTERFACE Members
+  ]
+INTERFACE Books ON Library FOR Librarian
+
+INTERFACE Members : I[Member] BOX
+  [ "name" : memberName ]
+INTERFACE Members ON Library FOR Librarian
+

@@ -34,16 +34,19 @@ ENFORCE fixElkBedHeeftBeheerder : fixedElkBedHeeftBeheerder >: I[new.Bed] /\ new
 -- In de nieuwe versie, waar geen rol hem bewaakt, is dezelfde regel een blokkerende invariant.
 ROLE Vrijwilliger MAINTAINS new.elkBedHeeftBeheerder
 
+ENDCONTEXT
+
 -- De schermen van de nieuwe versie, zodat een gebruiker van het migratiesysteem werkt als in de nieuwe versie:
 -- een lijst die niet te bewerken is, en een scherm voor één bed dat een wijziging als één transactie opslaat.
-INTERFACE Bedden FOR Vrijwilliger : "_SESSION";V[SESSION*new.Bed] cRud BOX<TABLE showNavMenu>
+INTERFACE Bedden : "_SESSION";V[SESSION*new.Bed] cRud BOX<TABLE showNavMenu>
   [ "bed" : new.naam cRud
   , "beheerder" : new.beheerder cRud
   ]
+INTERFACE Bedden ON Migratie FOR Vrijwilliger
 
-TRANSACTIONAL INTERFACE Bed FOR Vrijwilliger : I[new.Bed] CRuD BOX<FORM>
+TRANSACTIONAL INTERFACE Bed : I[new.Bed] CRuD BOX<FORM>
   [ "bed" : new.naam CRUD
   , "beheerder" : new.beheerder CRUD
   ]
+INTERFACE Bed ON Migratie FOR Vrijwilliger
 
-ENDCONTEXT

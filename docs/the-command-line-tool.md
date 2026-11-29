@@ -176,13 +176,14 @@ and to another front end.
 ampersand deploy main.adl --output-dir deploy
 ```
 
-Generates what is needed to run a [system of contexts](./reference-material/syntax-of-ampersand.md#systems-of-contexts), in which every database has an application of its own:
+Generates what is needed to run a [system of contexts](./reference-material/syntax-of-ampersand.md#systems-of-contexts), in which every database has a back-end of its own, with any number of front-ends:
 
-- `compose.yaml` with one MariaDB server and one service per database;
-- `<service>/Dockerfile`, which builds the application of one database on the prototype framework;
+- `compose.yaml` with one MariaDB server, one service per back-end, and one service per front-end;
+- `<service>/Dockerfile`, which builds the back-end of one database on the prototype framework, or a front-end;
+- `<frontend>/nginx.conf`, with which a front-end serves its interfaces and passes `/api/` on to its back-end;
 - `install.sh`, which installs the applications, a database after every database it reads;
 - `.env.example` with the names of the databases and the ports;
-- `db-init/01-grant.sql` with the rights of the database user;
+- `db-init/01-grants.sh` with a database user per back-end: every right on its own database, `SELECT` on the databases it reads, and `SELECT`, `INSERT`, `UPDATE` and `DELETE` on the databases it writes;
 - `system.json` with the same facts for a program to read.
 
 The script names the databases: a context lands on a database with its own name, unless an inclusion statement gives it another name with `NAMED`, and contexts with the same database name share one database.
@@ -193,6 +194,7 @@ A new name means a new, empty database: a new version runs next to the old one u
 Two options of the other commands serve a system of contexts.
 `--context <name>` compiles one context of the system, by its name or alias in the root file; the generated Dockerfiles use it for the context that installs each database.
 `--all-concept-tables` gives every concept a table, which a context needs if other contexts include it; the generated Dockerfiles set it.
+`--for-frontend <name>` makes `ampersand proto` generate the interfaces of one front-end of a `FRONTEND` statement; the Dockerfile of a front-end uses it.
 
 ### serve
 

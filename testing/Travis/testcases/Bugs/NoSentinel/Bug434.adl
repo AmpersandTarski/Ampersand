@@ -18,15 +18,15 @@ POPULATION dag[Tijdregistratie*Dagverantwoording] CONTAINS
   ; ("","DV2") -- add a '' tuple, so we get failure on inserting one tuple in dag[Dienst*Dagverantwoording] (otherwise we have to insert two tuples)
   ]            -- Having '' atoms seems to mess up Ampersand a bit as '' also shows up in interface Test, but that's okay for this test.
 
-
 RELATION dummy[Tijdregistratie*X] [TOT] -- force uniqueness on Periode column, but without having totality on dag[Dienst*Dagverantwoording]
 POPULATION dummy[Tijdregistratie*X] CONTAINS
   [ ("s1","X")
   ; ("","X")
   ]
 
+ENDCONTEXT
+
 INTERFACE Test  : V[ONE*Dagverantwoording]
 BOX [ dag : dag[Dienst*Dagverantwoording]~
     ]
-
-ENDCONTEXT
+INTERFACE Test ON Bug434

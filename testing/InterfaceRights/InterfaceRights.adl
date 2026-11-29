@@ -7,25 +7,31 @@ REPRESENT Name TYPE ALPHANUMERIC
 RELATION name[Project*Name] [UNI]
 POPULATION name[Project*Name] CONTAINS [ ("p1", "One") ]
 
+ROLE Maintainer MAINTAINS ProjectHasAnEditableScreen
+RULE ProjectHasAnEditableScreen : I[Project] |- V[Project*PrototypeContext.Interface];(PrototypeContext.ifcCanUpdate - PrototypeContext.isAPI);PrototypeContext.ifcConcept;"Project"[PrototypeContext.ConceptName];V[PrototypeContext.ConceptName*Project]
+
+ENDCONTEXT
+
 INTERFACE ReadOnly : I[Project] cRud BOX <FORM>
     [ "name" : name cRud ]
+INTERFACE ReadOnly ON InterfaceRights
 
 -- The right sits in a box inside the interface, and the root is read-only.
 INTERFACE EditableInABox : I[Project] cRud BOX <FORM>
     [ "block" : I cRud BOX <FORM>
         [ "name" : name cRUd ]
     ]
+INTERFACE EditableInABox ON InterfaceRights
 
 INTERFACE CreatesAndDeletes : I[Project] CRuD BOX <FORM>
     [ "name" : name cRud ]
+INTERFACE CreatesAndDeletes ON InterfaceRights
 
 API AnApi : I[Project] cRud BOX
     [ "name" : name cRud ]
+INTERFACE AnApi ON InterfaceRights
 
 INTERFACE OnASession : "_SESSION";V[SESSION*Project] cRud BOX <TABLE>
     [ "name" : name cRud ]
+INTERFACE OnASession ON InterfaceRights
 
-ROLE Maintainer MAINTAINS ProjectHasAnEditableScreen
-RULE ProjectHasAnEditableScreen : I[Project] |- V[Project*PrototypeContext.Interface];(PrototypeContext.ifcCanUpdate - PrototypeContext.isAPI);PrototypeContext.ifcConcept;"Project"[PrototypeContext.ConceptName];V[PrototypeContext.ConceptName*Project]
-
-ENDCONTEXT

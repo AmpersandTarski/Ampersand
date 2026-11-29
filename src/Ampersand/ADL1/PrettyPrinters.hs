@@ -105,10 +105,20 @@ instance Pretty P_Context where
       <+\> perline reprs
       <+\> perline vs
       <+\> perline gs
-      <+\> perline ifcs
       <+\> perline pops
       <+\> perline enfs
       <+\> text "ENDCONTEXT"
+      -- Since Ampersand 6 an interface stands outside every CONTEXT block: its declaration, and its use on this context.
+      <+\> vsep [pretty ifc <+\> prettyUse nm ifc | ifc <- ifcs]
+
+-- | The use of an interface on a context: @INTERFACE i ON Ctx FOR Role@.
+prettyUse :: Name -> P_Interface -> Doc
+prettyUse ctx ifc =
+  text "INTERFACE"
+    <~> ifc_Name ifc
+    <+> text "ON"
+      <~> ctx
+    <+> (if null (ifc_Roles ifc) then empty else text "FOR" <+> listOf (ifc_Roles ifc))
 
 perlineRelations :: [P_Relation] -> Doc
 perlineRelations ds =
@@ -315,21 +325,17 @@ instance Pretty P_Representation where
 instance Pretty TType where
   pretty = text . show
 
+-- | The declaration of an interface, without its roles: those belong to its use (see 'prettyUse').
 instance Pretty P_Interface where
-  pretty (P_Ifc isAPI isTransactional nm lbl roles obj _ _) =
+  pretty (P_Ifc isAPI isTransactional nm lbl _ obj _ _) =
     text (if isTransactional then "TRANSACTIONAL " else "")
       <> text (if isAPI then "API " else "INTERFACE ")
         <~> nm
         <~> lbl
-      <+> iroles
       <+> interfaceExpression
       <+> crud (obj_crud obj)
       <+> prettyObject InterfaceKind obj
     where
-      iroles =
-        if null roles
-          then empty
-          else text "FOR" <+> listOf roles
       interfaceExpression = text ":" <~> pretty (obj_term obj)
       crud Nothing = empty
       crud (Just cruds) = pretty cruds

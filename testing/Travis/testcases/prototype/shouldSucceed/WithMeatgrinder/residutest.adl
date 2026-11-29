@@ -35,17 +35,6 @@ And this produces the following fatal error:
 
 -}
 
-INTERFACE Overview : I[ONE]
-  BOX [ as : V[ONE*A]
-        BOX [ "id"           : I
-            , "r"            : r
-            , "r;s"          : r;s
-            , "(r;s)~\\t~"   : (r;s)~\t~
-            , "r;(s~\\t~)"   : r;(s~\t~)
-            , "(t/r;s)~"     : (t/r;s)~
-            ]
-      ]
-
 POPULATION r CONTAINS
     [ ("c1", "Advies")
     ; ("c1", "Pauze")
@@ -82,3 +71,16 @@ POPULATION t[D*C] CONTAINS
    ]
 
 ENDCONTEXT
+
+INTERFACE Overview : I[ONE]
+  BOX [ as : V[ONE*A]
+        BOX [ "id"           : I
+            , "r"            : r
+            , "r;s"          : r;s
+            , "(r;s)~\\t~"   : (r;s)~\t~
+            , "r;(s~\\t~)"   : r;(s~\t~)
+            , "(t/r;s)~"     : (t/r;s)~
+            ]
+      ]
+INTERFACE Overview ON ResiduTest
+

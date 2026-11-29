@@ -24,7 +24,6 @@ VIOLATION (TXT "{EX} NewStruct;Y"
 
 -- ENFORCE attr1~;attr2 >: expr
 
-
 RULE deelroutes : (l[Y*A];van~/\t;t~);I[K];naar-r |-
     (r;r~/\t;t~);I[Y];l
 VIOLATION (TXT "{EX} NewStruct;Y"
@@ -33,10 +32,11 @@ VIOLATION (TXT "{EX} NewStruct;Y"
                ,TXT ";r;Y;_NEW;A;", SRC r
           )
 
-INTERFACE Koppelingen FOR User: "_SESSION";V[SESSION*K] BOX
+ENDCONTEXT
+
+INTERFACE Koppelingen: "_SESSION";V[SESSION*K] BOX
    [ K : I
    , van : van
    , naar : naar
    ]
-
-ENDCONTEXT
+INTERFACE Koppelingen ON RELATION FOR User

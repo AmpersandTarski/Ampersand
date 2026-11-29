@@ -22,9 +22,11 @@ POPULATION keeper[Plot*Gardener] CONTAINS
   ; ("p5", "Chidi")
   ]
 
+ENDCONTEXT
+
 INTERFACE Plots : "_SESSION";V[SESSION*Plot] CRuD BOX<TABLE>
   [ "plot" : name CRUD
   , "keeper" : keeper CRUD
   ]
+INTERFACE Plots ON Garden
 
-ENDCONTEXT

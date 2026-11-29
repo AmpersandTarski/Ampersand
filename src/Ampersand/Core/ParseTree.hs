@@ -13,6 +13,8 @@ module Ampersand.Core.ParseTree
     foreignContexts,
     mkDatabaseMeta,
     contextDatabases,
+    frontendsOf,
+    mkFrontendMeta,
     ownDatabase,
     databaseOfLabel,
     labelsOnOwnDatabase,
@@ -224,6 +226,24 @@ databaseMetaName = toText1Unsafe "multicontext.database"
 mkDatabaseMeta :: Origin -> Maybe NamePart -> Text -> Maybe NamePart -> MetaData
 mkDatabaseMeta orig lbl db prefix =
   MetaData orig databaseMetaName (T.unwords [maybe "-" namePartToText lbl, db, maybe "-" namePartToText prefix])
+
+-- | The metadata by which a joined context says that the system has a front-end.
+--   Its value holds the name of the front-end, the database whose back-end it talks to, and the roles after FOR.
+frontendMetaName :: Text1
+frontendMetaName = toText1Unsafe "multicontext.frontend"
+
+mkFrontendMeta :: Origin -> Text -> Text -> [Text] -> MetaData
+mkFrontendMeta orig nm db roles = MetaData orig frontendMetaName (T.unwords (nm : db : roles))
+
+-- | The front-ends of the system: name, database of the back-end, and roles (no roles: every interface of that back-end).
+--   Statements about one front-end are joined, so a front-end has the roles of all of them.
+frontendsOf :: [MetaData] -> [(Text, Text, [Text])]
+frontendsOf ms =
+  [ (nm, db, L.nub (concat [rs | (nm', _, rs) <- raw, nm' == nm]))
+    | (nm, db, _) <- L.nubBy (\(a, _, _) (b, _, _) -> a == b) raw
+  ]
+  where
+    raw = [(nm, db, roles) | m <- ms, mtName m == frontendMetaName, nm : db : roles <- [T.words (mtVal m)]]
 
 -- | The database of every context of a joined context: label (empty for the compiled context),
 --   name of the database, and the prefix of its tables in that database (empty if they carry none).

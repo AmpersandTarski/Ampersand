@@ -3,6 +3,16 @@ INCLUDE "Terms.adl"
 INCLUDE "Views.adl"
 INCLUDE "Atoms.adl"
 
+REPRESENT Atom TYPE ALPHANUMERIC
+--VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
+VIEW Concept : Concept(name)
+VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")
+VIEW Equivalence : Equivalence(TXT "RULE ", first, TXT " = ", second)
+
+VIEW BindedRelation     : BindedRelation (bind)
+
+ENDCONTEXT
+
 INTERFACE Atoms : "_SESSION"
 BOX <TABS>
     [ relations : V[SESSION*Relation]
@@ -33,31 +43,25 @@ BOX <TABS>
 --           , pop  : pop
 --           ]
     ]
-
-REPRESENT Atom TYPE ALPHANUMERIC
---VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
-VIEW Concept : Concept(name)
-VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")
-VIEW Equivalence : Equivalence(TXT "RULE ", first, TXT " = ", second)
+INTERFACE Atoms ON FormalAmpersand
 
 INTERFACE Concept: I[Concept]
 BOX [ name             : name
      , generalizations  : isa
      , specializations  : isa~
      ]
+INTERFACE Concept ON FormalAmpersand
 
 INTERFACE Pair: I[Pair]
 BOX [ "relation(s)"  : in[Pair*Relation]
      , lAtom          : lAtom
      , rAtom          : rAtom
      ]
+INTERFACE Pair ON FormalAmpersand
 
 INTERFACE Relation: I[Relation]
 BOX [ name    : name
      , source  : source
      , target  : target
      ]
-
-VIEW BindedRelation     : BindedRelation (bind)
-
-ENDCONTEXT
+INTERFACE Relation ON FormalAmpersand

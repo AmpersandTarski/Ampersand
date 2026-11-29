@@ -34,6 +34,8 @@ ROLE role2 MAINTAINS signal2, fancy2
 ROLE role3 MAINTAINS signal3, signal4
 ENDPATTERN
 
+ENDCONTEXT
+
 INTERFACE Overview  : I[ONE]
 BOX[ "ri1"  : V[ONE*A]
      BOX[ "A" : I
@@ -70,21 +72,24 @@ BOX[ "ri1"  : V[ONE*A]
    , "A"  : V[ONE*A]
    , "X"  : V[ONE*X]
    ]
+INTERFACE Overview ON Conjuncts
 
-INTERFACE AForRole1 FOR role1 : I[A]
+INTERFACE AForRole1 : I[A]
 BOX [ "rs1" : rs1
     , "rs2" : rs2
-    ] 
+    ]
+INTERFACE AForRole1 ON Conjuncts FOR role1
 
-INTERFACE AForRole2 FOR role2 : I[A]
+INTERFACE AForRole2 : I[A]
 BOX [ "rs2" : rs2
     , "rs3" : rs3
     ]
+INTERFACE AForRole2 ON Conjuncts FOR role2
 
-INTERFACE AForRole3 FOR role3 : I[A]
+INTERFACE AForRole3 : I[A]
 BOX [ "rs1" : rs1
     , "rs2" : rs2
     , "rs3" : rs3
     ]
+INTERFACE AForRole3 ON Conjuncts FOR role3
 
-ENDCONTEXT

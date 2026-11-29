@@ -7,9 +7,12 @@ RELATION r[A*C]
 RELATION s[B*C]
  = [ ("2", "noot")
    ]
+ENDCONTEXT
+
 INTERFACE X : "_SESSION"[SESSION]  BOX
    [ "thisMayNotBeEmpty" : V[SESSION*A];r - V[SESSION*B];s ]
-ENDCONTEXT
+INTERFACE X ON Try53
+
 {-   ProtoDec2015
 /* case: (ECps es), with two or more elements in es.V[SESSION*B];s */
     select

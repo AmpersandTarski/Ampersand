@@ -2,11 +2,12 @@ CONTEXT Issue1531 IN DUTCH
 
 RELATION r[A*Prio] [UNI]
 
+ENDCONTEXT
+
 INTERFACE Eenheid : I[Eenheid] BOX
    [ Eenheid : I
    ]
-
-ENDCONTEXT
+INTERFACE Eenheid ON Issue1531
 
 {- This test should fail because concept 'Eenheid' is not used in any RELATION,
    CLASSIFY, REPRESENT, or RULE statement, so the context cannot be compiled.

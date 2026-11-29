@@ -1,0 +1,7 @@
+CONTEXT Permits INCLUDES Registry FROM "../contexts/registry.adl"
+CONTEXT Permits IN ENGLISH
+RELATION applicant[Permit*Registry.Person] [UNI]
+ENDCONTEXT
+-- Permits and Registry have a database each, so a front-end on both would talk to two back-ends.
+FRONTEND Desk ON Permits
+FRONTEND Desk ON Registry FROM "../contexts/registry.adl"

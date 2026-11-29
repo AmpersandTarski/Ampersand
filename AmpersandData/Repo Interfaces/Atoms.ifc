@@ -5,59 +5,10 @@ INCLUDE "Atoms.adl"
 
 REPRESENT Atom TYPE ALPHANUMERIC
 
-INTERFACE Overview : "_SESSION"
-BOX <TABS>
-    [ relations : V[SESSION*Relation]
-      BOX<TABLE sortable>
-           [ relation   : I[Relation]
-           , "pair(s)"  : in~
-           ]
-    , concepts :V[SESSION*Concept]
-      BOX<TABLE sortable>
-           [ name         : name
-           , "isa"   : isa
---           , "isa+"  : isaPlus
---           , "isa*"  : isaStar
-           , "isa~"  : isa~
---           , "isa+~" : isaPlus~
---           , "isa*~" : isaStar~
-           , atoms        : pop~
-           ]
-    , pairs : V[SESSION*Pair]
-      BOX<TABLE sortable>
-           [ pair           : I[Pair]
-           , "relation(s)"  : in
-           ]
---    , atoms : V[SESSION*Atom]
---      BOX<TABLE sortable>
---           [ atom : I
---           , "smallest concept(s)" : pop - pop;isaPlus
---           , pop  : pop
---           ]
-    ]
-
 VIEW Concept : Concept(name)
 VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")
 
-INTERFACE Concept: I[Concept]
-BOX [ name             : name
-     , generalizations  : isa
-     , specializations  : isa~
-     ]
-
 VIEW Pair : Pair(TXT "(",lAtom,TXT ",",rAtom,TXT ")")
-
-INTERFACE Pair: I[Pair]
-BOX [ "relation(s)"  : in
-     , lAtom          : lAtom
-     , rAtom          : rAtom
-     ]
-
-INTERFACE Relation: I[Relation]
-BOX [ name    : name
-     , source  : source
-     , target  : target
-     ]
 
 --VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
 --
@@ -92,3 +43,56 @@ BOX [ name    : name
 --     ]
 
 ENDCONTEXT
+
+INTERFACE Overview : "_SESSION"
+BOX <TABS>
+    [ relations : V[SESSION*Relation]
+      BOX<TABLE sortable>
+           [ relation   : I[Relation]
+           , "pair(s)"  : in~
+           ]
+    , concepts :V[SESSION*Concept]
+      BOX<TABLE sortable>
+           [ name         : name
+           , "isa"   : isa
+--           , "isa+"  : isaPlus
+--           , "isa*"  : isaStar
+           , "isa~"  : isa~
+--           , "isa+~" : isaPlus~
+--           , "isa*~" : isaStar~
+           , atoms        : pop~
+           ]
+    , pairs : V[SESSION*Pair]
+      BOX<TABLE sortable>
+           [ pair           : I[Pair]
+           , "relation(s)"  : in
+           ]
+--    , atoms : V[SESSION*Atom]
+--      BOX<TABLE sortable>
+--           [ atom : I
+--           , "smallest concept(s)" : pop - pop;isaPlus
+--           , pop  : pop
+--           ]
+    ]
+INTERFACE Overview ON FormalAmpersand
+
+INTERFACE Concept: I[Concept]
+BOX [ name             : name
+     , generalizations  : isa
+     , specializations  : isa~
+     ]
+INTERFACE Concept ON FormalAmpersand
+
+INTERFACE Pair: I[Pair]
+BOX [ "relation(s)"  : in
+     , lAtom          : lAtom
+     , rAtom          : rAtom
+     ]
+INTERFACE Pair ON FormalAmpersand
+
+INTERFACE Relation: I[Relation]
+BOX [ name    : name
+     , source  : source
+     , target  : target
+     ]
+INTERFACE Relation ON FormalAmpersand

@@ -39,6 +39,22 @@ PATTERN ComputeSourcesSargetsPopulations LABEL "Compute sources, targets, and po
     VIOLATION (TXT "{EX} DelPair;pop;Atom;", SRC I, TXT ";Concept;", TGT I)
 ENDPATTERN
 
+ROLE ExecEngine MAINTAINS InsConcept, DelConcept
+RULE InsConcept : I[ConceptName] |- name~;I[Concept];name
+VIOLATION (TXT "{EX} InsPair;name;Concept;", SRC I, TXT ";ConceptName;", SRC I)
+RULE DelConcept : I[Concept] |- name;I[ConceptName];name~
+VIOLATION ( TXT "{EX} DelAtom;ConceptName;", SRC I
+          , TXT "{EX} DelAtom;Concept;", SRC I
+          )
+
+--VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
+REPRESENT Atom TYPE ALPHANUMERIC
+-- VIEW Concept : Concept(name)   -- already in Concepts.adl
+VIEW Pair : Pair(TXT "(",lAtom,TXT ",",rAtom,TXT ")")
+-- VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")   -- already in Terms.adl
+
+ENDCONTEXT
+
 INTERFACE Overzicht : "_SESSION"[SESSION]
 BOX <TABS>
     [ relations : V[SESSION*Relation]
@@ -72,37 +88,25 @@ BOX <TABS>
            , field : pair~
            ]
     ]
-
-ROLE ExecEngine MAINTAINS InsConcept, DelConcept
-RULE InsConcept : I[ConceptName] |- name~;I[Concept];name
-VIOLATION (TXT "{EX} InsPair;name;Concept;", SRC I, TXT ";ConceptName;", SRC I)
-RULE DelConcept : I[Concept] |- name;I[ConceptName];name~
-VIOLATION ( TXT "{EX} DelAtom;ConceptName;", SRC I
-          , TXT "{EX} DelAtom;Concept;", SRC I
-          )
-
---VIEW Atom : Atom(repr)  -- When observing an atom, its representation is what you can see.
-REPRESENT Atom TYPE ALPHANUMERIC
--- VIEW Concept : Concept(name)   -- already in Concepts.adl
-VIEW Pair : Pair(TXT "(",lAtom,TXT ",",rAtom,TXT ")")
--- VIEW Relation : Relation(name,TXT "[",source;name,TXT "*",target;name,TXT "]")   -- already in Terms.adl
+INTERFACE Overzicht ON FormalAmpersand
 
 INTERFACE ConceptWithSiblings: I[Concept]
 BOX [ name             : name
      , generalizations  : isa
      , specializations  : isa~
      ]
+INTERFACE ConceptWithSiblings ON FormalAmpersand
 
 INTERFACE Pair: I[Pair]
 BOX [ "relation(s)"  : in[Pair*Relation]
      , lAtom         : lAtom
      , rAtom         : rAtom
      ]
+INTERFACE Pair ON FormalAmpersand
 
 INTERFACE Relation: I[Relation]
 BOX  [ name    : name
      , source  : source
      , target  : target
      ]
-
-ENDCONTEXT
+INTERFACE Relation ON FormalAmpersand

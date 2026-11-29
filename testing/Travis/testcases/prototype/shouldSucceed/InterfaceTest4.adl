@@ -8,9 +8,10 @@ ENDPATTERN
 
 POPULATION r CONTAINS [ ("Champagne","Hans") ; ("Champagne","Jan") ; ("Champagne","Piet")]
 
+ENDCONTEXT
+
 INTERFACE Proefje : V[ONE*B]
 BOX [ B : I
     , "rechter element : " : r~
     ]
-
-ENDCONTEXT
+INTERFACE Proefje ON InterfaceTest4

@@ -4,12 +4,14 @@ RELATION r[A*C]
 RELATION s[B*D]
 CLASSIFY B ISA A
 
+ENDCONTEXT
+
 INTERFACE T :I[B]
 BOX [ self: I
 --    , r : I[B];r
     , s : s
     ]
-ENDCONTEXT
+INTERFACE T ON InterfaceTest3
 
 {-
 The type of the box is evident: it must be [B], because of the explicit type of the interface. 

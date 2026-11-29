@@ -1,19 +1,6 @@
 CONTEXT Roles IN ENGLISH
 {- Simple script for explaining and testing roles -}
 
-INTERFACE All : I[ONE]
-BOX [ "one" : I[ONE] ]
-
-INTERFACE ProducerAndConsumer FOR Producer, Consumer : I[ONE]
-BOX [ "one" : V[ONE] ]
-
-INTERFACE Producer FOR Producer : I[ONE]
-BOX [ "one" : V[ONE] ]
-
-INTERFACE Consumer FOR Consumer : I[ONE]
-BOX [ "one" : V[ONE] ]
-
-
 PATTERN Test
 
 RULE ProducerSignal : V[ONE]
@@ -27,3 +14,19 @@ ROLE Consumer MAINTAINS ConsumerSignal
 ENDPATTERN
 
 ENDCONTEXT
+
+INTERFACE All : I[ONE]
+BOX [ "one" : I[ONE] ]
+INTERFACE All ON Roles
+
+INTERFACE ProducerAndConsumer : I[ONE]
+BOX [ "one" : V[ONE] ]
+INTERFACE ProducerAndConsumer ON Roles FOR Producer, Consumer
+
+INTERFACE Producer : I[ONE]
+BOX [ "one" : V[ONE] ]
+INTERFACE Producer ON Roles FOR Producer
+
+INTERFACE Consumer : I[ONE]
+BOX [ "one" : V[ONE] ]
+INTERFACE Consumer ON Roles FOR Consumer

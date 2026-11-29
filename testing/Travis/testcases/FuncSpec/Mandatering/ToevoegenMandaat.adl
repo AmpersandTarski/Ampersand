@@ -2,6 +2,12 @@ CONTEXT ToevoegenMandaat IN DUTCH
    INCLUDE "Mandatering.adl"
    META "authors" "Stef Joosten Masterclass 2013"
 
+PATTERN ToevoegenMandaat
+ROLE Bestuurder MAINTAINS Mandaatbesluit
+ENDPATTERN
+
+ENDCONTEXT
+
 INTERFACE Overview : I[ONE]
 BOX[ "Formatieplaatsen" : V[ONE*Formatieplaats]
    , "Organen" : V[ONE*Bestuursorgaan]
@@ -9,8 +15,9 @@ BOX[ "Formatieplaatsen" : V[ONE*Formatieplaats]
    , "Besluiten" : V[ONE*Besluit]
    , "Beperkingen" : V[ONE*Beperking]
    ]
+INTERFACE Overview ON ToevoegenMandaat
 
-INTERFACE Formatieplaats FOR Bestuurder: I[Formatieplaats]
+INTERFACE Formatieplaats: I[Formatieplaats]
 BOX[ "Formatieplaats"      : I
    , "Orgaan": formatie~
    , "Verkregen mandaten": gemandateerde~
@@ -28,8 +35,9 @@ BOX[ "Formatieplaats"      : I
            , bevoegd : krachtens~; bevoegd
            ]
    ]
+INTERFACE Formatieplaats ON ToevoegenMandaat FOR Bestuurder
 
-INTERFACE Mandaat FOR Bestuurder: I[Mandaat]
+INTERFACE Mandaat: I[Mandaat]
 BOX[ "Mandaat"      : I
    , "Mandaatgever": mandaatgever
    , "gemandateerde": gemandateerde
@@ -37,9 +45,4 @@ BOX[ "Mandaat"      : I
    , bevoegd : krachtens~; bevoegd
    
    ]
-
-PATTERN ToevoegenMandaat
-ROLE Bestuurder MAINTAINS Mandaatbesluit
-ENDPATTERN
-
-ENDCONTEXT
+INTERFACE Mandaat ON ToevoegenMandaat FOR Bestuurder

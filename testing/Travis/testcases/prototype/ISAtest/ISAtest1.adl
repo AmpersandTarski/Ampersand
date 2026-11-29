@@ -29,8 +29,12 @@ RULE Gewetensvragen2 : I[Gewetensvraag] |- I[Criterium] /\ critBF;critTAV~
 RULE VerbodNietGekarakteriseerdeCriteria LABEL "Verbod op niet-gekarakteriseerde criteria": I[Criterium] |- I[Verplichting] \/ I[Verwachting]
 
 ENDPATTERN
+
 ------------------------------------------------------------
-INTERFACE Overzicht FOR Developer, ExecEngine : I[ONE]
+ENDCONTEXT
+
+------------------------------------------------------------
+INTERFACE Overzicht : I[ONE]
 BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
    , Criteria               : V[ONE*Criterium]
    , "Verplichtingen"         : V[ONE*Verplichting]
@@ -39,10 +43,10 @@ BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
    , "Externe verwachtingen"  : V[ONE*ExterneVerwachting]
    , "Gewetensvragen"         : V[ONE*Gewetensvraag]
    ]
+INTERFACE Overzicht ON ISAtest1 FOR Developer, ExecEngine
 
 --[Bedrijfsfuncties]---------------------------------------
-INTERFACE Bedrijfsfunctie -- I[Bedrijfsfunctie]
-   FOR Developer        : I[Bedrijfsfunctie]
+INTERFACE Bedrijfsfunctie        : I[Bedrijfsfunctie]
 BOX[ "Naam"               : bfNaam
    , "Obl TAV"            : critBF~;I[Verplichting];critTAV
    , "ExtObl TAV"         : critBF~;I[ExterneVerplichting];critTAV
@@ -50,18 +54,26 @@ BOX[ "Naam"               : bfNaam
    , "ExtExp TAV"         : critBF~;I[ExterneVerwachting];critTAV
    , "Gewetensvragen TAV" : critBF~;I[Gewetensvraag];critTAV
    ]
+INTERFACE Bedrijfsfunctie ON ISAtest1 -- I[Bedrijfsfunctie] FOR Developer
 
 INTERFACE Criterium  : I[Criterium]
 BOX[ Criterium   : critText
    , "Van (BF)"    : critBF
    , "Tav (BF)"    : critTAV
    ]
+INTERFACE Criterium ON ISAtest1
 
 INTERFACE Verplichting : I[Verplichting] INTERFACE Criterium
-INTERFACE ExterneVerplichting : I[ExterneVerplichting] INTERFACE Criterium
-INTERFACE Verwachting : I[Verwachting] INTERFACE Criterium
-INTERFACE ExterneVerwachting : I[ExterneVerwachting] INTERFACE Criterium
-INTERFACE Gewetensvraag : I[Gewetensvraag] INTERFACE Criterium
+INTERFACE Verplichting ON ISAtest1
 
-------------------------------------------------------------
-ENDCONTEXT
+INTERFACE ExterneVerplichting : I[ExterneVerplichting] INTERFACE Criterium
+INTERFACE ExterneVerplichting ON ISAtest1
+
+INTERFACE Verwachting : I[Verwachting] INTERFACE Criterium
+INTERFACE Verwachting ON ISAtest1
+
+INTERFACE ExterneVerwachting : I[ExterneVerwachting] INTERFACE Criterium
+INTERFACE ExterneVerwachting ON ISAtest1
+
+INTERFACE Gewetensvraag : I[Gewetensvraag] INTERFACE Criterium
+INTERFACE Gewetensvraag ON ISAtest1

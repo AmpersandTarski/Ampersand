@@ -1,13 +1,14 @@
 CONTEXT InterfaceTest1 IN ENGLISH
 
-  INTERFACE Identifier : I[BusinessActor]
-   BOX[ name : name ]
-
 PATTERN Business
 RELATION name[BusinessActor*Identifier] [UNI]
 ENDPATTERN
 
 ENDCONTEXT
+
+INTERFACE Identifier : I[BusinessActor]
+ BOX[ name : name ]
+INTERFACE Identifier ON InterfaceTest1
 
 {-
    Purpose: This script tests the mechanism of matching the source of an interface field to the target of the interface term.

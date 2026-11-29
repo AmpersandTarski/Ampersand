@@ -4,6 +4,8 @@ INCLUDE "Views.xlsx"
 
 VIEW Session : Session(TXT "demo")
 
+ENDCONTEXT
+
 INTERFACE Overview : "_SESSION"
 BOX <TABS>
      [ Concepts : V[SESSION*Concept]
@@ -27,5 +29,4 @@ BOX <TABS>
          , Concepts   : concept;viewBy~
          ]
      ]
-
-ENDCONTEXT
+INTERFACE Overview ON Experiment

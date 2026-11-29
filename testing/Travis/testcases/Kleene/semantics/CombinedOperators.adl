@@ -32,6 +32,8 @@ RULE starIdempotent      : ((r \/ q)*)* = (r \/ q)*
 RULE plusOfStar          : ((r \/ q)*)+ = (r \/ q)*
 RULE starOfPlus          : ((r \/ q)+)* = (r \/ q)*
 
+ENDCONTEXT
+
 INTERFACE Combined : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"      : I[Node]      cRud
@@ -39,5 +41,5 @@ INTERFACE Combined : "_SESSION"[SESSION] ; V[SESSION*Node]
    , "unionStar" : (r \/ q)*    cRud
    , "unionRed"  : (r \/ q)%    cRud
    ]
+INTERFACE Combined ON KleeneCombinedOperators
 
-ENDCONTEXT

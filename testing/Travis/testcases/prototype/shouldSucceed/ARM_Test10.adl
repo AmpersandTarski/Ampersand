@@ -6,6 +6,8 @@ CLASSIFY Gewetensvraag ISA Criterium
 RELATION critText[Criterium*Blob] [MAP]
 RELATION afdekking[Criterium*Verwachtingsverzameling] [UNI]
 RELATION vvVerwachting[Verwachtingsverzameling*Criterium]
+ENDCONTEXT
+
 INTERFACE Gewetensvraag : I[Gewetensvraag]
 BOX[ afdekking : afdekking
 BOX[ gewetensvragen: vvVerwachting;I[Gewetensvraag]
@@ -14,4 +16,5 @@ BOX[ gewetensvraag: I
 ]
 ]
 ]
-ENDCONTEXT
+INTERFACE Gewetensvraag ON ARMTest10
+

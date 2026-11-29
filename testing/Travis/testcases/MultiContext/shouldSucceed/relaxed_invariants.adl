@@ -16,10 +16,12 @@ POPULATION Orders.delivered[Orders.Order*Orders.Address] CONTAINS
   ; ("o2", "Harbour Road 2")
   ]
 
-INTERFACE Work FOR Clerk : "_SESSION";V[SESSION*Orders.Order] cRud BOX
+ENDCONTEXT
+
+INTERFACE Work : "_SESSION";V[SESSION*Orders.Order] cRud BOX
   [ "order" : I cRud
   , "has a customer" : fixedHasCustomer cRud
   , "delivered at its customer" : fixedDeliveredAtCustomer cRud
   ]
+INTERFACE Work ON Cleanup FOR Clerk
 
-ENDCONTEXT

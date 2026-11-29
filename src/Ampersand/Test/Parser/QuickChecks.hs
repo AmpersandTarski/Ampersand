@@ -155,18 +155,23 @@ doRoleTermTest = do
   where
     script =
       T.unlines
-        [ "CONTEXT RoleTerms",
-          "ROLE FunctionalMaintainer, TechnicalMaintainer ISA Maintainer",
-          "ROLE Maintainer ISA User",
-          "ROLE Auditor ISA User",
-          "INTERFACE All FOR User : I[SESSION] BOX [ \"s\" : I ]",
-          "INTERFACE NotTechnical FOR User - TechnicalMaintainer : I[SESSION] BOX [ \"s\" : I ]",
-          "INTERFACE Both FOR Maintainer /\\ (FunctionalMaintainer \\/ Auditor) : I[SESSION] BOX [ \"s\" : I ]",
-          "INTERFACE Either FOR Maintainer \\/ Auditor : I[SESSION] BOX [ \"s\" : I ]",
-          "INTERFACE OnlyUser FOR (User - Maintainer) - Auditor : I[SESSION] BOX [ \"s\" : I ]",
-          "INTERFACE Listed FOR Auditor, TechnicalMaintainer - Maintainer, FunctionalMaintainer : I[SESSION] BOX [ \"s\" : I ]",
-          "ENDCONTEXT"
-        ]
+        $ [ "CONTEXT RoleTerms",
+            "ROLE FunctionalMaintainer, TechnicalMaintainer ISA Maintainer",
+            "ROLE Maintainer ISA User",
+            "ROLE Auditor ISA User",
+            "ENDCONTEXT"
+          ]
+        <> concat
+          [ ["INTERFACE " <> n <> " : I[SESSION] BOX [ \"s\" : I ]", "INTERFACE " <> n <> " ON RoleTerms FOR " <> roles]
+            | (n, roles) <-
+                [ ("All", "User"),
+                  ("NotTechnical", "User - TechnicalMaintainer"),
+                  ("Both", "Maintainer /\\ (FunctionalMaintainer \\/ Auditor)"),
+                  ("Either", "Maintainer \\/ Auditor"),
+                  ("OnlyUser", "(User - Maintainer) - Auditor"),
+                  ("Listed", "Auditor, TechnicalMaintainer - Maintainer, FunctionalMaintainer")
+                ]
+          ]
     expected :: [(Text, [Text])]
     expected =
       [ ("All", ["Auditor", "FunctionalMaintainer", "Maintainer", "TechnicalMaintainer", "User"]),
