@@ -57,6 +57,9 @@ PATTERN FormalAmpersand.Concepts
     RELATION FormalAmpersand.label[FormalAmpersand.Relation*FormalAmpersand.Label] [UNI]
     RELATION FormalAmpersand.unionMember[FormalAmpersand.Concept*FormalAmpersand.Concept]
     RELATION FormalAmpersand.unionOrigin[FormalAmpersand.Concept*FormalAmpersand.Origin] [UNI]
+    RELATION FormalAmpersand.definedIn[FormalAmpersand.Isa*FormalAmpersand.Pattern] [UNI]
+    MEANING "A classification that is stated inside a pattern stands there; otherwise it stands in the context."
+    RELATION FormalAmpersand.definedIn[FormalAmpersand.IsE*FormalAmpersand.Pattern] [UNI]
     MEANING "The position in the script of the statement CLASSIFY C IS A \\/ B that makes C a union."
     MEANING "CLASSIFY C IS A \\/ B says that C is the union of A and B: the pairs (C, A) and (C, B) are in unionMember."
     MEANING "The position in the script where a relation is declared (filename, line number and column number)."

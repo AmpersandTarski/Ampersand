@@ -38,6 +38,7 @@ import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
 import RIO.Directory (listDirectory)
+import System.Environment (lookupEnv)
 import RIO.FilePath (takeExtension, takeFileName, (</>))
 
 -- | The folder with the scripts that make the round trip.
@@ -46,15 +47,28 @@ scriptFolder = "testing/Travis/testcases/FormalAmpersandRoundtrip"
 
 doAllFormalAmpersandRoundtripTests :: (HasRunner env) => RIO env Bool
 doAllFormalAmpersandRoundtripTests = do
-  files <- L.sort . filter ((== ".adl") . takeExtension) <$> listDirectory scriptFolder
-  results <- mapM (roundtrip . (scriptFolder </>)) files
-  pure (not (null files) && and results)
+  corpus <- liftIO (lookupEnv "AMPERSAND_ROUNDTRIP_CORPUS")
+  case corpus of
+    Just listFile -> measure listFile
+    Nothing -> do
+      files <- L.sort . filter ((== ".adl") . takeExtension) <$> listDirectory scriptFolder
+      results <- mapM (roundtrip . (scriptFolder </>)) files
+      pure (not (null files) && and results)
 
 -- | A difference that the round trip shows: the script, which comparison, and what differs.
 type Finding = (FilePath, Text, Text)
 
-roundtrip :: (HasRunner env) => FilePath -> RIO env Bool
-roundtrip file = do
+-- | What the round trip of one script gives.
+data Outcome
+  = -- | The original does not compile, so there is nothing to grind.
+    Unreadable Text
+  | -- | The script could not be restored, or the restored script does not compile.
+    NotRestored Text
+  | -- | The script was restored, with the differences that the comparisons found.
+    Restored [Finding]
+
+outcomeOf :: (HasRunner env) => FilePath -> RIO env Outcome
+outcomeOf file = do
   let fSpecGenOpts = defFSpecGenOpts (file NE.:| [])
   extendWith fSpecGenOpts $ do
     env <- ask
@@ -64,30 +78,64 @@ roundtrip file = do
     let compile pCtx = do
           aCtx <- pCtx2aCtx env pCtx
           pure (aCtx, metaPopulation (transformersFormalAmpersand (makeFSpec env aCtx)))
-        outcome = do
-          pCtx <- parsed
-          (aCtx1, mp1) <- compile pCtx
-          restored <- restoreContext mp1
-          (aCtx2, mp2) <- compile restored
-          pure (aCtx1, mp1, aCtx2, mp2)
-    case outcome of
-      Errors es -> report [(file, "restore", "the round trip fails: " <> T.intercalate "; " (tshow <$> NE.toList es))]
-      Checked (aCtx1, mp1, aCtx2, mp2) _ ->
-        report (populationFindings file mp1 mp2 <> exportFindings file (showA aCtx1) (showA aCtx2) <> metaFindings file aCtx1 aCtx2)
+        errorsOf es = T.intercalate "; " (tshow <$> NE.toList es)
+    pure $ case parsed >>= compile of
+      Errors es -> Unreadable (errorsOf es)
+      Checked (aCtx1, mp1) _ -> case restoreContext mp1 >>= compile of
+        Errors es -> NotRestored (errorsOf es)
+        Checked (aCtx2, mp2) _ ->
+          Restored (populationFindings file mp1 mp2 <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2)) <> metaFindings file aCtx1 aCtx2)
+
+roundtrip :: (HasRunner env) => FilePath -> RIO env Bool
+roundtrip file = do
+  outcome <- outcomeOf file
+  case (lookup (takeFileName file) knownGaps, outcome) of
+    (Nothing, Restored []) -> do
+      logInfo . display $ "✅ Passed: the round trip over FormalAmpersand of " <> T.pack file
+      pure True
+    (Nothing, Restored findings) -> do
+      mapM_ (\(_, leg, what) -> logError . display $ "❗ " <> T.pack file <> " (" <> leg <> "): " <> what) findings
+      pure False
+    -- A known gap is a restored script that differs; a script that cannot be restored is a failure, known gap or not.
+    (Just reason, Restored (_ : _)) -> do
+      logInfo . display $ "✅ Passed: " <> T.pack file <> " differs, as known: " <> reason
+      pure True
+    (Just _, Restored []) -> do
+      logError . display $ "❗ " <> T.pack file <> " makes the round trip now, so remove it from knownGaps."
+      pure False
+    (_, Unreadable msg) -> failWith ("does not compile: " <> msg)
+    (_, NotRestored msg) -> failWith ("cannot be restored: " <> msg)
   where
-    report findings = case (lookup (takeFileName file) knownGaps, findings) of
-      (Nothing, []) -> do
-        logInfo . display $ "✅ Passed: the round trip over FormalAmpersand of " <> T.pack file
-        pure True
-      (Nothing, _) -> do
-        mapM_ (\(_, leg, what) -> logError . display $ "❗ " <> T.pack file <> " (" <> leg <> "): " <> what) findings
-        pure False
-      (Just reason, _ : _) -> do
-        logInfo . display $ "✅ Passed: " <> T.pack file <> " differs, as known: " <> reason
-        pure True
-      (Just _, []) -> do
-        logError . display $ "❗ " <> T.pack file <> " makes the round trip now, so remove it from knownGaps."
-        pure False
+    failWith msg = do
+      logError . display $ "❗ " <> T.pack file <> " " <> msg
+      pure False
+
+-- | A measurement over many scripts, such as the regression set, that fails on nothing.
+--   The file lists one script per line; every script gives one line with its outcome,
+--   and an exception in one script does not stop the others.
+--   Run it with @AMPERSAND_ROUNDTRIP_CORPUS=list.txt stack exec ampersand -- test@.
+measure :: (HasRunner env) => FilePath -> RIO env Bool
+measure listFile = do
+  files <- filter (not . T.null) . T.lines . fromRight "" <$> readFileUtf8 listFile
+  mapM_ (one (length files == 1)) (T.unpack <$> files)
+  pure True
+  where
+    -- A list of one script also shows every finding of that script.
+    one detailed file = do
+      result <- tryAny (outcomeOf file >>= evaluate . force')
+      logInfo . display . T.intercalate "\t" $ "CORPUS" : T.pack file : case result of
+        Left e -> ["exception", T.take 200 (tshow e)]
+        Right (Unreadable msg) -> ["unreadable", T.take 200 msg]
+        Right (NotRestored msg) -> ["not-restored", T.take 200 msg]
+        Right (Restored []) -> ["restored", ""]
+        Right (Restored fs@((_, leg, what) : _)) -> ["differs", tshow (length fs) <> " findings; first (" <> leg <> "): " <> T.take 200 what]
+      case result of
+        Right (Restored fs) | detailed -> mapM_ (\(_, leg, what) -> logInfo . display $ "  (" <> leg <> ") " <> what) fs
+        _ -> pure ()
+    force' o = case o of
+      Restored fs -> if sum [T.length a + T.length b | (_, a, b) <- fs] >= 0 then o else o
+      Unreadable m -> if T.length m >= 0 then o else o
+      NotRestored m -> if T.length m >= 0 then o else o
 
 metaPopulation :: [Transformer] -> MetaPopulation
 metaPopulation ts =
@@ -125,14 +173,18 @@ populationFindings file mp1 mp2 =
     showKey :: RelKey -> Text
     showKey (r, s, t) = r <> "[" <> s <> "*" <> t <> "]"
 
+-- | The populations stay out of the round trip, in the context and in its patterns.
+withoutPopulations :: A_Context -> A_Context
+withoutPopulations ctx = ctx {ctxpopus = [], ctxpats = [pat {ptups = []} | pat <- ctxpats ctx]}
+
 -- | Comparison 2: the restored context, exported, has the lines of the export of the original, populations aside.
 exportFindings :: FilePath -> Text -> Text -> [Finding]
 exportFindings file original restored =
   [(file, "export", "only in the original: " <> l) | l <- withoutPopulation original L.\\ lines' restored]
     <> [(file, "export", "only in the restored script: " <> l) | l <- lines' restored L.\\ withoutPopulation original]
   where
-    -- White space is no content, and the populations stay out of the round trip.
-    withoutPopulation = filter (not . ("POPULATION " `T.isInfixOf`)) . lines'
+    -- White space is no content; the populations are left out of both contexts before the export.
+    withoutPopulation = lines'
     lines' = filter (not . T.null . T.strip) . T.lines
 
 -- | Comparison 3: the restored context has the metadata of the original.
@@ -156,5 +208,6 @@ knownGaps =
     ("View.adl", "FormalAmpersand does not hold VIEW statements."),
     ("Enforce.adl", "FormalAmpersand holds an ENFORCE statement only as the rule it generates, not its relation, operator and term."),
     ("RoleTerms.adl", "FormalAmpersand holds the roles that a term after FOR denotes, not the term."),
-    ("Frontend.adl", "FormalAmpersand does not hold FRONTEND statements, and the export does not write them either.")
+    ("Frontend.adl", "FormalAmpersand does not hold FRONTEND statements, and the export does not write them either."),
+    ("SharedDatabase.adl", "FormalAmpersand does not hold a system of contexts: INCLUDES, NAMED, FRONTEND and the purposes of an included context.")
   ]

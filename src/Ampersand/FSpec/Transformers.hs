@@ -1964,6 +1964,16 @@ tmpNewTransformerDefsFA fSpec =
             name pat == pnm
         ]
       ),
+      ( "FormalAmpersand.definedIn",
+        "FormalAmpersand.Isa",
+        "FormalAmpersand.Pattern",
+        [(dirtyId' g, dirtyId' pat) | pat :: Pattern <- instanceList fSpec, g@Isa {} <- ptgns pat]
+      ),
+      ( "FormalAmpersand.definedIn",
+        "FormalAmpersand.IsE",
+        "FormalAmpersand.Pattern",
+        [(dirtyId' g, dirtyId' pat) | pat :: Pattern <- instanceList fSpec, g@IsE {} <- ptgns pat]
+      ),
       ( "FormalAmpersand.unionMember",
         "FormalAmpersand.Concept",
         "FormalAmpersand.Concept",

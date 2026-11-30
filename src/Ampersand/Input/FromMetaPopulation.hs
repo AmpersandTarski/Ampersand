@@ -42,13 +42,20 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     cptDefs <- traverse conceptDef (pairs "concept" "ConceptDef" "Concept")
     reprs <- catMaybes <$> traverse representation (pairs "ttype" "Concept" "TType")
     allRels <- traverse relation (pairs "name" "Relation" "RelationName")
-    classifies <- concat <$> sequence [catMaybes <$> traverse isa (atomsOf "genspc" "Isa" "Concept"), traverse ise (atomsOf "genspc" "IsE" "Concept"), traverse union (L.nub (fst <$> pairs "unionMember" "Concept" "Concept"))]
+    -- Every classification with the pattern in which it stands, if it stands in one.
+    classifies <-
+      concat
+        <$> sequence
+          [ catMaybes <$> traverse (\a -> fmap ((,) (one "definedIn" "Isa" "Pattern" a)) <$> isa a) (atomsOf "genspc" "Isa" "Concept"),
+            traverse (\a -> (,) (one "definedIn" "IsE" "Pattern" a) <$> ise a) (atomsOf "genspc" "IsE" "Concept"),
+            traverse (\u -> (,) (unionPattern u) <$> union u) (L.nub (fst <$> pairs "unionMember" "Concept" "Concept"))
+          ]
     allRules <- traverse rule [r | (r, c) <- pairs "udefrules" "Rule" "Context", c == ctxAtom]
     -- A role maintains a rule that the compiler generated, such as the rule of an ENFORCE, without a statement in the script.
     roleRules <- traverse (\p -> (,) p <$> roleRule p) [p | p@(_, rul) <- pairs "maintains" "Role" "Rule", rul `elem` (fst <$> allRules)]
     roleIsas <- traverse roleIsa (pairs "isaRole" "Role" "Role")
     purps <- concat <$> traverse purposesOf purposeHolders
-    pats <- traverse (pattern allRels allRules roleRules cptDefs) (pairs "name" "Pattern" "PatternName")
+    pats <- traverse (pattern allRels allRules roleRules cptDefs classifies) (pairs "name" "Pattern" "PatternName")
     ifcs <- traverse interface [i | (c, i) <- pairs "interfaces" "Context" "Interface", c == ctxAtom]
     let inPattern = [a | (a, _) <- pairs "declaredIn" "Relation" "Pattern"]
         rulesInPattern = [a | (a, _) <- pairs "udefrules" "Rule" "Pattern"]
@@ -68,7 +75,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
           ctx_risas = roleIsas,
           ctx_reprs = reprs,
           ctx_vs = [],
-          ctx_gs = classifies,
+          ctx_gs = [c | (Nothing, c) <- classifies],
           ctx_ifcs = ifcs,
           ctx_ps = purps,
           ctx_pops = [],
@@ -187,6 +194,9 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         where
           rhs = image "gengen" "IsE" "Concept" a
       _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
+    -- A union stands where the classifications stand that it implies, one for each member.
+    unionPattern :: Text -> Maybe Text
+    unionPattern u = listToMaybe [p | a <- atomsOf "genspc" "Isa" "Concept", one "gengen" "Isa" "Concept" a == Just u, Just p <- [one "definedIn" "Isa" "Pattern" a]]
     union :: Text -> Guarded PClassify
     union u = case NE.nonEmpty (L.sort (image "unionMember" "Concept" "Concept" u)) of
       Just ms -> do
@@ -257,7 +267,8 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     interface i = case (one "name" "Interface" "InterfaceName" i, one "ifcObj" "Interface" "ObjectDef" i) of
       (Just nmText, Just od) -> do
         nm <- toName InterfaceName nmText
-        roles <- traverse role (L.sort (image "ifcRoles" "Interface" "Role" i))
+        -- The roles keep the order in which the meatgrinder lists them, which is the order after FOR.
+        roles <- traverse role (image "ifcRoles" "Interface" "Role" i)
         obj <- objectDef (toText1 nmText) od
         pure
           P_Ifc
@@ -284,7 +295,10 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
               obj_lbl = Nothing,
               pos = originOf "ObjectDef" od,
               obj_term = trm,
-              obj_crud = P_Cruds (originOf "ObjectDef" od) <$> (one "objcruds" "ObjectDef" "Cruds" od >>= toText1),
+              -- A field that refers to another interface takes the CRUD of that interface and may not state its own.
+              obj_crud = case sub of
+                Just P_InterfaceRef {} -> Nothing
+                _ -> P_Cruds (originOf "ObjectDef" od) <$> (one "objcruds" "ObjectDef" "Cruds" od >>= toText1),
               obj_mView = vw,
               obj_msub = sub
             }
@@ -341,8 +355,8 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
                 pexRefIDs = L.sort (image "explRefIds" "Purpose" "Text" p)
               }
 
-    pattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> [((Text, Text), P_RoleRule)] -> [(Maybe Text, DefinitionContainer -> PConceptDef)] -> (Text, Text) -> Guarded P_Pattern
-    pattern allRels allRules roleRules cptDefs (pat, nmText) = do
+    pattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> [((Text, Text), P_RoleRule)] -> [(Maybe Text, DefinitionContainer -> PConceptDef)] -> [(Maybe Text, PClassify)] -> (Text, Text) -> Guarded P_Pattern
+    pattern allRels allRules roleRules cptDefs classifies (pat, nmText) = do
       nm <- toName PatternName nmText
       pure
         P_Pat
@@ -350,7 +364,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
             pt_nm = nm,
             pt_lbl = labelOf "Pattern" pat,
             pt_rls = [r | (a, r) <- allRules, (a, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
-            pt_gns = [],
+            pt_gns = [c | (Just p, c) <- classifies, p == pat],
             pt_dcs = [r | (a, r) <- allRels, (a, pat) `elem` pairs "declaredIn" "Relation" "Pattern"],
             pt_RRuls = [rr | (p@(_, r), rr) <- roleRules, p `elem` pairs "maintainsInPattern" "Role" "Rule", (r, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_RIsas = [],
