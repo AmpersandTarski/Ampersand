@@ -889,7 +889,8 @@ instance Unique AClassify where
     where
       readable = case a of
         Isa {} -> showUnique (genspc a) <> toText1Unsafe " ISA " <> showUnique (gengen a)
-        IsE {} -> showUnique (genspc a) <> toText1Unsafe " IS " <> toText1Unsafe (T.intercalate " /\\ " (NE.toList . fmap (text1ToText . showUnique) $ genrhs a))
+        -- The order of the concepts in a conjunction carries no meaning, so it does not change the identifier.
+        IsE {} -> showUnique (genspc a) <> toText1Unsafe " IS " <> toText1Unsafe (T.intercalate " /\\ " (L.sort . NE.toList . fmap (text1ToText . showUnique) $ genrhs a))
 
 instance Show AClassify where
   -- This show is used in error messages. It should therefore not display the term's type

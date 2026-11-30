@@ -35,6 +35,9 @@ PATTERN FormalAmpersand.StaticInterfaceStructure LABEL "Static Interface Structu
     RELATION FormalAmpersand.ifcObj[FormalAmpersand.Interface*FormalAmpersand.ObjectDef] [UNI,TOT,INJ]
     MEANING "This is the syntactic link between the Interface and its ObjectDef."
     RELATION FormalAmpersand.isAPI[FormalAmpersand.Interface*FormalAmpersand.Interface] [PROP]
+    RELATION FormalAmpersand.isTransactional[FormalAmpersand.Interface*FormalAmpersand.Interface] [PROP]
+    MEANING "A transactional interface lets a user change several things and save or cancel them together."
+    RELATION FormalAmpersand.label[FormalAmpersand.Interface*FormalAmpersand.Label] [UNI]
     MEANING "This property states that an interface is meant as API (machine-2-machine)"
 
     RELATION FormalAmpersand.label[FormalAmpersand.FieldDef*FormalAmpersand.FieldName] [UNI,TOT]
@@ -59,6 +62,10 @@ PATTERN FormalAmpersand.StaticInterfaceStructure LABEL "Static Interface Structu
     RELATION FormalAmpersand.siConcept[FormalAmpersand.Box*FormalAmpersand.Concept][UNI,TOT]
     MEANING "The box concept is the type of the runtime atom of the box."
     RELATION FormalAmpersand.siHeader[FormalAmpersand.Box*FormalAmpersand.HTMLtemplateCall][UNI,TOT]
+    RELATION FormalAmpersand.templateType[FormalAmpersand.HTMLtemplateCall*FormalAmpersand.TemplateName] [UNI,TOT]
+    MEANING "The template of a box, such as FORM or TABLE."
+    RELATION FormalAmpersand.templateKeys[FormalAmpersand.HTMLtemplateCall*FormalAmpersand.TemplateKeys] [UNI]
+    MEANING "The attributes of the template of a box as they are written, such as sortable or sortBy=\"name\"."
     MEANING "The HTMLtemplateCall is the definition of the way the box is drawn on the screen."
     RELATION FormalAmpersand.siObjs[FormalAmpersand.Box*FormalAmpersand.BoxItem][INJ,SUR]
     MEANING "The (ordered) elements/items in the box."

@@ -15,6 +15,7 @@ where
 import Ampersand.ADL1
 import Ampersand.Basics hiding (first, second)
 import Ampersand.Classes
+import Ampersand.Core.ParseTree (DefinitionContainer (..))
 import Ampersand.Core.ShowAStruct (AStruct (showA))
 import Ampersand.FSpec.FSpec
 import Ampersand.FSpec.Instances
@@ -23,7 +24,6 @@ import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
-import Text.Pandoc.Shared (stringify)
 
 -- import qualified Text.Pandoc.Shared as P
 
@@ -1922,6 +1922,99 @@ tmpNewTransformerDefsFA fSpec =
             Just popatom <- [originToPopAtom prp]
         ]
       ),
+      ( "FormalAmpersand.language",
+        "FormalAmpersand.Context",
+        "FormalAmpersand.Language",
+        [ (dirtyId' ctx, PopAlphaNumeric . tshow . ctxlang $ ctx)
+          | ctx :: A_Context <- instanceList fSpec
+        ]
+      ),
+      ( "FormalAmpersand.label",
+        "FormalAmpersand.ConceptDef",
+        "FormalAmpersand.Label",
+        [(dirtyId' cd, PopAlphaNumeric lbl) | cd :: AConceptDef <- instanceList fSpec, Just (Label lbl) <- [mLabel cd]]
+      ),
+      ( "FormalAmpersand.label",
+        "FormalAmpersand.Relation",
+        "FormalAmpersand.Label",
+        [(dirtyId' rel, PopAlphaNumeric lbl) | rel :: Relation <- instanceList fSpec, Just (Label lbl) <- [mLabel rel]]
+      ),
+      ( "FormalAmpersand.label",
+        "FormalAmpersand.Rule",
+        "FormalAmpersand.Label",
+        [(dirtyId' rul, PopAlphaNumeric lbl) | rul :: Rule <- instanceList fSpec, Just (Label lbl) <- [mLabel rul]]
+      ),
+      ( "FormalAmpersand.label",
+        "FormalAmpersand.Pattern",
+        "FormalAmpersand.Label",
+        [(dirtyId' pat, PopAlphaNumeric lbl) | pat :: Pattern <- instanceList fSpec, Just (Label lbl) <- [mLabel pat]]
+      ),
+      ( "FormalAmpersand.label",
+        "FormalAmpersand.Interface",
+        "FormalAmpersand.Label",
+        [(dirtyId' ifc, PopAlphaNumeric lbl) | ifc :: Interface <- instanceList fSpec, Just (Label lbl) <- [mLabel ifc]]
+      ),
+      ( "FormalAmpersand.definedIn",
+        "FormalAmpersand.ConceptDef",
+        "FormalAmpersand.Pattern",
+        [ (dirtyId' cd, dirtyId' pat)
+          | cd :: AConceptDef <- instanceList fSpec,
+            PATTERN pnm <- [acdfrom cd],
+            pat :: Pattern <- instanceList fSpec,
+            name pat == pnm
+        ]
+      ),
+      ( "FormalAmpersand.unionMember",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Concept",
+        [ (dirtyId' (ungen u), dirtyId' m)
+          | ctx :: A_Context <- instanceList fSpec,
+            u <- ctxunions ctx,
+            m <- NE.toList (unmembers u)
+        ]
+      ),
+      ( "FormalAmpersand.unionOrigin",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' (ungen u), popatom)
+          | ctx :: A_Context <- instanceList fSpec,
+            u <- ctxunions ctx,
+            Just popatom <- [originToPopAtom u]
+        ]
+      ),
+      ( "FormalAmpersand.maintainsInPattern",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Rule",
+        [ (dirtyId' (arRole rr), dirtyId' rul)
+          | pat :: Pattern <- instanceList fSpec,
+            rr <- Set.toList (ptrrs pat),
+            rul <- Set.toList (ptrls pat),
+            name rul == arRule rr
+        ]
+      ),
+      ( "FormalAmpersand.isService",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Role",
+        [(dirtyId' rol, dirtyId' rol) | rol :: Role <- instanceList fSpec, rlIsService rol]
+      ),
+      ( "FormalAmpersand.isTransactional",
+        "FormalAmpersand.Interface",
+        "FormalAmpersand.Interface",
+        [(dirtyId' ifc, dirtyId' ifc) | ifc :: Interface <- instanceList fSpec, ifcIsTransactional ifc]
+      ),
+      ( "FormalAmpersand.templateType",
+        "FormalAmpersand.HTMLtemplateCall",
+        "FormalAmpersand.TemplateName",
+        [(dirtyId' (siHeader box), PopAlphaNumeric (text1ToText (btType (siHeader box)))) | box@Box {} <- instanceList fSpec]
+      ),
+      ( "FormalAmpersand.templateKeys",
+        "FormalAmpersand.HTMLtemplateCall",
+        "FormalAmpersand.TemplateKeys",
+        [ (dirtyId' (siHeader box), PopAlphaNumeric (T.unwords (keyText <$> btKeys (siHeader box))))
+          | box@Box {} <- instanceList fSpec,
+            not (null (btKeys (siHeader box)))
+        ]
+      ),
       ( "FormalAmpersand.decMean",
         "FormalAmpersand.Relation",
         "FormalAmpersand.Meaning",
@@ -1931,6 +2024,10 @@ tmpNewTransformerDefsFA fSpec =
         ]
       )
     ]
+  where
+    -- An attribute of a template as it is written in a script: a key, or a key with a value.
+    keyText :: TemplateKeyValue -> Text
+    keyText k = text1ToText (tkkey k) <> maybe "" (\v -> "=" <> tshow v) (tkval k)
 
 originToPopAtom :: (Traced a) => a -> Maybe PopAtom
 originToPopAtom x = case origin x of

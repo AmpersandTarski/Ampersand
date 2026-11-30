@@ -39,15 +39,16 @@ restoreContext :: MetaPopulation -> Guarded P_Context
 restoreContext mp = case pairs "name" "Context" "ContextName" of
   [(ctxAtom, ctxText)] -> do
     ctxNm <- toName ContextName ctxText
-    cptDefs <- traverse (conceptDef ctxNm) (pairs "concept" "ConceptDef" "Concept")
+    cptDefs <- traverse conceptDef (pairs "concept" "ConceptDef" "Concept")
     reprs <- catMaybes <$> traverse representation (pairs "ttype" "Concept" "TType")
     allRels <- traverse relation (pairs "name" "Relation" "RelationName")
-    classifies <- (<>) <$> traverse isa (atomsOf "genspc" "Isa" "Concept") <*> traverse ise (atomsOf "genspc" "IsE" "Concept")
+    classifies <- concat <$> sequence [catMaybes <$> traverse isa (atomsOf "genspc" "Isa" "Concept"), traverse ise (atomsOf "genspc" "IsE" "Concept"), traverse union (L.nub (fst <$> pairs "unionMember" "Concept" "Concept"))]
     allRules <- traverse rule [r | (r, c) <- pairs "udefrules" "Rule" "Context", c == ctxAtom]
-    roleRules <- traverse roleRule (pairs "maintains" "Role" "Rule")
+    -- A role maintains a rule that the compiler generated, such as the rule of an ENFORCE, without a statement in the script.
+    roleRules <- traverse (\p -> (,) p <$> roleRule p) [p | p@(_, rul) <- pairs "maintains" "Role" "Rule", rul `elem` (fst <$> allRules)]
     roleIsas <- traverse roleIsa (pairs "isaRole" "Role" "Role")
     purps <- concat <$> traverse purposesOf purposeHolders
-    pats <- traverse (pattern allRels allRules) (pairs "name" "Pattern" "PatternName")
+    pats <- traverse (pattern allRels allRules roleRules cptDefs) (pairs "name" "Pattern" "PatternName")
     ifcs <- traverse interface [i | (c, i) <- pairs "interfaces" "Context" "Interface", c == ctxAtom]
     let inPattern = [a | (a, _) <- pairs "declaredIn" "Relation" "Pattern"]
         rulesInPattern = [a | (a, _) <- pairs "udefrules" "Rule" "Pattern"]
@@ -56,14 +57,14 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         { ctx_nm = ctxNm,
           ctx_lbl = Nothing,
           ctx_pos = [],
-          ctx_lang = Nothing,
+          ctx_lang = one "language" "Context" "Language" ctxAtom >>= toLang,
           ctx_markup = Nothing,
           ctx_pats = pats,
           ctx_rs = [r | (a, r) <- allRules, a `notElem` rulesInPattern],
           ctx_ds = [r | (a, r) <- allRels, a `notElem` inPattern],
-          ctx_cs = cptDefs,
+          ctx_cs = [cd (CONTEXT ctxNm) | (Nothing, cd) <- cptDefs],
           ctx_ks = [],
-          ctx_rrules = roleRules,
+          ctx_rrules = [rr | (p, rr) <- roleRules, p `notElem` pairs "maintainsInPattern" "Role" "Rule"],
           ctx_risas = roleIsas,
           ctx_reprs = reprs,
           ctx_vs = [],
@@ -85,6 +86,8 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     one r s t a = listToMaybe (image r s t a)
     atomsOf :: Text -> Text -> Text -> [Text]
     atomsOf r s t = L.nub (fst <$> pairs r s t)
+    labelOf :: Text -> Text -> Maybe Label
+    labelOf s a = Label <$> one "label" s "Label" a
     originOf :: Text -> Text -> Origin
     originOf s a = maybe OriginAtlas toOrigin (one "origin" s "Origin" a)
 
@@ -107,18 +110,19 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     meaning :: Text -> PMeaning
     meaning a = PMeaning (maybe (P_Markup Nothing Nothing "") markup (one "markup" "Meaning" "Markup" a))
 
-    conceptDef :: Name -> (Text, Text) -> Guarded PConceptDef
-    conceptDef ctxNm (cd, cpt) = do
+    -- A concept definition, with the pattern in which it stands if it stands in one.
+    conceptDef :: (Text, Text) -> Guarded (Maybe Text, DefinitionContainer -> PConceptDef)
+    conceptDef (cd, cpt) = do
       nm <- conceptName cpt
       let means = meaning <$> L.sort (image "meaning" "ConceptDef" "Meaning" cd)
-      pure
+      pure . (,) (one "definedIn" "ConceptDef" "Pattern" cd) $ \container ->
         PConceptDef
           { pos = OriginAtlas,
             cdname = nm,
-            cdlbl = Nothing,
+            cdlbl = labelOf "ConceptDef" cd,
             cddef2 = PCDDefNew (fromMaybe (PMeaning (P_Markup Nothing Nothing "")) (listToMaybe means)),
             cdmean = drop 1 means,
-            cdfrom = CONTEXT ctxNm
+            cdfrom = container
           }
 
     representation :: (Text, Text) -> Guarded (Maybe P_Representation)
@@ -140,7 +144,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         ( rel,
           P_Relation
             { dec_nm = nm,
-              dec_label = Nothing,
+              dec_label = labelOf "Relation" rel,
               dec_sign = sgn,
               dec_prps = Set.fromList (mapMaybe toProp (image "prop" "Relation" "Property" rel)),
               dec_defaults = [],
@@ -161,20 +165,35 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         pure (PNamedRel OriginAtlas nm (Just sgn))
       Nothing -> mkGenericParserError OriginAtlas ("The relation " <> rel <> " has no name.")
 
-    isa :: Text -> Guarded PClassify
+    -- The compiler reads CLASSIFY A ISA B as A IS A /\ B (an IsE), CLASSIFY A IS B as Isa B A,
+    -- and CLASSIFY C IS A \/ B as Isa A C and Isa B C together with a union.
+    -- Each statement is restored in the form that the compiler turns into the same classification.
+    isa :: Text -> Guarded (Maybe PClassify)
     isa a = case (one "genspc" "Isa" "Concept" a, one "gengen" "Isa" "Concept" a) of
-      (Just s, Just g) -> do
-        spc <- pConcept s
-        gen <- pConcept g
-        pure PClassify {pos = OriginAtlas, specific = spc, generics = gen NE.:| [], pc_isUnion = False}
+      (Just s, Just g)
+        | (g, s) `elem` pairs "unionMember" "Concept" "Concept" -> pure Nothing
+        | otherwise -> do
+            spc <- pConcept s
+            gen <- pConcept g
+            pure (Just PClassify {pos = OriginAtlas, specific = gen, generics = spc NE.:| [], pc_isUnion = False})
       _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
     ise :: Text -> Guarded PClassify
-    ise a = case (one "genspc" "IsE" "Concept" a, NE.nonEmpty (L.sort (image "gengen" "IsE" "Concept" a))) of
-      (Just s, Just gs) -> do
-        spc <- pConcept s
-        gens <- traverse pConcept gs
-        pure PClassify {pos = OriginAtlas, specific = spc, generics = gens, pc_isUnion = False}
+    ise a = case one "genspc" "IsE" "Concept" a of
+      Just s
+        | Just gs <- NE.nonEmpty ([s | s `elem` rhs] <> L.sort (filter (/= s) rhs)) -> do
+            spc <- pConcept s
+            gens <- traverse pConcept gs
+            pure PClassify {pos = OriginAtlas, specific = spc, generics = gens, pc_isUnion = False}
+        where
+          rhs = image "gengen" "IsE" "Concept" a
       _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
+    union :: Text -> Guarded PClassify
+    union u = case NE.nonEmpty (L.sort (image "unionMember" "Concept" "Concept" u)) of
+      Just ms -> do
+        gen <- pConcept u
+        members <- traverse pConcept ms
+        pure PClassify {pos = maybe OriginAtlas toOrigin (one "unionOrigin" "Concept" "Origin" u), specific = gen, generics = members, pc_isUnion = True}
+      Nothing -> mkGenericParserError OriginAtlas ("The union " <> u <> " has no members.")
 
     term :: Text -> Text -> Guarded (Term TermPrim)
     term = termWith pTerm
@@ -196,7 +215,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
             P_Rule
               { pos = originOf "Rule" r,
                 rr_nm = nm,
-                rr_lbl = Nothing,
+                rr_lbl = labelOf "Rule" r,
                 rr_exp = trm,
                 rr_mean = meaning <$> L.sort (image "meaning" "Rule" "Meaning" r),
                 rr_msg = PMessage . markup <$> L.sort (image "message" "Rule" "Message" r),
@@ -222,7 +241,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     role :: Text -> Guarded Role
     role a = do
       nm <- toName RoleName (fromMaybe a (one "name" "Role" "RoleName" a))
-      pure (Role OriginAtlas nm Nothing False)
+      pure (Role OriginAtlas nm Nothing ((a, a) `elem` pairs "isService" "Role" "Role"))
     roleRule :: (Text, Text) -> Guarded P_RoleRule
     roleRule (rol, rul) = do
       rl <- role rol
@@ -243,9 +262,9 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         pure
           P_Ifc
             { ifc_IsAPI = (i, i) `elem` pairs "isAPI" "Interface" "Interface",
-              ifc_IsTransactional = False,
+              ifc_IsTransactional = (i, i) `elem` pairs "isTransactional" "Interface" "Interface",
               ifc_Name = nm,
-              ifc_lbl = Nothing,
+              ifc_lbl = labelOf "Interface" i,
               ifc_Roles = RoleAtom <$> roles,
               ifc_Obj = obj,
               pos = maybe OriginAtlas toOrigin (one "ifcPos" "Interface" "Origin" i),
@@ -277,7 +296,11 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         pure
           P_Box
             { pos = originOf "SubInterface" si,
-              si_header = HTMLtemplateCall (originOf "SubInterface" si) (fromMaybe (toText1Unsafe "FORM") (toText1 header)) [],
+              si_header =
+                HTMLtemplateCall
+                  (originOf "SubInterface" si)
+                  (fromMaybe (toText1Unsafe "FORM") (toText1 (fromMaybe header (one "templateType" "HTMLtemplateCall" "TemplateName" header))))
+                  (maybe [] (templateKeys (originOf "SubInterface" si)) (one "templateKeys" "HTMLtemplateCall" "TemplateKeys" header)),
               si_box = items
             }
       (_, Just ifc) -> do
@@ -318,20 +341,20 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
                 pexRefIDs = L.sort (image "explRefIds" "Purpose" "Text" p)
               }
 
-    pattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> (Text, Text) -> Guarded P_Pattern
-    pattern allRels allRules (pat, nmText) = do
+    pattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> [((Text, Text), P_RoleRule)] -> [(Maybe Text, DefinitionContainer -> PConceptDef)] -> (Text, Text) -> Guarded P_Pattern
+    pattern allRels allRules roleRules cptDefs (pat, nmText) = do
       nm <- toName PatternName nmText
       pure
         P_Pat
           { pos = OriginAtlas,
             pt_nm = nm,
-            pt_lbl = Nothing,
+            pt_lbl = labelOf "Pattern" pat,
             pt_rls = [r | (a, r) <- allRules, (a, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_gns = [],
             pt_dcs = [r | (a, r) <- allRels, (a, pat) `elem` pairs "declaredIn" "Relation" "Pattern"],
-            pt_RRuls = [],
+            pt_RRuls = [rr | (p@(_, r), rr) <- roleRules, p `elem` pairs "maintainsInPattern" "Role" "Rule", (r, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_RIsas = [],
-            pt_cds = [],
+            pt_cds = [cd (PATTERN nm) | (Just p, cd) <- cptDefs, p == pat],
             pt_Reprs = [],
             pt_ids = [],
             pt_vds = [],
@@ -350,6 +373,25 @@ toOrigin txt = case reverse (TP.splitOn ":" txt) of
       not (null fileParts) ->
         FileLoc (FilePos (T.unpack (T.intercalate ":" (reverse fileParts))) line col) ""
   _ -> Origin txt
+
+-- | The attributes of a template as the meatgrinder writes them: keys, each with an optional value in quotes.
+templateKeys :: Origin -> Text -> [TemplateKeyValue]
+templateKeys orig = go . T.strip
+  where
+    go t
+      | T.null t = []
+      | otherwise =
+          let (key, rest) = T.break (\c -> c == '=' || c == ' ') t
+           in case T.uncons rest of
+                Just ('=', afterEq) ->
+                  let (val, rest') = quoted afterEq
+                   in mk key (Just val) <> go (T.strip rest')
+                _ -> mk key Nothing <> go (T.strip rest)
+    mk key val = [TemplateKeyValue orig k val | Just k <- [toText1 key]]
+    -- A value is written as a Haskell string literal, so `reads` gives the value and the rest.
+    quoted t = case reads (T.unpack t) of
+      [(v, r)] -> (T.pack v, T.pack r)
+      _ -> (t, "")
 
 toText1 :: Text -> Maybe Text1
 toText1 t = uncurry Text1 <$> T.uncons t

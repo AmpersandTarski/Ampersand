@@ -1,0 +1,10 @@
+CONTEXT Ident IN ENGLISH
+PURPOSE CONTEXT Ident
+{+ An IDENT statement, which FormalAmpersand holds only as its generated rule. +}
+
+RELATION street[Address*Street] [UNI,TOT]
+RELATION owner[Address*Person]
+RELATION occupant[Address*Person]
+IDENT Address : Address (street)
+
+ENDCONTEXT

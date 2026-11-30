@@ -1,0 +1,10 @@
+CONTEXT Enforce IN ENGLISH
+PURPOSE CONTEXT Enforce
+{+ An ENFORCE statement, which FormalAmpersand holds only as its generated rule. +}
+
+RELATION street[Address*Street] [UNI,TOT]
+RELATION owner[Address*Person]
+RELATION occupant[Address*Person]
+ENFORCE occupant >: owner
+
+ENDCONTEXT

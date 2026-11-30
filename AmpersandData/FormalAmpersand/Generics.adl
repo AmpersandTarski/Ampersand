@@ -53,6 +53,10 @@ VIOLATION ( TXT "{EX} DelAtom;FormalAmpersand.Conjunct;", SRC I )
 -- VIEW Role : Role(name)
 -- TODO: IDENT Role: Role(name[Role*RoleName], allRoles[Context*Role]~)
 RELATION FormalAmpersand.allRoles[FormalAmpersand.Context*FormalAmpersand.Role] [INJ]
+RELATION FormalAmpersand.isService[FormalAmpersand.Role*FormalAmpersand.Role] [PROP]
+RELATION FormalAmpersand.maintainsInPattern[FormalAmpersand.Role*FormalAmpersand.Rule]
+MEANING "A role maintains a rule by a statement that stands in the pattern of that rule."
+MEANING "A service is a role that a computer plays, declared with SERVICE instead of ROLE."
 RELATION FormalAmpersand.name[FormalAmpersand.Role*FormalAmpersand.RoleName] [UNI]
 CLASSIFY FormalAmpersand.RoleName ISA FormalAmpersand.Name
 RELATION FormalAmpersand.maintains[FormalAmpersand.Role*FormalAmpersand.Rule] -- e.g. ("ExecEngine", "Activeren van rollen") (was "ruleNames")

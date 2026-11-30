@@ -28,7 +28,8 @@ import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.Transformers (Transformer (..), transformersFormalAmpersand)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
 import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, restoreContext)
-import Ampersand.Input.Parsing (parseCtx)
+import Ampersand.Input.Parsing (parseFilesTransitive)
+import Ampersand.Misc.HasClasses (Roots (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Types.Config (HasRunner, extendWith)
 import qualified RIO.List as L
@@ -37,7 +38,7 @@ import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
 import RIO.Directory (listDirectory)
-import RIO.FilePath (takeExtension, (</>))
+import RIO.FilePath (takeExtension, takeFileName, (</>))
 
 -- | The folder with the scripts that make the round trip.
 scriptFolder :: FilePath
@@ -54,15 +55,17 @@ type Finding = (FilePath, Text, Text)
 
 roundtrip :: (HasRunner env) => FilePath -> RIO env Bool
 roundtrip file = do
-  script <- fromRight "" <$> readFileUtf8 file
   let fSpecGenOpts = defFSpecGenOpts (file NE.:| [])
   extendWith fSpecGenOpts $ do
     env <- ask
+    -- The script is read as the compiler reads it, so that the statements outside the context,
+    -- such as INTERFACE ... ON and FRONTEND, are part of it.
+    (_, parsed) <- parseFilesTransitive (Roots (file NE.:| []))
     let compile pCtx = do
           aCtx <- pCtx2aCtx env pCtx
           pure (aCtx, metaPopulation (transformersFormalAmpersand (makeFSpec env aCtx)))
         outcome = do
-          (pCtx, _) <- parseCtx file script
+          pCtx <- parsed
           (aCtx1, mp1) <- compile pCtx
           restored <- restoreContext mp1
           (aCtx2, mp2) <- compile restored
@@ -70,18 +73,21 @@ roundtrip file = do
     case outcome of
       Errors es -> report [(file, "restore", "the round trip fails: " <> T.intercalate "; " (tshow <$> NE.toList es))]
       Checked (aCtx1, mp1, aCtx2, mp2) _ ->
-        report (populationFindings file mp1 mp2 <> exportFindings file (showA aCtx1) (showA aCtx2))
+        report (populationFindings file mp1 mp2 <> exportFindings file (showA aCtx1) (showA aCtx2) <> metaFindings file aCtx1 aCtx2)
   where
-    report findings = do
-      let unexpected = [f | f <- findings, f `notElem` knownGaps]
-          gone = [g | g@(f, _, _) <- knownGaps, f == file, g `notElem` findings]
-      mapM_ (\(_, leg, what) -> logError . display $ "❗ " <> T.pack file <> " (" <> leg <> "): " <> what) unexpected
-      mapM_ (\(_, leg, what) -> logError . display $ "❗ " <> T.pack file <> " (" <> leg <> "): no longer differs, so remove it from knownGaps: " <> what) gone
-      if null unexpected && null gone
-        then do
-          logInfo . display $ "✅ Passed: the round trip over FormalAmpersand of " <> T.pack file
-          pure True
-        else pure False
+    report findings = case (lookup (takeFileName file) knownGaps, findings) of
+      (Nothing, []) -> do
+        logInfo . display $ "✅ Passed: the round trip over FormalAmpersand of " <> T.pack file
+        pure True
+      (Nothing, _) -> do
+        mapM_ (\(_, leg, what) -> logError . display $ "❗ " <> T.pack file <> " (" <> leg <> "): " <> what) findings
+        pure False
+      (Just reason, _ : _) -> do
+        logInfo . display $ "✅ Passed: " <> T.pack file <> " differs, as known: " <> reason
+        pure True
+      (Just _, []) -> do
+        logError . display $ "❗ " <> T.pack file <> " makes the round trip now, so remove it from knownGaps."
+        pure False
 
 metaPopulation :: [Transformer] -> MetaPopulation
 metaPopulation ts =
@@ -129,12 +135,26 @@ exportFindings file original restored =
     withoutPopulation = filter (not . ("POPULATION " `T.isInfixOf`)) . lines'
     lines' = filter (not . T.null . T.strip) . T.lines
 
--- | The differences that are known, each with the reason why the round trip has it.
-knownGaps :: [Finding]
-knownGaps =
-  [ -- FormalAmpersand gives a concept without REPRESENT the type OBJECT or ALPHANUMERIC,
-    -- so a REPRESENT ... TYPE ALPHANUMERIC cannot be told from no REPRESENT at all.
-    (core, "export", "only in the original: REPRESENT Name TYPE ALPHANUMERIC")
-  ]
+-- | Comparison 3: the restored context has the metadata of the original.
+--   The compiler keeps statements about deployment there, such as FRONTEND and the database of NAMED,
+--   and neither the meatgrinder nor the export writes them, so the other comparisons cannot see their loss.
+metaFindings :: FilePath -> A_Context -> A_Context -> [Finding]
+metaFindings file a1 a2 =
+  [(file, "metadata", "only in the original: " <> m) | m <- metas a1 L.\\ metas a2]
+    <> [(file, "metadata", "only in the restored script: " <> m) | m <- metas a2 L.\\ metas a1]
   where
-    core = scriptFolder </> "Core.adl"
+    metas :: A_Context -> [Text]
+    metas = map (\m -> text1ToText (mtName m) <> " = " <> mtVal m) . ctxmetas
+
+-- | The scripts that are known not to make the round trip, each with the reason.
+--   Every such script holds one part of the language that FormalAmpersand does not hold yet,
+--   so that a known loss does not hide another one.
+knownGaps :: [(FilePath, Text)]
+knownGaps =
+  [ ("Represent.adl", "FormalAmpersand gives a concept without REPRESENT the type OBJECT or ALPHANUMERIC, so REPRESENT ... TYPE ALPHANUMERIC cannot be told from no REPRESENT."),
+    ("Ident.adl", "FormalAmpersand holds an IDENT statement only as the rule it generates, not its concept and terms."),
+    ("View.adl", "FormalAmpersand does not hold VIEW statements."),
+    ("Enforce.adl", "FormalAmpersand holds an ENFORCE statement only as the rule it generates, not its relation, operator and term."),
+    ("RoleTerms.adl", "FormalAmpersand holds the roles that a term after FOR denotes, not the term."),
+    ("Frontend.adl", "FormalAmpersand does not hold FRONTEND statements, and the export does not write them either.")
+  ]

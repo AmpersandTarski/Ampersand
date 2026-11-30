@@ -4,7 +4,7 @@ PURPOSE CONTEXT Core
 
 CONCEPT Person "A person is a human being that the system knows."
 CONCEPT Project "A project is a piece of work with a goal."
-REPRESENT Name TYPE ALPHANUMERIC
+REPRESENT Name TYPE BIGALPHANUMERIC
 CLASSIFY Manager ISA Person
 
 RELATION name[Person*Name] [UNI,TOT]
