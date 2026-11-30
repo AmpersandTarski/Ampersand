@@ -14,6 +14,5 @@ PURPOSE ROLE Reader
 
 ENDCONTEXT
 
-INTERFACE Articles : V[SESSION*Article] BOX [ approved : approvedBy ]
-INTERFACE Articles ON PurposeRole FOR Reader
+INTERFACE Articles ON PurposeRole FOR Reader : V[SESSION*Article] BOX [ approved : approvedBy ]
 

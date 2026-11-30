@@ -44,12 +44,11 @@ RULE plusUnfold : r+ = r \/ r;r+
 
 ENDCONTEXT
 
-INTERFACE Cycles : "_SESSION"[SESSION] ; V[SESSION*Node]
+INTERFACE Cycles ON KleeneCycles : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
    , "rStar" : r*       cRud
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
-INTERFACE Cycles ON KleeneCycles
 

@@ -6,9 +6,8 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Identifier : I[BusinessActor]
+INTERFACE Identifier ON InterfaceTest1 : I[BusinessActor]
  BOX[ name : name ]
-INTERFACE Identifier ON InterfaceTest1
 
 {-
    Purpose: This script tests the mechanism of matching the source of an interface field to the target of the interface term.

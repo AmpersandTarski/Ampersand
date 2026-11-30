@@ -35,7 +35,8 @@ doAllQuickCheckPropertyTests =
   whileSuccess
     [ doRoundtripTest,
       doObjectIdShorteningTest,
-      doRoleTermTest
+      doRoleTermTest,
+      doShortInterfaceTest
       -- More tests can be inserted here
     ]
   where
@@ -196,3 +197,55 @@ doRoleTermTest = do
          in L.sortOn fst actual === L.sortOn fst expected
     roleName :: Role -> Text
     roleName = fullName
+
+-- | Known-answer test for the short form of an interface.
+--   @INTERFACE i ON Ctx FOR Role : term box@ stands for the declaration @INTERFACE i : term box@
+--   followed by the use @INTERFACE i ON Ctx FOR Role@, so both scripts give the same interfaces.
+--   The long form also has a declaration with two uses, which the short form cannot write.
+doShortInterfaceTest :: RIO env TestResult
+doShortInterfaceTest = do
+  qcResult <- liftIO . quickCheckWithResult stdArgs $ once property'
+  pure
+    TestResult
+      { qcPropName = "The short form of an interface stands for its declaration followed by its use.",
+        qcIsSuccess = isSuccess qcResult,
+        qcMessage = ["INTERFACE i ON Ctx FOR Role : term box must give the same interface as INTERFACE i : term box followed by INTERFACE i ON Ctx FOR Role."],
+        qcQuickCheckResult = qcResult
+      }
+  where
+    context = ["CONTEXT Shop", "RELATION name[Item*Name]", "VIEW Item : Item(name)", "ENDCONTEXT"]
+    long =
+      T.unlines
+        $ context
+        <> [ "INTERFACE Items : V[SESSION*Item] BOX [ \"name\" : name ]",
+             "INTERFACE Items ON Shop",
+             "TRANSACTIONAL INTERFACE NewItem LABEL \"New item\" : I[Item] cRud <Item> BOX [ \"name\" : name ]",
+             "INTERFACE NewItem ON Shop FOR Clerk, Manager",
+             "API Export : V[SESSION*Item] BOX [ \"name\" : name ]",
+             "INTERFACE Export ON Shop FOR Robot",
+             "INTERFACE Twice : I[Item] BOX [ \"name\" : name ]",
+             "INTERFACE Twice ON Shop FOR Clerk",
+             "INTERFACE Twice ON Shop FOR Manager"
+           ]
+    short =
+      T.unlines
+        $ context
+        <> [ "INTERFACE Items ON Shop: V[SESSION*Item] BOX [ \"name\" : name ]",
+             "TRANSACTIONAL INTERFACE NewItem LABEL \"New item\" ON Shop FOR Clerk, Manager : I[Item] cRud <Item> BOX [ \"name\" : name ]",
+             "API Export ON Shop FOR Robot : V[SESSION*Item] BOX [ \"name\" : name ]",
+             "INTERFACE Twice : I[Item] BOX [ \"name\" : name ]",
+             "INTERFACE Twice ON Shop FOR Clerk",
+             "INTERFACE Twice ON Shop FOR Manager"
+           ]
+    -- An interface without its origin, which differs between the two scripts.
+    described :: P_Interface -> (Text, [Text], Bool, Bool)
+    described ifc = (prettyPrint ifc, map prettyPrint (ifc_Roles ifc), ifc_IsAPI ifc, ifc_IsTransactional ifc)
+    interfaces :: Text -> Either Text [(Text, [Text], Bool, Bool)]
+    interfaces script = case fst <$> parseCtx "shop.adl" script of
+      Errors err -> Left (tshow err)
+      Checked pCtx _ -> Right (L.sort (map described (ctx_ifcs pCtx)))
+    property' :: Property
+    property' = case (interfaces long, interfaces short) of
+      (Right l, Right s) -> counterexample "the two forms give different interfaces" (length l == 4 .&&. l === s)
+      (Left err, _) -> counterexample (T.unpack ("The long form does not parse: " <> err)) False
+      (_, Left err) -> counterexample (T.unpack ("The short form does not parse: " <> err)) False

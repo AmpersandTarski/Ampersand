@@ -27,7 +27,7 @@ POPULATION heeftVoldaanAan   CONTAINS [ ("Afd1", "N3") ]
 ENDCONTEXT
 
 --------------------------------------------------------
-INTERFACE TEST : I[ONE]
+INTERFACE TEST ON Ticket440 : I[ONE]
 BOX[ "Afdelingen" : V[ONE*Afdeling]
    BOX[ "Afdeling" : I
       , "Voldoet aan" : heeftVoldaanAan
@@ -38,4 +38,3 @@ BOX[ "Afdelingen" : V[ONE*Afdeling]
       , "Heeft deelnormen" : isDeelnormVan~
       ]
    ]
-INTERFACE TEST ON Ticket440

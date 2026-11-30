@@ -18,7 +18,7 @@ CONTEXT Bug257 IN ENGLISH
 
  ENDCONTEXT
 
-INTERFACE SendMessage : "_SESSION"[SESSION]
+INTERFACE SendMessage ON Bug257 : "_SESSION"[SESSION]
 BOX[ "Send Message" : I[SESSION] BOX <TABLE>
      [ "To (person)": sessionMsgPerson
      , "Message text" : sessionMsgText
@@ -28,4 +28,3 @@ BOX[ "Send Message" : I[SESSION] BOX <TABLE>
      , "Message text" : msgsrText
      ]
    ]
-INTERFACE SendMessage ON Bug257

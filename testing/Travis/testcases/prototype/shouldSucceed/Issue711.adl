@@ -16,9 +16,7 @@ POPULATION Schaap CONTAINS [ "Schaap1" ]
 
 ENDCONTEXT
 
-INTERFACE Geiten:  V[SESSION*Geit]   CRuD BOX [ Geit:   I cRud, Number: geitCounter   cRud]
-INTERFACE Geiten ON Issue711
+INTERFACE Geiten ON Issue711:  V[SESSION*Geit]   CRuD BOX [ Geit:   I cRud, Number: geitCounter   cRud]
 
-INTERFACE Schapen: V[SESSION*Schaap] CRuD BOX [ Schaap: I cRud, Number: schaapCounter cRud]
-INTERFACE Schapen ON Issue711
+INTERFACE Schapen ON Issue711: V[SESSION*Schaap] CRuD BOX [ Schaap: I cRud, Number: schaapCounter cRud]
 

@@ -1,0 +1,15 @@
+CONTEXT Frontend IN ENGLISH
+PURPOSE CONTEXT Frontend
+{+ A front-end, which FormalAmpersand does not hold. +}
+
+RELATION street[Address*Street] [UNI,TOT]
+RELATION owner[Address*Person]
+RELATION occupant[Address*Person]
+
+ENDCONTEXT
+
+INTERFACE Addresses ON Frontend FOR Clerk : V[SESSION*Address] cRud BOX
+  [ "street" : street cRud
+  ]
+
+FRONTEND Desk ON Frontend FOR Clerk

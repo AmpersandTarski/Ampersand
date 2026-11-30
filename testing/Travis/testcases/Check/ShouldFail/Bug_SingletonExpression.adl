@@ -5,6 +5,5 @@ RELATION rel[A*B] []
 
 ENDCONTEXT
 
-INTERFACE Accounts : V[ONE*B]
+INTERFACE Accounts ON Bugs : V[ONE*B]
 BOX [ bug : rel; "b1" ]
-INTERFACE Accounts ON Bugs

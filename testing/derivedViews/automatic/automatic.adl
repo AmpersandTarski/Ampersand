@@ -32,15 +32,13 @@ RULE UnieGelezen : ru |- r \/ t
 
 ENDCONTEXT
 
-INTERFACE Lees : I[A] cRud BOX
+INTERFACE Lees ON Automatic : I[A] cRud BOX
   [ rs : rs cRud
   , rt : rt cRud
   , bereik : bereik cRud
   ]
-INTERFACE Lees ON Automatic
 
-INTERFACE Voorouders : I[C] cRud BOX
+INTERFACE Voorouders ON Automatic : I[C] cRud BOX
   [ voorouders : voorouder cRud
   ]
-INTERFACE Voorouders ON Automatic
 

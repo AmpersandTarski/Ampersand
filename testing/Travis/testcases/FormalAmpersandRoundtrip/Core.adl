@@ -1,0 +1,31 @@
+CONTEXT Core IN ENGLISH
+PURPOSE CONTEXT Core
+{+ A script that touches the core of the language, so the round trip over FormalAmpersand can restore it. +}
+
+CONCEPT Person "A person is a human being that the system knows."
+CONCEPT Project "A project is a piece of work with a goal."
+REPRESENT Name TYPE BIGALPHANUMERIC
+CLASSIFY Manager ISA Person
+
+RELATION name[Person*Name] [UNI,TOT]
+MEANING "Every person has a name."
+RELATION worksOn[Person*Project]
+PRAGMA "" " works on " ""
+RELATION leads[Manager*Project] [INJ]
+
+PURPOSE RELATION worksOn
+{+ Who works on which project. +}
+
+PATTERN Staffing
+RELATION member[Project*Person] [TOT]
+RULE leaderIsMember : leads~ |- member;I[Person]
+MEANING "The leader of a project is a member of it."
+MESSAGE "A leader is not a member."
+VIOLATION (TXT "Project ", SRC I, TXT " is led by ", TGT I)
+ENDPATTERN
+
+RULE worksOnIsMember : worksOn |- member~
+ROLE Planner MAINTAINS worksOnIsMember
+ROLE Planner ISA Employee
+
+ENDCONTEXT

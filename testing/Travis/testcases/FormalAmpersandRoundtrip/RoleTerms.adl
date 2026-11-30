@@ -1,0 +1,13 @@
+CONTEXT RoleTerms IN ENGLISH
+PURPOSE CONTEXT RoleTerms
+{+ An interface for a term of roles, of which FormalAmpersand holds only the roles it denotes. +}
+
+RELATION street[Address*Street] [UNI,TOT]
+RELATION owner[Address*Person]
+RELATION occupant[Address*Person]
+
+ENDCONTEXT
+
+INTERFACE Addresses ON RoleTerms FOR Clerk - Mailer : V[SESSION*Address] cRud BOX
+  [ "street" : street cRud
+  ]

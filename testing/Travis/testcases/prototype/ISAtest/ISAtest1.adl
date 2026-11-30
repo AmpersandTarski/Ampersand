@@ -34,7 +34,7 @@ ENDPATTERN
 ENDCONTEXT
 
 ------------------------------------------------------------
-INTERFACE Overzicht : I[ONE]
+INTERFACE Overzicht ON ISAtest1 FOR Developer, ExecEngine : I[ONE]
 BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
    , Criteria               : V[ONE*Criterium]
    , "Verplichtingen"         : V[ONE*Verplichting]
@@ -43,7 +43,6 @@ BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
    , "Externe verwachtingen"  : V[ONE*ExterneVerwachting]
    , "Gewetensvragen"         : V[ONE*Gewetensvraag]
    ]
-INTERFACE Overzicht ON ISAtest1 FOR Developer, ExecEngine
 
 --[Bedrijfsfuncties]---------------------------------------
 INTERFACE Bedrijfsfunctie        : I[Bedrijfsfunctie]
@@ -56,24 +55,18 @@ BOX[ "Naam"               : bfNaam
    ]
 INTERFACE Bedrijfsfunctie ON ISAtest1 -- I[Bedrijfsfunctie] FOR Developer
 
-INTERFACE Criterium  : I[Criterium]
+INTERFACE Criterium ON ISAtest1  : I[Criterium]
 BOX[ Criterium   : critText
    , "Van (BF)"    : critBF
    , "Tav (BF)"    : critTAV
    ]
-INTERFACE Criterium ON ISAtest1
 
-INTERFACE Verplichting : I[Verplichting] INTERFACE Criterium
-INTERFACE Verplichting ON ISAtest1
+INTERFACE Verplichting ON ISAtest1 : I[Verplichting] INTERFACE Criterium
 
-INTERFACE ExterneVerplichting : I[ExterneVerplichting] INTERFACE Criterium
-INTERFACE ExterneVerplichting ON ISAtest1
+INTERFACE ExterneVerplichting ON ISAtest1 : I[ExterneVerplichting] INTERFACE Criterium
 
-INTERFACE Verwachting : I[Verwachting] INTERFACE Criterium
-INTERFACE Verwachting ON ISAtest1
+INTERFACE Verwachting ON ISAtest1 : I[Verwachting] INTERFACE Criterium
 
-INTERFACE ExterneVerwachting : I[ExterneVerwachting] INTERFACE Criterium
-INTERFACE ExterneVerwachting ON ISAtest1
+INTERFACE ExterneVerwachting ON ISAtest1 : I[ExterneVerwachting] INTERFACE Criterium
 
-INTERFACE Gewetensvraag : I[Gewetensvraag] INTERFACE Criterium
-INTERFACE Gewetensvraag ON ISAtest1
+INTERFACE Gewetensvraag ON ISAtest1 : I[Gewetensvraag] INTERFACE Criterium

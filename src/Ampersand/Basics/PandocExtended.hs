@@ -27,8 +27,11 @@ data Markup = Markup
   }
   deriving (Show, Eq, Ord, Typeable, Data)
 
+-- | A markup is determined by its language and the text it shows, written as Markdown.
+--   Two markups that read the same are one, even if their parsers built different Pandoc trees,
+--   so a markup that is restored from its Markdown text has the identifier of the original.
 instance Unique Markup where
-  showUnique x = toText1Unsafe ("Markup_" <> (tshow . abs . hash . tshow) x)
+  showUnique x = toText1Unsafe ("Markup_" <> (tshow . abs . hash) (tshow (amLang x) <> markup2Markdown x))
 
 -- | a way to show the pandoc in a default way. We currently use Markdown for this purpose.
 markup2Markdown :: Markup -> Text

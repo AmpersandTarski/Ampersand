@@ -72,7 +72,7 @@ POPULATION t[D*C] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON ResiduTest : I[ONE]
   BOX [ as : V[ONE*A]
         BOX [ "id"           : I
             , "r"            : r
@@ -82,5 +82,4 @@ INTERFACE Overview : I[ONE]
             , "(t/r;s)~"     : (t/r;s)~
             ]
       ]
-INTERFACE Overview ON ResiduTest
 

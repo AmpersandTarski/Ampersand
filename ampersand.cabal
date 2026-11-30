@@ -5,7 +5,7 @@ cabal-version: 2.0
 -- see: https://github.com/sol/hpack
 
 name:           ampersand
-version:        6.0.1
+version:        6.1.0
 synopsis:       Toolsuite for automated design of enterprise information systems.
 description:    You can define your business processes by means of rules, written in Relation Algebra.
 category:       Database Design
@@ -225,6 +225,7 @@ library
       Ampersand.Runners
       Ampersand.Test
       Ampersand.Test.Express.ExpressParserTest
+      Ampersand.Test.FormalAmpersand.RoundtripTests
       Ampersand.Test.IFC.IFCBinderTest
       Ampersand.Test.IFC.IFCRegressionTest
       Ampersand.Test.IFC.IFCWiringTest
@@ -276,6 +277,7 @@ library
       Ampersand.FSpec.Instances
       Ampersand.Input.Archi.ArchiAnalyze
       Ampersand.Input.AtlasImport
+      Ampersand.Input.FromMetaPopulation
       Ampersand.Input.SemWeb.Turtle
       Ampersand.Misc.Defaults
       Ampersand.Options.DaemonParser

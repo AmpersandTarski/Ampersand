@@ -49,25 +49,22 @@ POPULATION husband CONTAINS
    
 ENDCONTEXT
 
-INTERFACE Persons: V[SESSION*Person] cRud BOX <TABLE sortable hideEmptyTable>
+INTERFACE Persons ON Issue862a: V[SESSION*Person] cRud BOX <TABLE sortable hideEmptyTable>
    [ persons: I 
 --    , husband: husband
 --    , wife : husband~
    ]
-INTERFACE Persons ON Issue862a
 
-INTERFACE Males: V[SESSION*Male] cRud BOX <TABLE sortable hideEmptyTable>
+INTERFACE Males ON Issue862a: V[SESSION*Male] cRud BOX <TABLE sortable hideEmptyTable>
    [ persons: I 
    , wife : husband~
    ]
-INTERFACE Males ON Issue862a
 
-INTERFACE Females: V[SESSION*Female] cRud BOX <TABLE sortable hideEmptyTable>
+INTERFACE Females ON Issue862a: V[SESSION*Female] cRud BOX <TABLE sortable hideEmptyTable>
    [ persons: I 
    , husband: husband]
-INTERFACE Females ON Issue862a
 
-INTERFACE Person: I[Person] cRud BOX
+INTERFACE Person ON Issue862a: I[Person] cRud BOX
    [ father : father 
    , person : I[Person]
    , mother : mothersChilds~
@@ -81,4 +78,3 @@ INTERFACE Person: I[Person] cRud BOX
 --    , sons : father~;I[Male]
             -- \/ (mothersChilds;I[Male
    ]
-INTERFACE Person ON Issue862a

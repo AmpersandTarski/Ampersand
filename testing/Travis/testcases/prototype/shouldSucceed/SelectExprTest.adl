@@ -20,7 +20,7 @@ POPULATION r CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON SelectExprTest : I[ONE]
   BOX [ as : V[ONE*A]
         BOX [ "id" : I
             , "r"  : r
@@ -28,9 +28,8 @@ INTERFACE Overview : I[ONE]
             , t    : t
             ]
       ]
-INTERFACE Overview ON SelectExprTest
 
-INTERFACE Id: I[A]
+INTERFACE Id ON SelectExprTest: I[A]
   BOX [ id         : I[A]
       , r          : r
       , s          : s
@@ -47,5 +46,4 @@ INTERFACE Id: I[A]
 --      , "r*"       : r*
 --      , "r+"       : r+
       ]
-INTERFACE Id ON SelectExprTest
 

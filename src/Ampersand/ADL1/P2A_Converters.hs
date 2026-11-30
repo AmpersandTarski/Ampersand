@@ -848,7 +848,9 @@ pCtx2aCtx
       pUnion2aUnion ci pg = do
         generic <- pCpt2aCpt (specific pg)
         members <- traverse pCpt2aCpt (generics pg)
-        pure AUnion {unpos = origin pg, ungen = generic, unmembers = members}
+        -- A union does not depend on the order of its members, so they are kept in one order.
+        -- The generated rule of the union then has the same name, whichever order the script wrote.
+        pure AUnion {unpos = origin pg, ungen = generic, unmembers = NE.sort members}
         where
           pCpt2aCpt = conceptMap ci (origin pg)
 

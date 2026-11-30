@@ -12,26 +12,21 @@ RULE ProjectHasAnEditableScreen : I[Project] |- V[Project*PrototypeContext.Inter
 
 ENDCONTEXT
 
-INTERFACE ReadOnly : I[Project] cRud BOX <FORM>
+INTERFACE ReadOnly ON InterfaceRights : I[Project] cRud BOX <FORM>
     [ "name" : name cRud ]
-INTERFACE ReadOnly ON InterfaceRights
 
 -- The right sits in a box inside the interface, and the root is read-only.
-INTERFACE EditableInABox : I[Project] cRud BOX <FORM>
+INTERFACE EditableInABox ON InterfaceRights : I[Project] cRud BOX <FORM>
     [ "block" : I cRud BOX <FORM>
         [ "name" : name cRUd ]
     ]
-INTERFACE EditableInABox ON InterfaceRights
 
-INTERFACE CreatesAndDeletes : I[Project] CRuD BOX <FORM>
+INTERFACE CreatesAndDeletes ON InterfaceRights : I[Project] CRuD BOX <FORM>
     [ "name" : name cRud ]
-INTERFACE CreatesAndDeletes ON InterfaceRights
 
-API AnApi : I[Project] cRud BOX
+API AnApi ON InterfaceRights : I[Project] cRud BOX
     [ "name" : name cRud ]
-INTERFACE AnApi ON InterfaceRights
 
-INTERFACE OnASession : "_SESSION";V[SESSION*Project] cRud BOX <TABLE>
+INTERFACE OnASession ON InterfaceRights : "_SESSION";V[SESSION*Project] cRud BOX <TABLE>
     [ "name" : name cRud ]
-INTERFACE OnASession ON InterfaceRights
 

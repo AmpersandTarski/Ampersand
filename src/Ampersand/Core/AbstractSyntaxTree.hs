@@ -737,7 +737,7 @@ newtype Meaning = Meaning {ameaMrk :: Markup} deriving (Show, Eq, Ord, Typeable,
 instance Unique Meaning where
   showUnique x = toText1Unsafe $ "Meaning_" <> (tshow . abs . hash $ readable)
     where
-      readable = tshow x
+      readable = text1ToText (showUnique (ameaMrk x))
 
 instance Named Relation where
   name = decnm
@@ -889,7 +889,8 @@ instance Unique AClassify where
     where
       readable = case a of
         Isa {} -> showUnique (genspc a) <> toText1Unsafe " ISA " <> showUnique (gengen a)
-        IsE {} -> showUnique (genspc a) <> toText1Unsafe " IS " <> toText1Unsafe (T.intercalate " /\\ " (NE.toList . fmap (text1ToText . showUnique) $ genrhs a))
+        -- The order of the concepts in a conjunction carries no meaning, so it does not change the identifier.
+        IsE {} -> showUnique (genspc a) <> toText1Unsafe " IS " <> toText1Unsafe (T.intercalate " /\\ " (L.sort . NE.toList . fmap (text1ToText . showUnique) $ genrhs a))
 
 instance Show AClassify where
   -- This show is used in error messages. It should therefore not display the term's type
@@ -989,8 +990,14 @@ isObjExp :: BoxItem -> Bool
 isObjExp BxExpr {} = True
 isObjExp BxText {} = False
 
+-- | The identifiers of box items, object definitions and subinterfaces are made of what they contain,
+--   their own position, and the identifiers of their parts.
+--   FormalAmpersand holds exactly these, so an interface that is restored from its meta-population
+--   gets the identifiers of the original.
 instance Unique BoxItem where
-  showUnique = showUniqueAsHash
+  showUnique x = case x of
+    BxExpr {} -> toText1Unsafe "BoxItem_" T1.<>. text1ToText (showUnique (objE x))
+    BxText {} -> toText1Unsafe ("BoxItem_" <> (tshow . abs . hash) (tshow (boxPlainName x, boxpos x, boxtxt x)))
 
 instance Traced BoxItem where
   origin o =
@@ -1030,7 +1037,12 @@ instance Traced ObjectDef where
   origin = objPos
 
 instance Unique ObjectDef where
-  showUnique x = toText1Unsafe ("ObjectDef_" <> (tshow . abs . hash . tshow) x)
+  showUnique x = toText1Unsafe ("ObjectDef_" <> (tshow . abs . hash) readable)
+    where
+      readable =
+        tshow (objPlainName x, objPos x, tshow (objcrud x), objmView x)
+          <> text1ToText (showUnique (objExpression x))
+          <> maybe "" (text1ToText . showUnique) (objmsub x)
 
 instance Ord ObjectDef where
   compare a b = case compare (objPlainName a) (objPlainName b) of
@@ -1097,7 +1109,7 @@ instance Eq SubInterface where
   a == b = compare a b == EQ
 
 instance Unique SubInterface where
-  showUnique si@Box {} = (showUnique . siHeader) si T1.<>. (tshow . abs . hash . tshow . siObjs) si
+  showUnique si@Box {} = (showUnique . siHeader) si T1.<>. (tshow . abs . hash) (tshow (origin si) <> T.concat (text1ToText . showUnique <$> siObjs si))
   showUnique si@InterfaceRef {} = (showUnique . siIsLink) si T1.<>. (fullName . siIfcId $ si)
 
 -- | Explanation is the intended constructor. It explains the purpose of the object it references.

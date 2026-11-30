@@ -8,31 +8,25 @@ RELATION tasty[Peach] [PROP]
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON InterfaceRefCheck : I[ONE]
 BOX [ "Lime      as Orange"    : V[ONE*Lime]      INTERFACE Orange -- should fail: incompatible types 
     , "Orange    as Lime"      : V[ONE*Orange]    INTERFACE Lime   -- should fail: incompatible types 
     , "Limorange as Peach"     : V[ONE*Limorange] INTERFACE Peach  -- should fail: incompatible types (different typologies)
     , "Citrus    as Lime"      : V[ONE*Citrus]    INTERFACE Lime   -- should fail: too narrow 
     ]
-INTERFACE Overview ON InterfaceRefCheck
 
-INTERFACE Citrus : I[Citrus]
+INTERFACE Citrus ON InterfaceRefCheck : I[Citrus]
 BOX [ "dummy": I ]
-INTERFACE Citrus ON InterfaceRefCheck
 
-INTERFACE Orange : I[Orange]
+INTERFACE Orange ON InterfaceRefCheck : I[Orange]
 BOX [ "dummy": I ]
-INTERFACE Orange ON InterfaceRefCheck
 
-INTERFACE Lime : I[Lime]
+INTERFACE Lime ON InterfaceRefCheck : I[Lime]
 BOX [ "dummy": I ]
-INTERFACE Lime ON InterfaceRefCheck
 
-INTERFACE Limorange : I[Limorange]
+INTERFACE Limorange ON InterfaceRefCheck : I[Limorange]
 BOX [ "dummy": I ]
-INTERFACE Limorange ON InterfaceRefCheck
 
-INTERFACE Peach : I[Peach]
+INTERFACE Peach ON InterfaceRefCheck : I[Peach]
 BOX [ "dummy": I ]
-INTERFACE Peach ON InterfaceRefCheck
 

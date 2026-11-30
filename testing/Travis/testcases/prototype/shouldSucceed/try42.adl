@@ -4,12 +4,11 @@ RELATION s[A*B] [UNI]
 
 ENDCONTEXT
 
-INTERFACE Interf1 : I[ONE]
+INTERFACE Interf1 ON Try42 : I[ONE]
 BOX[ "Box1" : V[ONE*A];
    (I /\  I /\ s;s~ 
    )
    ]
-INTERFACE Interf1 ON Try42
 
 {-
    Purpose: a superficial check on type deduction

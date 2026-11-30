@@ -11,27 +11,13 @@ This directory contains tests for Ampersand's prototype generation and populatio
 
 ## About Generated Population Files
 
-### What are `*_generated_pop.json` files?
+A test that runs `ampersand population` writes a file `*_generated_pop.json` next to its script, such as `residutest_generated_pop.json`.
+These files are output and not test fixtures.
+The pattern `*.json` in `.gitignore` keeps them out of git, and the regression runner compares only exit codes, so no test reads them.
 
-Files with the pattern `*_generated_pop.json` (e.g., `residutest_generated_pop.json`) are **test fixtures** that contain expected population data in JSON format. They are used to verify that the `ampersand population` command produces correct output.
-
-### Why are they committed to Git?
-
-These files are **intentionally versioned** in the repository because:
-
-1. **They are test fixtures, not build artifacts** - They represent the expected output that tests verify against
-2. **Ensures test consistency** - All developers and CI environments use the same reference data
-3. **Regression testing** - Changes to the meatgrinder can be detected by comparing generated output to these files
-4. **Documentation** - They serve as examples of correct population JSON format
-
-### How to update them
-
-If the meatgrinder logic changes intentionally and the output format needs to be updated:
-
-1. Run the affected test to generate new output
-2. Verify the new output is correct
-3. Update the corresponding `*_generated_pop.json` file
-4. Commit the updated file with a clear explanation of why it changed
+The correctness of the meatgrinder is tested by the round trip over FormalAmpersand in `stack test`:
+it grinds the scripts in `testing/Travis/testcases/FormalAmpersandRoundtrip`, restores them from their meta-population, and compares the results.
+See [The round trip over FormalAmpersand](../../../../docs/reference-material/metamodel-and-meatgrinder.md#the-round-trip-over-formalampersand).
 
 ## Test Configuration
 

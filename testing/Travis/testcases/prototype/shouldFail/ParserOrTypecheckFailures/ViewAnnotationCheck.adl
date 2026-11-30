@@ -23,7 +23,7 @@ ENDVIEW
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON ViewAnnotationCheck : I[ONE]
 BOX [ "Citrus    as Orange"    : V[ONE*Citrus]    <OrangeView>    -- should fail  
     , "Citrus    as Lime"      : V[ONE*Citrus]    <LimeView>      -- should fail  
     , "Citrus    as Limorange" : V[ONE*Citrus]    <LimorangeView> -- should fail  
@@ -32,5 +32,4 @@ BOX [ "Citrus    as Orange"    : V[ONE*Citrus]    <OrangeView>    -- should fail
     , "Orange    as Lime"      : V[ONE*Orange]    <LimeView>      -- should fail
     , "Orange    as Limorange" : V[ONE*Orange]    <LimorangeView> -- should fail  
     ]
-INTERFACE Overview ON ViewAnnotationCheck
 

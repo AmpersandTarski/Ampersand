@@ -12,6 +12,7 @@ PATTERN Rules
 
     MEANING "If a rule is declared in a context outside any pattern, that rule exists in that context. This is registered in the system."
     RELATION FormalAmpersand.name[FormalAmpersand.Rule*FormalAmpersand.RuleName] [UNI] -- e.g. 'ASY bfOUprop::BusinessFunction*BusinessFunction'
+    RELATION FormalAmpersand.label[FormalAmpersand.Rule*FormalAmpersand.Label] [UNI]
     MEANING "The name of a rule."
       ROLE ExecEngine MAINTAINS FormalAmpersand.DelUnusedRuleName
       RULE FormalAmpersand.DelUnusedRuleName LABEL "del unused RuleName" : I[FormalAmpersand.RuleName] |- FormalAmpersand.name[FormalAmpersand.Rule*FormalAmpersand.RuleName]~;FormalAmpersand.name[FormalAmpersand.Rule*FormalAmpersand.RuleName]

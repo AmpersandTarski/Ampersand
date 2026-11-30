@@ -9,6 +9,7 @@ PATTERN Patterns
 
     CLASSIFY FormalAmpersand.PatternName ISA FormalAmpersand.Name
     RELATION FormalAmpersand.name[FormalAmpersand.Pattern*FormalAmpersand.PatternName] [UNI,TOT,SUR]
+    RELATION FormalAmpersand.label[FormalAmpersand.Pattern*FormalAmpersand.Label] [UNI]
     MEANING "The name of a pattern."
       ROLE ExecEngine MAINTAINS FormalAmpersand.DelUnusedPatternName
       RULE FormalAmpersand.DelUnusedPatternName LABEL "del unused PatternName" : I[FormalAmpersand.PatternName] |- FormalAmpersand.name[FormalAmpersand.Pattern*FormalAmpersand.PatternName]~;FormalAmpersand.name[FormalAmpersand.Pattern*FormalAmpersand.PatternName]

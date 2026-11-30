@@ -105,12 +105,13 @@ sortWithOrigins xs = sortedNonFuzzy <> fuzzy
 --   for ordering of Origins in cases where that can be done.
 maybeOrdering :: Origin -> Origin -> Maybe Ordering
 maybeOrdering x y = case x of
-  -- FileLoc{} > XLSXLoc{} > PropertyRule{}
+  -- FileLoc{} > XLSXLoc{} > PropertyRule{} > OriginAtlas
   FileLoc fpx _ ->
     case y of
       FileLoc fpy _ -> Just $ compare fpx fpy
       XLSXLoc {} -> Just GT
       PropertyRule {} -> Just GT
+      OriginAtlas -> Just GT
       _ ->
         if isFuzzyOrigin y
           then Nothing
@@ -124,6 +125,7 @@ maybeOrdering x y = case x of
             (fpx, wbx, (rowx, colx))
             (fpy, wby, (rowy, coly))
       PropertyRule {} -> Just GT
+      OriginAtlas -> Just GT
       _ ->
         if isFuzzyOrigin y
           then Nothing
@@ -133,10 +135,16 @@ maybeOrdering x y = case x of
       FileLoc {} -> Just LT
       XLSXLoc {} -> Just LT
       PropertyRule _ oy -> maybeOrdering ox oy
+      OriginAtlas -> Just GT
       _ ->
         if isFuzzyOrigin y
           then Nothing
           else fatal $ "All cases for non-fuzzy orderings must be implemented.\n" <> tshow y
+  -- An origin from an Atlas names no place in a file, so it comes after every place that does.
+  OriginAtlas ->
+    case y of
+      OriginAtlas -> Just EQ
+      _ -> if isFuzzyOrigin y then Nothing else Just LT
   _ ->
     if isFuzzyOrigin x
       then Nothing
