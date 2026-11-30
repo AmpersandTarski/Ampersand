@@ -99,7 +99,7 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Overview : "_SESSION"                  cRud
+INTERFACE Overview ON Enrollment : "_SESSION"                  cRud
 BOX <TABS>
      [ Students : V[SESSION*Student]             cRuD
        BOX <TABLE>
@@ -119,7 +119,6 @@ BOX <TABS>
                 , "Students" : isEnrolledFor~    CRUD
                 ]
      ]
-INTERFACE Overview ON Enrollment
 
 ```
 

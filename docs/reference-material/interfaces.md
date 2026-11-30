@@ -45,19 +45,25 @@ This example specifies three tabs. One shows students, one shows courses and one
 
 This chapter gives the formal syntax of interfaces for the purpose of reference.
 
-Since Ampersand 6, an interface stands outside every `CONTEXT` block, and its declaration is separate from its use.
+Since Ampersand 6, an interface stands outside every `CONTEXT` block.
+An interface has a declaration and a use.
 The declaration says what the interface shows.
 The use says on which context it runs and for which roles.
+Mostly one statement gives both.
 
 ```
-TRANSACTIONAL? INTERFACE <name> : <term> <crud>? <view>? <subinterface>?
-TRANSACTIONAL? API       <name> : <term> <crud>? <view>? <subinterface>?
+TRANSACTIONAL? INTERFACE <name> <use>? : <term> <crud>? <view>? <subinterface>?
+TRANSACTIONAL? API       <name> <use>? : <term> <crud>? <view>? <subinterface>?
 
-INTERFACE <name> ON <context> (FROM <filename>)? (FOR <roleTerm> (',' <roleTerm>)*)?
+INTERFACE <name> <use>
+
+<use> ::= ON <context> (FROM <filename>)? (FOR <roleTerm> (',' <roleTerm>)*)?
 ```
 
 The first two lines declare an interface; they are identical for user interfaces (`INTERFACE`) and application programming interfaces (`API`).
-The third line uses it: it puts the interface on the back-end of the context after `ON`.
+With `<use>` such a line also uses the interface it declares.
+The third line uses an interface that is declared in a statement of its own.
+A use puts the interface on the back-end of the context after `ON`.
 `FROM` names the file in which that context stands, which has to contain it; leave it out if the context stands in the same file.
 `FOR` names the roles for which the interface is meant, as described in [roles](./syntax-of-ampersand.md#the-role-statement); without `FOR`, the interface is for every role.
 
@@ -67,12 +73,23 @@ CONTEXT Garden
   RELATION keeper[Plot*Gardener] [UNI]
 ENDCONTEXT
 
+INTERFACE Plots ON Garden FOR Volunteer : "_SESSION";V[SESSION*Plot] cRud BOX<TABLE>
+  [ "plot" : name cRud
+  , "keeper" : keeper cRUd
+  ]
+```
+
+This statement is short for the declaration of `Plots` followed by its use:
+
+```
 INTERFACE Plots : "_SESSION";V[SESSION*Plot] cRud BOX<TABLE>
   [ "plot" : name cRud
   , "keeper" : keeper cRUd
   ]
 INTERFACE Plots ON Garden FOR Volunteer
 ```
+
+The long form lets one declaration run on more than one context, with a use for each of them.
 
 A use finds its declaration in the file in which the use stands, or in a file that the context brings in with `INCLUDE`.
 The names in the declaration are those of the context after `ON`: `name` and `keeper` are the relations of `Garden`.
@@ -81,7 +98,8 @@ Two declarations with the same name in different files are different interfaces.
 An interface runs on the back-end of its context.
 In a [system of contexts](./syntax-of-ampersand.md#systems-of-contexts), contexts that share a database share its back-end, so the interfaces of all of them run on that back-end.
 
-The script `scripts/interfaces-outside-contexts.py` in the Ampersand repository rewrites a script with interfaces inside its `CONTEXT` blocks into this form.
+The script `scripts/interfaces-outside-contexts.py` in the Ampersand repository rewrites a script with interfaces inside its `CONTEXT` blocks into the long form,
+and `scripts/interface-on-shorthand.py` joins a declaration and its only use into one statement.
 
 The name of an interface must be unique among the interfaces on a context. The term defines the atoms to which the interface can be applied. The (optional) crud annotation constrains the possible interactions a user can do. The (optional) views determine what the interface will look like. If no view is specified, the interface will look like the screenshot above. Finally the sub-interface contains all the contents, i.e. the fields, field names and the constraints on them. The (optional) keyword `TRANSACTIONAL` marks the interface for [transactional editing](#transactional-interfaces).
 
@@ -228,13 +246,12 @@ You don't have to put up with the [Ampersand built-in layout options](./syntax-o
 An interface may be declared **transactional** by writing the keyword `TRANSACTIONAL` in front of `INTERFACE` (or `API`):
 
 ```
-TRANSACTIONAL INTERFACE EditBooking : I[Booking]
+TRANSACTIONAL INTERFACE EditBooking ON Hotel FOR Clerk : I[Booking]
   [ "Guest"     : booking_guest    CRUd
   , "Room"      : booking_room      CRUd
   , "Check-in"  : booking_checkin   CRUd
   , "Check-out" : booking_checkout  CRUd
   ]
-INTERFACE EditBooking ON Hotel FOR Clerk
 ```
 
 A transactional interface behaves as a single **optimistic transaction**:
@@ -248,13 +265,12 @@ A transactional interface behaves as a single **optimistic transaction**:
 Because the choice lives in the model, a transactional interface stays transactional wherever it is reused — including as a sub-interface via `LINKTO`:
 
 ```
-INTERFACE Bookings : I[SESSION]
+INTERFACE Bookings ON Hotel FOR Clerk : I[SESSION]
   [ "My bookings" : sessionBookings BOX<TABLE>
       [ "When" : booking_period
       , "Edit" : I[Booking] LINKTO INTERFACE EditBooking   -- opens transactionally
       ]
   ]
-INTERFACE Bookings ON Hotel FOR Clerk
 ```
 
 The compiler records the flag in the generated `interfaces.json` (as `isTransactional`), from which the prototype framework drives the transactional edit mode: a distinct accent border holding **Save** and **Cancel**. **Save** shows from the moment the interface opens and is disabled while any invariant is violated; hovering a disabled **Save** shows the concrete violation messages. **Cancel** appears only while there are buffered edits to roll back.

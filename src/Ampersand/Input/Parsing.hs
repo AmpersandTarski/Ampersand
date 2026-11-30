@@ -740,9 +740,10 @@ parseSingleADL pc =
                 (Just (origin ifc))
                 [ "The interface " <> fullName (ifc_Name ifc) <> " stands inside the context " <> fullName ctx <> ".",
                   "  Since Ampersand 6 an interface stands outside every CONTEXT block.",
-                  "  Declare it with INTERFACE " <> fullName (ifc_Name ifc) <> " : ..., without FOR,",
-                  "  and use it with INTERFACE " <> fullName (ifc_Name ifc) <> " ON " <> fullName ctx <> " FOR ... .",
-                  "  The script scripts/interfaces-outside-contexts.py in the Ampersand repository rewrites a script that way."
+                  "  Write it after the block as INTERFACE " <> fullName (ifc_Name ifc) <> " ON " <> fullName ctx <> " FOR ... : ...,",
+                  "  which declares the interface and uses it on " <> fullName ctx <> ".",
+                  "  The script scripts/interfaces-outside-contexts.py in the Ampersand repository moves the interfaces of a script out of its blocks,",
+                  "  and scripts/interface-on-shorthand.py then writes each of them in that way."
                 ]
             chosen = case (pcSelect pc, blocks) of
               (WholeFile, _) -> blocks

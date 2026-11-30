@@ -317,38 +317,45 @@ data FileStatement
 
 -- | Parses a file: the statements outside every context, and the contexts (or fragments of contexts) it contains.
 pFile :: AmpParser ([FileStatement], [(P_Context, [Include])])
-pFile = partitionEithers <$> many1 (Left <$> pFileStatement <|> Right <$> pContext) <* atEnd
+pFile = first concat . partitionEithers <$> many1 (Left <$> pFileStatement <|> Right <$> pContext) <* atEnd
   where
     -- What follows the last context has to be a context or a statement as well.
     -- Without this check, a statement with a mistake in it would be ignored in silence.
     atEnd = pEndOfFile <|> void pContext <|> void pFileStatement
 
-pFileStatement :: AmpParser FileStatement
-pFileStatement = FsInclusion <$> pInclusion <|> pInterfaceStatement <|> FsFrontend <$> pFrontend
+pFileStatement :: AmpParser [FileStatement]
+pFileStatement = (: []) . FsInclusion <$> pInclusion <|> pInterfaceStatement <|> (: []) . FsFrontend <$> pFrontend
 
 --- InterfaceStatement ::= InterfaceDeclaration | InterfaceUse
 --- InterfaceDeclaration ::= 'TRANSACTIONAL'? ('INTERFACE' | 'API') ADLid Label? ':' Term Cruds? View? SubInterface
---- InterfaceUse ::= 'INTERFACE' ADLid 'ON' ContextName ('FROM' Text)? ('FOR' RoleTerm (',' RoleTerm)*)?
-pInterfaceStatement :: AmpParser FileStatement
+--- InterfaceUse ::= 'TRANSACTIONAL'? ('INTERFACE' | 'API') ADLid Label? 'ON' ContextName ('FROM' Text)? ('FOR' RoleTerm (',' RoleTerm)*)? (':' Term Cruds? View? SubInterface)?
+--   A use with a term after the colon is short for the declaration followed by the use without that term:
+--   @INTERFACE i ON Gnu FOR Clerk : I[Gnu] BOX [...]@ is @INTERFACE i : I[Gnu] BOX [...]@ followed by @INTERFACE i ON Gnu FOR Clerk@.
+--   TRANSACTIONAL, API and a label belong to the declaration.
+pInterfaceStatement :: AmpParser [FileStatement]
 pInterfaceStatement = do
   orig <- currPos
   isTransactional <- pTransactional
   isAPI <- pInterfaceIsAPI
   (nm, lbl) <- pNameWithOptionalLabel InterfaceName
-  pUse orig isTransactional isAPI nm <|> pDeclaration orig isTransactional isAPI nm lbl
+  pUse orig isTransactional isAPI nm lbl <|> (: []) <$> pDeclaration orig isTransactional isAPI nm lbl
   where
-    pUse orig isTransactional isAPI nm = do
+    pUse orig isTransactional isAPI nm lbl = do
       pPositionalWord "ON"
-      when (isTransactional || isAPI)
-        $ fail "TRANSACTIONAL and API belong to the declaration of an interface, not to its use"
       ctx <- pNameWithoutLabel ContextName
       from <- pMaybe (pPositionalWord "FROM" *> (T.unpack <$> pDoubleQuotedString))
       roles <- pMaybe pRoles
-      pure (FsInterfaceUse (InterfaceUse orig nm ctx from (maybe [] NE.toList roles)))
+      let use = FsInterfaceUse (InterfaceUse orig nm ctx from (maybe [] NE.toList roles))
+      decl <- pMaybe (pDeclaration orig isTransactional isAPI nm lbl)
+      case decl of
+        Just d -> pure [d, use]
+        Nothing
+          | isTransactional || isAPI -> fail "TRANSACTIONAL and API belong to the declaration of an interface, so they need a term after the use, as in INTERFACE i ON Context : I[Concept] BOX [ ... ]"
+          | otherwise -> pure [use]
     pDeclaration orig isTransactional isAPI nm lbl =
       FsInterface
         <$> ( buildInterface orig isTransactional isAPI (nm, lbl) Nothing
-                <$> ( (pColon <?> "':' (an interface declaration) or 'ON' (the use of an interface); FOR belongs to the use, as in INTERFACE i ON Context FOR Role")
+                <$> ( (pColon <?> "':' (an interface declaration) or 'ON' (the use of an interface); FOR belongs to the use, as in INTERFACE i ON Context FOR Role : I[Concept] BOX [ ... ]")
                         *> pTerm
                     )
                 <*> pMaybe pCruds
