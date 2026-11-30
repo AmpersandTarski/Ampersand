@@ -11,6 +11,7 @@ where
 import Ampersand.Basics
 import Ampersand.Misc.HasClasses (HasTestOpts (..))
 import Ampersand.Test.Express.ExpressParserTest (expressParserTest)
+import Ampersand.Test.FormalAmpersand.RoundtripTests (doAllFormalAmpersandRoundtripTests)
 import Ampersand.Test.IFC.IFCBinderTest (ifcBinderTest)
 import Ampersand.Test.IFC.IFCRegressionTest (ifcRegressionTest)
 import Ampersand.Test.IFC.IFCWiringTest (ifcWiringTest)
@@ -31,6 +32,7 @@ test = do
   storageLayoutTest
   conjunctSoundnessTest
   parserRoundtripTest
+  formalAmpersandRoundtripTest
   incrementalPropertyTest
   candidatePropertyTest
   costProfileTest
@@ -155,6 +157,17 @@ conjunctSoundnessTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. Conjuncts that differ from their rule."
       exitWith (SomeTestsFailed ["Test of the conjuncts of rules failed!"])
+
+-- | The round trip over FormalAmpersand: a script, ground to its meta-population and restored from it, is the same script.
+formalAmpersandRoundtripTest :: (HasRunner env) => RIO env ()
+formalAmpersandRoundtripTest = do
+  logInfo "Starting the round trip over FormalAmpersand (meatgrinder and its way back)."
+  success <- doAllFormalAmpersandRoundtripTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. The round trip over FormalAmpersand."
+      exitWith (SomeTestsFailed ["The round trip over FormalAmpersand failed!"])
 
 parserRoundtripTest :: (HasRunner env) => RIO env ()
 parserRoundtripTest = do

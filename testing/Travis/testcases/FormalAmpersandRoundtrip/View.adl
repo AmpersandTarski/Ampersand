@@ -1,0 +1,10 @@
+CONTEXT View IN ENGLISH
+PURPOSE CONTEXT View
+{+ A VIEW statement, which FormalAmpersand does not hold. +}
+
+RELATION street[Address*Street] [UNI,TOT]
+RELATION owner[Address*Person]
+RELATION occupant[Address*Person]
+VIEW Address : Address (TXT "address ", street)
+
+ENDCONTEXT

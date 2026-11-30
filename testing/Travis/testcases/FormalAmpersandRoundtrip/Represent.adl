@@ -1,0 +1,8 @@
+CONTEXT Represent IN ENGLISH
+PURPOSE CONTEXT Represent
+{+ A REPRESENT ... TYPE ALPHANUMERIC, which FormalAmpersand cannot tell from no REPRESENT. +}
+
+REPRESENT Name TYPE ALPHANUMERIC
+RELATION name[Person*Name] [UNI]
+
+ENDCONTEXT

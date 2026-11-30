@@ -1,0 +1,38 @@
+CONTEXT Registry IN DUTCH
+PURPOSE CONTEXT Registry IN ENGLISH
+{+ A script with the parts of the language that Core.adl and Interfaces.adl leave out. +}
+
+CONCEPT Person LABEL "persoon" "Een persoon is een mens die het register kent."
+CONCEPT Address "Een adres is een plaats waar post aankomt."
+CLASSIFY Person, Tenant ISA Agent
+CLASSIFY Resident IS Person /\ Tenant
+CLASSIFY Party IS Company \/ Agency
+
+RELATION livesAt[Person*Address] [UNI]
+MEANING IN DUTCH "Een persoon woont op hoogstens één adres."
+MEANING IN ENGLISH "A person lives at one address at most."
+RELATION street[Address*Street] [UNI,TOT]
+RELATION owner[Address*Person]
+RELATION occupant[Address*Person]
+
+
+PATTERN Living LABEL "Wonen"
+CONCEPT Tenant "Een huurder huurt een adres."
+RULE ownerLives LABEL "eigenaar woont" : owner |- livesAt~
+ROLE Clerk MAINTAINS ownerLives
+ENDPATTERN
+
+SERVICE Mailer MAINTAINS ownerLives
+
+ENDCONTEXT
+
+API People : "_SESSION";V[SESSION*Person] cRud BOX<TABLE sortable>
+  [ "lives at" : livesAt cRud
+  ]
+INTERFACE People ON Registry FOR Clerk
+
+TRANSACTIONAL INTERFACE Addresses : V[SESSION*Address] CRud BOX
+  [ "street" : street cRUd
+  ]
+INTERFACE Addresses ON Registry
+

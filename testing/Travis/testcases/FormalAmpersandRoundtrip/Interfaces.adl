@@ -1,0 +1,27 @@
+CONTEXT Shop IN ENGLISH
+PURPOSE CONTEXT Shop
+{+ A script with interfaces, so the round trip over FormalAmpersand can restore them. +}
+
+RELATION orderOf[Order*Customer] [UNI,TOT]
+RELATION item[Order*Product]
+RELATION price[Product*Amount] [UNI]
+RELATION customerName[Customer*Name] [UNI]
+REPRESENT Amount TYPE INTEGER
+
+ENDCONTEXT
+
+INTERFACE Orders : "_SESSION";V[SESSION*Order] cRud BOX<TABLE>
+  [ "customer" : orderOf cRud BOX
+      [ "name" : customerName cRUd
+      ]
+  , "items" : item CRUD
+  , "note" : TXT "Prices are in cents."
+  , "details" : I LINKTO INTERFACE OrderDetails
+  ]
+INTERFACE Orders ON Shop FOR Clerk
+
+INTERFACE OrderDetails : I[Order] BOX
+  [ "products" : item cRud
+  , "prices" : item;price cRud
+  ]
+INTERFACE OrderDetails ON Shop

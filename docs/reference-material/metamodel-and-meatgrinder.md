@@ -45,6 +45,34 @@ Each relation declared in the metamodel ADL files must have a corresponding tran
 
 The compiler checks this correspondence when building prototypes. If a relation exists in the ADL but has no transformer, or if a transformer exists without a corresponding relation, the build fails with an error message.
 
+## The round trip over FormalAmpersand
+
+The meatgrinder has a way back.
+`Ampersand.Input.FromMetaPopulation` restores a script from its meta-population: everything except the atoms of its population, which stay out of the metamodel so that it stays light.
+An Atlas that holds a ground script can so give the script back, after a user has changed it.
+
+The round trip is also the test of the meatgrinder.
+`stack test` grinds every script in `testing/Travis/testcases/FormalAmpersandRoundtrip`, restores it, and makes three comparisons:
+the restored script, ground again, has the same meta-population as the original;
+its export (`ampersand export`) has the lines of the export of the original, populations aside;
+and it has the same metadata, which holds the statements about deployment, such as `FRONTEND`.
+The first comparison finds what the way back loses, the second what the meatgrinder never writes, and the third what neither of them writes.
+
+A part of the language that FormalAmpersand does not hold yet has a script of its own in that folder, which the test expects to be restored and to differ.
+They are `IDENT`, `VIEW`, `ENFORCE`, a term of roles after `FOR`, `FRONTEND`, a system of contexts with `INCLUDES` and `NAMED`,
+and `REPRESENT ... TYPE ALPHANUMERIC`, which FormalAmpersand cannot tell from no `REPRESENT`.
+The test fails when such a script makes the round trip, or when it cannot be restored at all, so the list in `knownGaps` shrinks as FormalAmpersand grows.
+
+The same test measures any set of scripts without failing:
+`AMPERSAND_ROUNDTRIP_CORPUS=list.txt stack exec ampersand -- test` reads one script per line and reports for each whether it is restored, differs, cannot be restored, or does not compile.
+On 30 November 2026, 167 of the 232 scripts of the regression set that should compile were restored completely.
+Of the 61 that differed, 44 use a part of the language in the list above.
+The other 17 show smaller losses that are still to be resolved: the order of the roles after `FOR`, two patterns with one name, `PURPOSE ROLE`, a `REPRESENT ... TYPE INTEGER` of a concept in a pattern, escapes in Markdown, and the text of some terms.
+
+The identifiers of atoms in the meta-population are made of what a thing contains and its own position in the script,
+and FormalAmpersand holds both, so a restored thing gets the identifier of the original.
+A markup is identified by its language and its text in Markdown, which is also how the meatgrinder writes it.
+
 ## Why This Matters
 
 The metamodel population enables RAP to store and analyze user scripts in a database. It enables the Atlas to display concepts, relations, and rules in an interface. It enables documentation generators to extract structured information from scripts. It enables prototype frameworks to configure interfaces and navigation. Without grinding, these tools cannot access the structure of your Ampersand script.
@@ -57,4 +85,4 @@ If you add a relation to the metamodel ADL files but forget to add the correspon
 
 ## For Contributors
 
-When modifying the metamodel, add the relation declaration in the appropriate ADL file in `AmpersandData/`. Add the transformer in `src/Ampersand/FSpec/Transformers.hs`. Compile with the appropriate recipe to verify the sync. Test the change by running `stack exec ampersand -- validate <test-file>`. The sync check runs automatically during builds that use the Prototype or RAP recipes.
+When modifying the metamodel, add the relation declaration in the appropriate ADL file in `AmpersandData/`. Add the transformer in `src/Ampersand/FSpec/Transformers.hs`. Restore the new relation in `src/Ampersand/Input/FromMetaPopulation.hs`, so that the round trip keeps working. Compile with the appropriate recipe to verify the sync. Test the change by running `stack exec ampersand -- validate <test-file>`. The sync check runs automatically during builds that use the Prototype or RAP recipes.
