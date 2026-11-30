@@ -1,4 +1,4 @@
-Observed on 2026-10-12
+Observed on 2026-11-30
 $ lake build
 Build completed successfully (3 jobs).
 $ lake env lean Axioms.lean
@@ -8,3 +8,8 @@ $ lake env lean Axioms.lean
 'RewriteLaws.absorb3' depends on axioms: [propext, Quot.sound]
 'RewriteLaws.absorb4' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RewriteLaws.absorb5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RewriteLaws.idLeft' depends on axioms: [propext, Quot.sound]
+'RewriteLaws.idRight' depends on axioms: [propext, Quot.sound]
+'RewriteLaws.idLeft_unguarded_refuted' does not depend on any axioms
+'RewriteLaws.idLeft_general_changes_complement' depends on axioms: [propext, Quot.sound]
+'RewriteLaws.meet_changes_complement' does not depend on any axioms

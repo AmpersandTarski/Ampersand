@@ -178,6 +178,20 @@ Stef on 10 October 2026, about an extra "add" button in a demonstration:
 "Je hebt geprobeerd een transactie te 'faken' door met die 'add'-knop te werken.
 Maar je hebt in Ampersand gewoon een TRANSACTIONAL INTERFACE. Gebruik die".
 
+A change of the syntax that breaks existing scripts comes with a script that rewrites them,
+such as `scripts/interfaces-outside-contexts.py` for v6.0.0,
+and that script runs on every Ampersand file of this repository, `memorybank/` included.
+For v6.0.0 it rewrote 360 interfaces in 139 scripts (commit 9059d9037),
+and a second commit (a714573e4) still had to rewrite two scripts in `memorybank/`.
+Asked to convert the Ampersand files elsewhere on the disk, a session leaves a project
+that is pinned to a compiler version as it is, and converts a project that is not pinned
+or that follows `latest`; a worktree of the compiler on an older branch may be removed.
+Stef on 29 November 2026, after "Ik zie anders dat er in een heleboel bestanden nog
+INTERFACEs binnen de CONTEXT zitten": "Projecten die gepind staan op een specifieke versie
+van de compiler wil je laten staan. Projecten die niet gepind staan, dan wel op latest staan,
+wil je natuurlijk wel omzetten. De werkkopien van de compiler op oudere takken mag je
+opruimen. Die staan toch veilig in git."
+
 ## Performance claims
 
 A change whose motive is performance is measured before it is built, and the

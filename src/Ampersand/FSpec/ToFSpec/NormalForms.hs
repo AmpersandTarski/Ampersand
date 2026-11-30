@@ -16,7 +16,6 @@ import Algebra.Graph.AdjacencyMap (vertex)
 import Ampersand.ADL1
 import Ampersand.Basics
 import Ampersand.Classes.Relational
-import Ampersand.Core.AbstractSyntaxTree (geq, meet)
 import Ampersand.Core.ShowAStruct
 import Ampersand.Core.ShowPStruct
 import Ampersand.Input (parseRule)
@@ -1329,10 +1328,15 @@ normStep
       nM _ (ECps (ELrs (x, y), ELrs (y', z))) _ | y == y' && x == y && x == z = (ERrs (x, z), ["Jipsen&Tsinakis: (x/x);(x/x) = x/x"], "<=>")
       nM _ (ECps (x, ERrs (y, z))) _ | x == y && x == z = (x, ["Jipsen&Tsinakis: x;(x\\x) = x"], "<=>")
       nM _ (ECps (ELrs (x, y), z)) _ | x == z && y == z = (x, ["Jipsen&Tsinakis: (x/x);x = x"], "<=>")
-      nM _ (ECps (l, ECps (r, s))) _ | isIdent l && isIdent r, Just c <- meet (target l) (source r) = (ECps (EDcI c, s), ["I[A];I[B] = I[meet(A,B)]"], "<=>")
-      nM _ (ECps (l, r)) _ | isIdent l && isIdent r, Just c <- meet (target l) (source r) = (EDcI c, ["I[A];I[B] = I[meet(A,B)]"], "<=>")
-      nM _ (ECps (l, r)) _ | isIdent l && (target l `geq` source l == Just True) = (r, ["I;x = x"], "<=>")
-      nM _ (ECps (l, r)) _ | isIdent r && (source r `geq` target l == Just True) = (l, ["x;I = x"], "<=>")
+      -- An identity is dropped only when its concept is the concept it meets (issue #1775, claim PRF-28).
+      -- For the same reason the normaliser has no law I[A];I[B] = I[meet(A,B)]: for B a specialisation of A,
+      -- -(I[A];I[B]) is taken over A*B and -I[B] over B*B. When A and B are equal, I;x = x does the work.
+      -- I[B];x with B a specialisation of the source of x restricts the source of x to B, so it differs from x.
+      -- I[A];x with A a generalisation of the source of x has the same pairs as x, but its signature differs,
+      -- and a complement above it is taken over the universe of that signature: -(I[A];x) contains (a,y) for
+      -- an a outside the source of x, and -x does not.
+      nM _ (ECps (l, r)) _ | isIdent l && target l == source r = (r, ["I;x = x"], "<=>")
+      nM _ (ECps (l, r)) _ | isIdent r && source r == target l = (l, ["x;I = x"], "<=>")
       nM True (ECps (r, ERad (s, q))) _ | not eq = ((r .:. s) .!. q, ["Peirce: r;(s!q) |- (r;s)!q"], "==>")
       nM True (ECps (ERad (r, s), q)) _ | not eq = (r .!. (s .:. q), ["Peirce: (r!s);q |- r!(s;q)"], "==>")
       nM _ x@(ECps (l@EFlp {}, r)) _ | not eq && flp l == r && isInj l = (EDcI (source x), ["r~;r |- I (r is univalent)"], "==>")

@@ -19,6 +19,7 @@ import Ampersand.Test.Incremental.CostProfileTests (doAllCostProfileTests)
 import Ampersand.Test.Incremental.Properties (doAllIncrementalPropertyTests)
 import Ampersand.Test.MultiContext.QualifyProperties (doAllQualifyPropertyTests)
 import Ampersand.Test.Multitable.StorageLayoutTests (doAllStorageLayoutTests)
+import Ampersand.Test.Normalizer.ConjunctSoundnessTests (doAllConjunctSoundnessTests)
 import Ampersand.Test.Parser.QuickChecks
 import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
@@ -28,6 +29,7 @@ import Ampersand.Types.Config (HasRunner)
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
 test = do
   storageLayoutTest
+  conjunctSoundnessTest
   parserRoundtripTest
   incrementalPropertyTest
   candidatePropertyTest
@@ -141,6 +143,18 @@ storageLayoutTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. Tests of the storage layout."
       exitWith (SomeTestsFailed ["Test of the storage layout failed!"])
+
+-- | The conjuncts of a rule have the violations of the rule itself (issue #1775):
+--   a rewrite law of the normaliser that changes the meaning of a term shows here.
+conjunctSoundnessTest :: (HasRunner env) => RIO env ()
+conjunctSoundnessTest = do
+  logInfo "Starting tests that the conjuncts of a rule have the violations of the rule."
+  success <- doAllConjunctSoundnessTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. Conjuncts that differ from their rule."
+      exitWith (SomeTestsFailed ["Test of the conjuncts of rules failed!"])
 
 parserRoundtripTest :: (HasRunner env) => RIO env ()
 parserRoundtripTest = do
