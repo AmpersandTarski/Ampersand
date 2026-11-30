@@ -1,0 +1,311 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+
+-- | The way back of the round trip over FormalAmpersand.
+--   The meatgrinder ('Ampersand.FSpec.Transformers') lifts a script to a population of FormalAmpersand.
+--   This module restores the script from that population, as a P_Context.
+--   Everything is restored except the atoms: the population of the script is not part of the meta-population.
+--
+--   The input is the meta-population as pairs per relation, the form in which the compiler writes it
+--   (@ampersand population --build-recipe Grind@) and in which an Atlas can export it.
+module Ampersand.Input.FromMetaPopulation
+  ( MetaPopulation,
+    RelKey,
+    restoreContext,
+  )
+where
+
+import Ampersand.Basics
+import Ampersand.Core.ParseTree
+import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
+import Ampersand.Input.ADL1.Parser (pRule, pTerm)
+import Ampersand.Input.ADL1.ParsingLib (AmpParser, pEndOfFile, runParser)
+import qualified RIO.List as L
+import qualified RIO.Map as Map
+import qualified RIO.NonEmpty as NE
+import qualified RIO.Set as Set
+import qualified RIO.Text as T
+import qualified RIO.Text.Partial as TP
+
+-- | A relation of FormalAmpersand, by its full name and the full names of its source and target,
+--   such as @("FormalAmpersand.name", "FormalAmpersand.Relation", "FormalAmpersand.RelationName")@.
+type RelKey = (Text, Text, Text)
+
+-- | The meta-population: the pairs of every relation of FormalAmpersand, each atom as text.
+type MetaPopulation = Map.Map RelKey [(Text, Text)]
+
+-- | Restore the script from its meta-population.
+restoreContext :: MetaPopulation -> Guarded P_Context
+restoreContext mp = case pairs "name" "Context" "ContextName" of
+  [(ctxAtom, ctxText)] -> do
+    ctxNm <- toName ContextName ctxText
+    cptDefs <- traverse (conceptDef ctxNm) (pairs "concept" "ConceptDef" "Concept")
+    reprs <- catMaybes <$> traverse representation (pairs "ttype" "Concept" "TType")
+    allRels <- traverse relation (pairs "name" "Relation" "RelationName")
+    classifies <- (<>) <$> traverse isa (atomsOf "genspc" "Isa" "Concept") <*> traverse ise (atomsOf "genspc" "IsE" "Concept")
+    allRules <- traverse rule [r | (r, c) <- pairs "udefrules" "Rule" "Context", c == ctxAtom]
+    roleRules <- traverse roleRule (pairs "maintains" "Role" "Rule")
+    roleIsas <- traverse roleIsa (pairs "isaRole" "Role" "Role")
+    purps <- concat <$> traverse purposesOf purposeHolders
+    pats <- traverse (pattern allRels allRules) (pairs "name" "Pattern" "PatternName")
+    let inPattern = [a | (a, _) <- pairs "declaredIn" "Relation" "Pattern"]
+        rulesInPattern = [a | (a, _) <- pairs "udefrules" "Rule" "Pattern"]
+    pure
+      PCtx
+        { ctx_nm = ctxNm,
+          ctx_lbl = Nothing,
+          ctx_pos = [],
+          ctx_lang = Nothing,
+          ctx_markup = Nothing,
+          ctx_pats = pats,
+          ctx_rs = [r | (a, r) <- allRules, a `notElem` rulesInPattern],
+          ctx_ds = [r | (a, r) <- allRels, a `notElem` inPattern],
+          ctx_cs = cptDefs,
+          ctx_ks = [],
+          ctx_rrules = roleRules,
+          ctx_risas = roleIsas,
+          ctx_reprs = reprs,
+          ctx_vs = [],
+          ctx_gs = classifies,
+          ctx_ifcs = [],
+          ctx_ps = purps,
+          ctx_pops = [],
+          ctx_metas = [],
+          ctx_enfs = []
+        }
+  [] -> mkGenericParserError OriginAtlas "The meta-population holds no context."
+  xs -> mkGenericParserError OriginAtlas ("The meta-population holds " <> tshow (length xs) <> " contexts; one is expected.")
+  where
+    pairs :: Text -> Text -> Text -> [(Text, Text)]
+    pairs r s t = Map.findWithDefault [] ("FormalAmpersand." <> r, "FormalAmpersand." <> s, "FormalAmpersand." <> t) mp
+    image :: Text -> Text -> Text -> Text -> [Text]
+    image r s t a = [b | (x, b) <- pairs r s t, x == a]
+    one :: Text -> Text -> Text -> Text -> Maybe Text
+    one r s t a = listToMaybe (image r s t a)
+    atomsOf :: Text -> Text -> Text -> [Text]
+    atomsOf r s t = L.nub (fst <$> pairs r s t)
+    originOf :: Text -> Text -> Origin
+    originOf s a = maybe OriginAtlas toOrigin (one "origin" s "Origin" a)
+
+    conceptName :: Text -> Guarded Name
+    conceptName a = case one "name" "Concept" "ConceptName" a of
+      Just nm -> toName ConceptName nm
+      Nothing -> mkGenericParserError OriginAtlas ("The concept " <> a <> " has no name.")
+    pConcept :: Text -> Guarded P_Concept
+    pConcept a = do
+      nm <- conceptName a
+      pure (if fullName nm == "ONE" then P_ONE else PCpt nm)
+
+    markup :: Text -> P_Markup
+    markup a =
+      P_Markup
+        { mLang = one "language" "Markup" "Language" a >>= toLang,
+          mFormat = Just Markdown,
+          mString = fromMaybe "" (one "text" "Markup" "MarkupText" a)
+        }
+    meaning :: Text -> PMeaning
+    meaning a = PMeaning (maybe (P_Markup Nothing Nothing "") markup (one "markup" "Meaning" "Markup" a))
+
+    conceptDef :: Name -> (Text, Text) -> Guarded PConceptDef
+    conceptDef ctxNm (cd, cpt) = do
+      nm <- conceptName cpt
+      let means = meaning <$> L.sort (image "meaning" "ConceptDef" "Meaning" cd)
+      pure
+        PConceptDef
+          { pos = OriginAtlas,
+            cdname = nm,
+            cdlbl = Nothing,
+            cddef2 = PCDDefNew (fromMaybe (PMeaning (P_Markup Nothing Nothing "")) (listToMaybe means)),
+            cdmean = drop 1 means,
+            cdfrom = CONTEXT ctxNm
+          }
+
+    representation :: (Text, Text) -> Guarded (Maybe P_Representation)
+    representation (cpt, tt) = case [t | t <- [minBound .. maxBound], tshow t == tt] of
+      -- FormalAmpersand derives OBJECT or ALPHANUMERIC for a concept without REPRESENT, so only another type is restored.
+      t : _ | t `notElem` [Object, Alphanumeric, TypeOfOne] -> do
+        c <- pConcept cpt
+        pure (Just Repr {pos = OriginAtlas, reprcpts = c NE.:| [], reprdom = t})
+      _ -> pure Nothing
+
+    relation :: (Text, Text) -> Guarded (Text, P_Relation)
+    relation (rel, nmText) = do
+      nm <- toName RelationName nmText
+      sgn <- relSign rel
+      let pragma = case (image "decprL" "Relation" "String" rel, image "decprM" "Relation" "String" rel, image "decprR" "Relation" "String" rel) of
+            ([], [], []) -> Nothing
+            (l, m, r) -> Just (Pragma OriginAtlas (T.concat l) (T.concat m) (T.concat r))
+      pure
+        ( rel,
+          P_Relation
+            { dec_nm = nm,
+              dec_label = Nothing,
+              dec_sign = sgn,
+              dec_prps = Set.fromList (mapMaybe toProp (image "prop" "Relation" "Property" rel)),
+              dec_defaults = [],
+              dec_pragma = pragma,
+              dec_Mean = meaning <$> L.sort (image "decMean" "Relation" "Meaning" rel),
+              dec_pos = originOf "Relation" rel
+            }
+        )
+    relSign :: Text -> Guarded P_Sign
+    relSign rel = case (one "source" "Relation" "Concept" rel, one "target" "Relation" "Concept" rel) of
+      (Just s, Just t) -> P_Sign <$> pConcept s <*> pConcept t
+      _ -> mkGenericParserError OriginAtlas ("The relation " <> rel <> " has no signature.")
+    namedRel :: Text -> Guarded P_NamedRel
+    namedRel rel = case one "name" "Relation" "RelationName" rel of
+      Just nmText -> do
+        nm <- toName RelationName nmText
+        sgn <- relSign rel
+        pure (PNamedRel OriginAtlas nm (Just sgn))
+      Nothing -> mkGenericParserError OriginAtlas ("The relation " <> rel <> " has no name.")
+
+    isa :: Text -> Guarded PClassify
+    isa a = case (one "genspc" "Isa" "Concept" a, one "gengen" "Isa" "Concept" a) of
+      (Just s, Just g) -> do
+        spc <- pConcept s
+        gen <- pConcept g
+        pure PClassify {pos = OriginAtlas, specific = spc, generics = gen NE.:| [], pc_isUnion = False}
+      _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
+    ise :: Text -> Guarded PClassify
+    ise a = case (one "genspc" "IsE" "Concept" a, NE.nonEmpty (L.sort (image "gengen" "IsE" "Concept" a))) of
+      (Just s, Just gs) -> do
+        spc <- pConcept s
+        gens <- traverse pConcept gs
+        pure PClassify {pos = OriginAtlas, specific = spc, generics = gens, pc_isUnion = False}
+      _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
+
+    term :: Text -> Text -> Guarded (Term TermPrim)
+    term = termWith pTerm
+    -- A rule is a term with |- or = at its top, which 'pTerm' leaves unread.
+    -- The whole text must be read, so that no part of a term is lost unnoticed.
+    termWith :: AmpParser (Term TermPrim) -> Text -> Text -> Guarded (Term TermPrim)
+    termWith parser context t = case one "showADL" "Term" "ShowADL" t of
+      Just txt -> runParser (parser <* pEndOfFile) (T.unpack context) txt
+      Nothing -> mkGenericParserError OriginAtlas ("The term " <> t <> " of " <> context <> " has no text.")
+
+    rule :: Text -> Guarded (Text, P_Rule TermPrim)
+    rule r = case (one "name" "Rule" "RuleName" r, one "formalTerm" "Rule" "Term" r) of
+      (Just nmText, Just t) -> do
+        nm <- toName RuleName nmText
+        trm <- termWith pRule ("rule " <> nmText) t
+        viol <- traverse (pairView nmText) (one "rrviol" "Rule" "PairView" r)
+        pure
+          ( r,
+            P_Rule
+              { pos = originOf "Rule" r,
+                rr_nm = nm,
+                rr_lbl = Nothing,
+                rr_exp = trm,
+                rr_mean = meaning <$> L.sort (image "meaning" "Rule" "Meaning" r),
+                rr_msg = PMessage . markup <$> L.sort (image "message" "Rule" "Message" r),
+                rr_viol = viol
+              }
+          )
+      _ -> mkGenericParserError OriginAtlas ("The rule " <> r <> " has no name or no term.")
+    pairView :: Text -> Text -> Guarded (PairView (Term TermPrim))
+    pairView ruleNm pv = do
+      segs <- traverse segment (L.sortOn seqNr (image "segment" "PairView" "PairViewSegment" pv))
+      case NE.nonEmpty segs of
+        Just ne -> pure (PairView ne)
+        Nothing -> mkGenericParserError OriginAtlas ("The violation of rule " <> ruleNm <> " has no segments.")
+      where
+        seqNr :: Text -> Int
+        seqNr s = fromMaybe 0 (one "sequenceNr" "PairViewSegment" "SequenceNumber" s >>= readMaybe . T.unpack)
+        segment :: Text -> Guarded (PairViewSegment (Term TermPrim))
+        segment s = case (one "text" "PairViewSegment" "String" s, one "srcOrTgt" "PairViewSegment" "SourceOrTarget" s, one "pvsExp" "PairViewSegment" "Term" s) of
+          (Just txt, _, _) -> pure (PairViewText (originOf "PairViewSegment" s) txt)
+          (_, Just sot, Just t) -> PairViewExp (originOf "PairViewSegment" s) (if sot == "Tgt" then Tgt else Src) <$> term ("the violation of rule " <> ruleNm) t
+          _ -> mkGenericParserError OriginAtlas ("A segment of the violation of rule " <> ruleNm <> " is incomplete.")
+
+    role :: Text -> Guarded Role
+    role a = do
+      nm <- toName RoleName (fromMaybe a (one "name" "Role" "RoleName" a))
+      pure (Role OriginAtlas nm Nothing False)
+    roleRule :: (Text, Text) -> Guarded P_RoleRule
+    roleRule (rol, rul) = do
+      rl <- role rol
+      rnm <- toName RuleName (fromMaybe rul (one "name" "Rule" "RuleName" rul))
+      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []))
+    roleIsa :: (Text, Text) -> Guarded P_RoleIsa
+    roleIsa (spc, gen) = do
+      s <- role spc
+      g <- role gen
+      pure (P_RoleIsa OriginAtlas (s NE.:| []) g)
+
+    -- The kinds of things that FormalAmpersand gives a purpose, with the way to refer to such a thing.
+    purposeHolders :: [(Text, Text -> Guarded PRef2Obj)]
+    purposeHolders =
+      [ ("Concept", fmap PRef2ConceptDef . conceptName),
+        ("Context", \a -> PRef2Context <$> toName ContextName (fromMaybe a (one "name" "Context" "ContextName" a))),
+        ("Pattern", \a -> PRef2Pattern <$> toName PatternName (fromMaybe a (one "name" "Pattern" "PatternName" a))),
+        ("Relation", fmap PRef2Relation . namedRel),
+        ("Rule", \a -> PRef2Rule <$> toName RuleName (fromMaybe a (one "name" "Rule" "RuleName" a))),
+        ("Interface", \a -> PRef2Interface <$> toName InterfaceName (fromMaybe a (one "name" "Interface" "InterfaceName" a)))
+      ]
+    purposesOf :: (Text, Text -> Guarded PRef2Obj) -> Guarded [PPurpose]
+    purposesOf (kind, ref) = traverse purpose (pairs "purpose" kind "Purpose")
+      where
+        purpose (x, p) = do
+          obj <- ref x
+          pure
+            PPurpose
+              { pos = originOf "Purpose" p,
+                pexObj = obj,
+                pexMarkup = maybe (P_Markup Nothing Nothing "") markup (one "explMarkup" "Purpose" "Markup" p),
+                pexRefIDs = L.sort (image "explRefIds" "Purpose" "Text" p)
+              }
+
+    pattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> (Text, Text) -> Guarded P_Pattern
+    pattern allRels allRules (pat, nmText) = do
+      nm <- toName PatternName nmText
+      pure
+        P_Pat
+          { pos = OriginAtlas,
+            pt_nm = nm,
+            pt_lbl = Nothing,
+            pt_rls = [r | (a, r) <- allRules, (a, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
+            pt_gns = [],
+            pt_dcs = [r | (a, r) <- allRels, (a, pat) `elem` pairs "declaredIn" "Relation" "Pattern"],
+            pt_RRuls = [],
+            pt_RIsas = [],
+            pt_cds = [],
+            pt_Reprs = [],
+            pt_ids = [],
+            pt_vds = [],
+            pt_xps = [],
+            pt_pop = [],
+            pt_end = OriginAtlas,
+            pt_enfs = []
+          }
+
+-- | An origin as the meatgrinder writes it: @file:line:column@, or a text that is kept as it is.
+toOrigin :: Text -> Origin
+toOrigin txt = case reverse (TP.splitOn ":" txt) of
+  c : l : fileParts
+    | Just col <- readMaybe (T.unpack c),
+      Just line <- readMaybe (T.unpack l),
+      not (null fileParts) ->
+        FileLoc (FilePos (T.unpack (T.intercalate ":" (reverse fileParts))) line col) ""
+  _ -> Origin txt
+
+toLang :: Text -> Maybe Lang
+toLang t = listToMaybe [l | l <- [minBound .. maxBound], tshow l == t]
+
+toProp :: Text -> Maybe PProp
+toProp t = case t of
+  "UNI" -> Just P_Uni
+  "INJ" -> Just P_Inj
+  "SUR" -> Just P_Sur
+  "TOT" -> Just P_Tot
+  "SYM" -> Just P_Sym
+  "ASY" -> Just P_Asy
+  "TRN" -> Just P_Trn
+  "RFX" -> Just P_Rfx
+  "IRF" -> Just P_Irf
+  _ -> Nothing
+
+toName :: NameType -> Text -> Guarded Name
+toName typ txt = case try2Name typ txt of
+  Left err -> mkGenericParserError OriginAtlas err
+  Right (nm, _) -> pure nm

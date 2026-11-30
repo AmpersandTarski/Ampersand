@@ -212,6 +212,7 @@ library:
     - Ampersand.Runners
     - Ampersand.Test
     - Ampersand.Test.Express.ExpressParserTest
+    - Ampersand.Test.FormalAmpersand.RoundtripTests
     - Ampersand.Test.IFC.IFCBinderTest
     - Ampersand.Test.IFC.IFCRegressionTest
     - Ampersand.Test.IFC.IFCWiringTest

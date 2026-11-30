@@ -48,6 +48,8 @@ PATTERN FormalAmpersand.Concepts
     MEANING "Every relation has a name by which it can be referenced within its Context(s)."
     RELATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
     RELATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
+    RELATION FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin] [UNI]
+    MEANING "The position in the script where a relation is declared (filename, line number and column number)."
 
     CLASSIFY FormalAmpersand.ConceptName, FormalAmpersand.RelationName ISA FormalAmpersand.Name
     RELATION FormalAmpersand.context[FormalAmpersand.Concept*FormalAmpersand.Context] [UNI] -- comes from concs, which is defined in FSpec. This contains all concepts declared inside a context but outside the patterns it contains.

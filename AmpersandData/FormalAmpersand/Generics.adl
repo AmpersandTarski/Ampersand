@@ -22,6 +22,8 @@ REPRESENT FormalAmpersand.AmpersandVersion TYPE ALPHANUMERIC
 RELATION FormalAmpersand.rrviol[FormalAmpersand.Rule*FormalAmpersand.PairView] -- e.g. 
 RELATION FormalAmpersand.segment[FormalAmpersand.PairView*FormalAmpersand.PairViewSegment] [SUR,INJ]
 RELATION FormalAmpersand.sequenceNr[FormalAmpersand.PairViewSegment*FormalAmpersand.SequenceNumber] [UNI,TOT]
+RELATION FormalAmpersand.origin[FormalAmpersand.PairViewSegment*FormalAmpersand.Origin] [UNI]
+MEANING "The position in the script of a segment of a violation, which tells two equal segments of one violation apart."
 REPRESENT FormalAmpersand.SequenceNumber TYPE INTEGER
 -- Unneccessary: RELATION FormalAmpersand.segmentType[FormalAmpersand.PairViewSegment*FormalAmpersand.PairViewSegmentType]  [UNI,TOT]  -- 'Text' or 'Exp'
 RELATION FormalAmpersand.text[FormalAmpersand.PairViewSegment*FormalAmpersand.String] [UNI] -- IFF segmentType == 'Text'

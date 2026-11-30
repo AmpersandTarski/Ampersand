@@ -737,7 +737,7 @@ newtype Meaning = Meaning {ameaMrk :: Markup} deriving (Show, Eq, Ord, Typeable,
 instance Unique Meaning where
   showUnique x = toText1Unsafe $ "Meaning_" <> (tshow . abs . hash $ readable)
     where
-      readable = tshow x
+      readable = text1ToText (showUnique (ameaMrk x))
 
 instance Named Relation where
   name = decnm

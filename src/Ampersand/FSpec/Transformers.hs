@@ -639,6 +639,14 @@ transformersFormalAmpersand fSpec =
         ]
       ),
       ( "FormalAmpersand.origin",
+        "FormalAmpersand.Relation",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' rel, popatom)
+          | rel :: Relation <- instanceList fSpec,
+            Just popatom <- [originToPopAtom rel]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
         "FormalAmpersand.Rule",
         "FormalAmpersand.Origin",
         [ (dirtyId' rul, popatom)
@@ -762,6 +770,14 @@ transformersFormalAmpersand fSpec =
         [ (dirtyId' pvs, PopInt nr)
           | pv :: PairView Expression <- instanceList fSpec,
             (pvs, nr) <- zip (NE.toList . ppv_segs $ pv) [0 ..]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.PairViewSegment",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' pvs, popatom)
+          | pvs :: PairViewSegment Expression <- instanceList fSpec,
+            Just popatom <- [originToPopAtom pvs]
         ]
       ),
       ( "FormalAmpersand.showADL",
@@ -1872,7 +1888,7 @@ tmpNewTransformerDefsFA fSpec =
       ( "FormalAmpersand.text",
         "FormalAmpersand.Markup",
         "FormalAmpersand.MarkupText",
-        [ (dirtyId' mkp, PopAlphaNumeric . stringify . amPandoc $ mkp)
+        [ (dirtyId' mkp, PopAlphaNumeric . markup2Markdown $ mkp)
           | mkp :: Markup <- instanceList fSpec
         ]
       ),
