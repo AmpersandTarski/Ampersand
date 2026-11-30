@@ -50,6 +50,8 @@ The compiler checks this correspondence when building prototypes. If a relation 
 The meatgrinder has a way back.
 `Ampersand.Input.FromMetaPopulation` restores a script from its meta-population: everything except the atoms of its population, which stay out of the metamodel so that it stays light.
 An Atlas that holds a ground script can so give the script back, after a user has changed it.
+The compiler reads a meta-population as a script in two ways: as a `.json` file, such as `ampersand export script_generated_pop.json`,
+and through `POST /import` of `ampersand serve`, which takes what `POST /population` answers.
 
 The round trip is also the test of the meatgrinder.
 `stack test` grinds every script in `testing/Travis/testcases/FormalAmpersandRoundtrip`, restores it, and makes three comparisons:

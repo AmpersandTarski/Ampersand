@@ -50,7 +50,7 @@ import Ampersand.Input.ADL1.Parser
   )
 import Ampersand.Input.ADL1.ParsingLib
 import Ampersand.Input.Archi.ArchiAnalyze (archi2PContext)
-import Ampersand.Input.AtlasImport
+import Ampersand.Input.FromMetaPopulation (parseJsonScript)
 import Ampersand.Input.IFC.IFCAnalyze
   ( defaultSchemaName,
     fileSchemaName,
@@ -601,9 +601,9 @@ parseSingleADL pc =
               logInfo "ArchiMetaModel.adl written"
             Errors _ -> pure ()
           return ((,[]) . fromContext <$> ctxFromArchi) -- An Archimate file does not contain include files
-      | -- This feature enables the parsing of .json files, that can be generated with the Atlas.
+      | -- A .json file holds a meta-population, as `ampersand population` writes it, or a dump of an Atlas.
         extension == ".json" = do
-          ctxFromAtlas <- catchInvalidJSON $ parseJsonFile filePath
+          ctxFromAtlas <- catchInvalidJSON $ parseJsonScript filePath
           return ((,[]) . fromContext <$> ctxFromAtlas) -- A .json file does not contain include files
       | -- This feature enables the parsing of .json files, that can be generated with the Atlas.
         extension == ".ttl" = do
