@@ -6,7 +6,6 @@ RELATION sessionAccount[SESSION*Account] [UNI]
 -----------------------------------------------------------
 ENDCONTEXT
 
-INTERFACE MijnAccount : V[ONE*SESSION];"_SESSION";sessionAccount 
+INTERFACE MijnAccount ON Ticket445 : V[ONE*SESSION];"_SESSION";sessionAccount 
 BOX[ "Account"  : I
    ]
-INTERFACE MijnAccount ON Ticket445

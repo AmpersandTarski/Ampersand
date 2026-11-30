@@ -30,12 +30,11 @@ RULE BereikViaVoorouder : rs;voorouder |- r;s;voorouder
 
 ENDCONTEXT
 
-INTERFACE Lees : I[A] cRud BOX
+INTERFACE Lees ON Experiment : I[A] cRud BOX
   [ rs : rs cRud
   , ru : ru cRud
   , rd : rd cRud
   , ri : ri cRud
   , voorouders : rs;voorouder cRud
   ]
-INTERFACE Lees ON Experiment
 

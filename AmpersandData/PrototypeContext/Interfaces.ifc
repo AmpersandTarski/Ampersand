@@ -2,7 +2,7 @@ CONTEXT PrototypeContext IN ENGLISH
 
 ENDCONTEXT
 
-INTERFACE PrototypeContext.Listallinterfaces LABEL "List all interfaces": "_SESSION";V[SESSION*PrototypeContext.Interface] cRud BOX <TABLE sortable sortBy="Label" order="asc">
+INTERFACE PrototypeContext.Listallinterfaces LABEL "List all interfaces" ON PrototypeContext FOR Administrator: "_SESSION";V[SESSION*PrototypeContext.Interface] cRud BOX <TABLE sortable sortBy="Label" order="asc">
     [ "Interface"       : I                           cRud
     , "Label"           : PrototypeContext.label[PrototypeContext.Interface*PrototypeContext.Label]      cRud
     , "Is public"       : PrototypeContext.isPublic   cRud
@@ -14,13 +14,11 @@ INTERFACE PrototypeContext.Listallinterfaces LABEL "List all interfaces": "_SESS
     , "Nav items"       : PrototypeContext.ifc~       cRud
     , "For roles"       : PrototypeContext.ifcRoles   cRud
     ]
-INTERFACE PrototypeContext.Listallinterfaces ON PrototypeContext FOR Administrator
 
-INTERFACE PrototypeContext.Editinterface LABEL "Edit interface" : I[PrototypeContext.Interface] BOX
+INTERFACE PrototypeContext.Editinterface LABEL "Edit interface" ON PrototypeContext FOR Administrator : I[PrototypeContext.Interface] BOX
     [ "Interface"           : I                           cRud
     , "Is public"           : PrototypeContext.isPublic   cRUd
     , "Is API"              : PrototypeContext.isAPI      cRud -- do not allow editing this property, because non-APIs require a design time generated UI
     , "For roles"           : PrototypeContext.ifcRoles   cRUd
     ]
-INTERFACE PrototypeContext.Editinterface ON PrototypeContext FOR Administrator
 

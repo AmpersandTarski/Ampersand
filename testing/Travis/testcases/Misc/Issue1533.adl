@@ -7,6 +7,5 @@ RELATION editLand[SESSION*LandCode] [UNI]
 
 ENDCONTEXT
 
-INTERFACE Landenlijst : "_SESSION"[SESSION];editLand BOX []
-INTERFACE Landenlijst ON Issue1533
+INTERFACE Landenlijst ON Issue1533 : "_SESSION"[SESSION];editLand BOX []
 

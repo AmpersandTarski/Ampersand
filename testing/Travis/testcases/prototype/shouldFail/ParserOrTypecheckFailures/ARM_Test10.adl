@@ -5,11 +5,10 @@ the source of: critText [Criterium*Blob] does not match the type of the BOX, Gew
 RELATION critText[Criterium*Blob] [MAP]
 ENDCONTEXT
 
-INTERFACE Gewetensvraag : I[Gewetensvraag]
+INTERFACE Gewetensvraag ON ARM_Test10 : I[Gewetensvraag]
 BOX[ gewetensvragen: I[Gewetensvraag]
 BOX[ gewetensvraag: I
 , criterium : critText
 ]
 ]
-INTERFACE Gewetensvraag ON ARM_Test10
 

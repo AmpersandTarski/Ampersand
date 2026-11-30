@@ -9,6 +9,5 @@ POPULATION Position CONTAINS [ "valid", "invalid" ]
 
 ENDCONTEXT
 
-INTERFACE Twovalued : "_SESSION"[SESSION]
+INTERFACE Twovalued ON Try54 : "_SESSION"[SESSION]
 BOX [ probeer : V[SESSION*Position] ]
-INTERFACE Twovalued ON Try54

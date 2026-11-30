@@ -95,7 +95,7 @@ POPULATION owns[Person*Lime] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Overview : I[SESSION]
+INTERFACE Overview ON Limorange FOR Dummy : I[SESSION]
 BOX [ "All people" : V[SESSION*Person]
     , "All fruit" : V[SESSION*Fruit]
     , "All citrus fruit" : V[SESSION*Citrus]
@@ -105,9 +105,8 @@ BOX [ "All people" : V[SESSION*Person]
     , "All limoranges" : V[SESSION*Limorange]
     , "All nectarines" : V[SESSION*Nectarine]
     ]
-INTERFACE Overview ON Limorange FOR Dummy
 
-INTERFACE Person  : I[Person]
+INTERFACE Person ON Limorange  : I[Person]
 BOX [ "Person atom" : I
     , "ownsNectarines"  : ownsNectarines
     , "ownsOranges"  : ownsOranges
@@ -125,11 +124,9 @@ BOX [ "Person atom" : I
     , "(citrusOwnedBy~);I[Orange]" : (citrusOwnedBy~);I[Orange]
     , "ownsLimes;I[Orange]" : ownsLimes;I[Orange]
     ]
-INTERFACE Person ON Limorange
 
-INTERFACE Lime  : I[Lime]
+INTERFACE Lime ON Limorange  : I[Lime]
 BOX [ "Lime atom" : I
     , "limeProperties" : limeProperties
     ]
-INTERFACE Lime ON Limorange
 

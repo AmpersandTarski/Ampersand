@@ -6,7 +6,6 @@ RULE named : I[Person] |- name;name~
 ROLE Clerk MAINTAINS named
 ENDCONTEXT
 
-INTERFACE People : "_SESSION";V[SESSION*Person] CRuD BOX<TABLE>
+INTERFACE People ON Register FOR Clerk : "_SESSION";V[SESSION*Person] CRuD BOX<TABLE>
   [ "name" : name CRUD, "address" : address CRUD ]
-INTERFACE People ON Register FOR Clerk
 

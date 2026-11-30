@@ -18,10 +18,9 @@ POPULATION Orders.delivered[Orders.Order*Orders.Address] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Work : "_SESSION";V[SESSION*Orders.Order] cRud BOX
+INTERFACE Work ON Cleanup FOR Clerk : "_SESSION";V[SESSION*Orders.Order] cRud BOX
   [ "order" : I cRud
   , "has a customer" : fixedHasCustomer cRud
   , "delivered at its customer" : fixedDeliveredAtCustomer cRud
   ]
-INTERFACE Work ON Cleanup FOR Clerk
 

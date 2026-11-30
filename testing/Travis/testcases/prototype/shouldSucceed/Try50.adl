@@ -8,6 +8,5 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE TeValideren : I[S]
+INTERFACE TeValideren ON Try47 : I[S]
 BOX [ iets : s;r ]
-INTERFACE TeValideren ON Try47

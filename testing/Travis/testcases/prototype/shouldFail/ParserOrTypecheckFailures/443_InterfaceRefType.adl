@@ -2,13 +2,11 @@ CONTEXT Issue443 IN ENGLISH
 
 ENDCONTEXT
 
-INTERFACE Main : I[A]
+INTERFACE Main ON Issue443 : I[A]
   BOX [ l : I[A] INTERFACE B -- Should give a type error
       ]
-INTERFACE Main ON Issue443
 
-INTERFACE B : I[B]
+INTERFACE B ON Issue443 : I[B]
   BOX [ l : I[B]
       ]
-INTERFACE B ON Issue443
 

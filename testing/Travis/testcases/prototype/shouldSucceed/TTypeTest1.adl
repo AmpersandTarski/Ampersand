@@ -13,15 +13,13 @@ POPULATION woonplaats CONTAINS [ ("adres van Han" , "Peize") ]
 
 ENDCONTEXT
 
-INTERFACE Adressen : "_SESSION"[SESSION]
+INTERFACE Adressen ON TtypesTest FOR admin : "_SESSION"[SESSION]
 BOX ["Adressen" : V[SESSION*NAW] 
     ]
-INTERFACE Adressen ON TtypesTest FOR admin
 
-INTERFACE Adres :I[NAW] 
+INTERFACE Adres ON TtypesTest FOR admin :I[NAW] 
 BOX [ ie: I
     , huisnummer : huisnummer
     , straat : straat
     , woonplaats : woonplaats
     ]
-INTERFACE Adres ON TtypesTest FOR admin

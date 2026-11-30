@@ -39,7 +39,7 @@ POPULATION werksoort[Tijdverantwoordingsregel*Werksoort] CONTAINS
     
 ENDCONTEXT
 
-INTERFACE Werkbon : I[Werkbon]
+INTERFACE Werkbon ON Proefje : I[Werkbon]
 BOX [ "" : I
     , Regels : bon~;I[Roosterregel]
       BOX [ begintijd : begintijd 
@@ -48,12 +48,10 @@ BOX [ "" : I
           , werksoort : werksoort  -- Deze moet worden afgekeurd, omdat de intersectie tussen  niet bestaat.
           ]
     ]
-INTERFACE Werkbon ON Proefje
 
-INTERFACE Overview : I[SESSION]
+INTERFACE Overview ON Proefje : I[SESSION]
 BOX [ "Werkbonnen" : V[SESSION*Werkbon]
     ]
-INTERFACE Overview ON Proefje
 
 {- Which ticket covers this issue?
    Purpose: to ensure that "werksoort" on line 18 gets a type error message.

@@ -30,9 +30,8 @@ RULE DektViaOnder : productDekt |- productNaam;onder
 
 ENDCONTEXT
 
-INTERFACE Producten : "_SESSION";V[SESSION*Product] cRud BOX
+INTERFACE Producten ON Materialize : "_SESSION";V[SESSION*Product] cRud BOX
   [ dekt : productDekt cRud
   , naam : productNaam cRud
   ]
-INTERFACE Producten ON Materialize
 

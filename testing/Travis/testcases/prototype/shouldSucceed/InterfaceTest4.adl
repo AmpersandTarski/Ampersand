@@ -10,8 +10,7 @@ POPULATION r CONTAINS [ ("Champagne","Hans") ; ("Champagne","Jan") ; ("Champagne
 
 ENDCONTEXT
 
-INTERFACE Proefje : V[ONE*B]
+INTERFACE Proefje ON InterfaceTest4 : V[ONE*B]
 BOX [ B : I
     , "rechter element : " : r~
     ]
-INTERFACE Proefje ON InterfaceTest4

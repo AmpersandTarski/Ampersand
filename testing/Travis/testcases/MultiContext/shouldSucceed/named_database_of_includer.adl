@@ -18,9 +18,8 @@ MEANING "Every borrower of a book is a pupil."
 
 ENDCONTEXT
 
-INTERFACE Pupils : "_SESSION";V[SESSION*Pupil] cRud BOX
+INTERFACE Pupils ON School : "_SESSION";V[SESSION*Pupil] cRud BOX
   [ "member" : pupil;Library.memberName cRud
   , "books" : readingList~;Library.title cRud
   ]
-INTERFACE Pupils ON School
 

@@ -4,5 +4,4 @@ RELATION r[X*Session]
 
 ENDCONTEXT
 
-INTERFACE Test: V[Session*X] BOX [ "line": TXT "something" ]
-INTERFACE Test ON Issue1018
+INTERFACE Test ON Issue1018: V[Session*X] BOX [ "line": TXT "something" ]

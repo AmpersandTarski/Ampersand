@@ -48,14 +48,12 @@ VIEW memberView : Member { name : memberName } ENDVIEW
 
 ENDCONTEXT
 
-INTERFACE Books : "_SESSION";V[SESSION*Book] BOX
+INTERFACE Books ON Library FOR Librarian : "_SESSION";V[SESSION*Book] BOX
   [ "title" : title
   , "borrower" : borrower <memberView>
   , "member" : borrower INTERFACE Members
   ]
-INTERFACE Books ON Library FOR Librarian
 
-INTERFACE Members : I[Member] BOX
+INTERFACE Members ON Library FOR Librarian : I[Member] BOX
   [ "name" : memberName ]
-INTERFACE Members ON Library FOR Librarian
 

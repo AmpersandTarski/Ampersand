@@ -52,5 +52,4 @@ CONCEPT Concpt2 "{definition of Concpt2}"
 CONCEPT Concpt3 "{definition of Concpt3}"
 ENDCONTEXT
 
-INTERFACE Iface : I[ONE] BOX [ "I" LABEL "" : I[ONE] ]
-INTERFACE Iface ON Purposes
+INTERFACE Iface ON Purposes : I[ONE] BOX [ "I" LABEL "" : I[ONE] ]

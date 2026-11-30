@@ -3,7 +3,7 @@ CONTEXT DemoInterfacing IN DUTCH
 ENDCONTEXT
 
 --[Overzicht]-----------------------------------------------
-INTERFACE OverzichtA : I[ONE]
+INTERFACE OverzichtA ON DemoInterfacing FOR User : I[ONE]
 BOX[ "Verwerkingen"            : V[ONE*Verwerking]
    , "Services"                : V[ONE*Service]
    , "Doelen"                  : V[ONE*Doel]
@@ -11,10 +11,9 @@ BOX[ "Verwerkingen"            : V[ONE*Verwerking]
    , BerichtSoorten          : V[ONE*BerichtSoort]
    , "PersoonsgegevensTypes"   : V[ONE*PersoonsgegevensType]
    ]
-INTERFACE OverzichtA ON DemoInterfacing FOR User
 
 --[Verwerkingen]--------------------------------------------
-INTERFACE VerwerkingA : I[Verwerking]
+INTERFACE VerwerkingA ON DemoInterfacing FOR User : I[Verwerking]
 BOX[ "Verwerking" : I[Verwerking]
    , "Naam" : verwerkingNaam
    , "Omschrijving" : verwerkingOmschrijving
@@ -34,10 +33,9 @@ BOX[ "Verwerking" : I[Verwerking]
        ]
 -}
    ]
-INTERFACE VerwerkingA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
-INTERFACE ServiceA : I[Service]
+INTERFACE ServiceA ON DemoInterfacing FOR User : I[Service]
 BOX[ Service : I
    , svcNaam : svcNaam
    , svcOmschrijving : svcOmschrijving
@@ -53,11 +51,10 @@ BOX[ Service : I
    , svcVerstuurtBerichtSoort :  svcVerstuurtBerichtSoort
    , svcOntvangtBerichtSoort :  svcOntvangtBerichtSoort
    ]
-INTERFACE ServiceA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
 --[Doelen]--------------------------------------------------
-INTERFACE DoelA : I[Doel]
+INTERFACE DoelA ON DemoInterfacing FOR User : I[Doel]
 BOX[ "Doel" : I
    , "doelID" : doelID
    , "gerechtvaardigdDoor" : gerechtvaardigdDoor
@@ -72,10 +69,9 @@ BOX[ "Doel" : I
    , "verwerkingsDoel" : verwerkingsDoel~
    , "svcVerwerkingsDoel" : svcVerwerkingsDoel~
    ]
-INTERFACE DoelA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
-INTERFACE Doe1A : I[DoelID];doelID~
+INTERFACE Doe1A ON DemoInterfacing FOR User : I[DoelID];doelID~
 BOX[ "Doel" : I
    , "doelID" : doelID
    , "gerechtvaardigdDoor" : gerechtvaardigdDoor
@@ -90,11 +86,10 @@ BOX[ "Doel" : I
    , "verwerkingsDoel" : verwerkingsDoel~
    , "svcVerwerkingsDoel" : svcVerwerkingsDoel~
    ]
-INTERFACE Doe1A ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
 --[Partijen]------------------------------------------------
-INTERFACE PartijA : I[Partij]
+INTERFACE PartijA ON DemoInterfacing FOR User : I[Partij]
 BOX[ "Partij" : I
    , "partijNaam" : partijNaam
    , "partijAdres" : partijAdres
@@ -103,11 +98,10 @@ BOX[ "Partij" : I
    , "Ontvangt gegevens van service" : verwerkingOntvanger~
    , "Gestelde Doelen" : gerechtvaardigdDoor~;doelID
    ]
-INTERFACE PartijA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
 --[Berichtsoorten]------------------------------------------
-INTERFACE BerichtSoortA : I[BerichtSoort]
+INTERFACE BerichtSoortA ON DemoInterfacing FOR User : I[BerichtSoort]
 BOX[ "BerichtSoort" : I
    , "berichtSoortNaam" : berichtSoortNaam
    , "berichtSoortGegevensType" : berichtSoortGegevensType
@@ -115,22 +109,20 @@ BOX[ "BerichtSoort" : I
    , "svcVerstuurtBerichtSoort" : svcVerstuurtBerichtSoort~
 -- , "berichten" : typeOf~
    ]
-INTERFACE BerichtSoortA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
 --[Berichten]-----------------------------------------------
-INTERFACE BerichtA : I[Bericht]
+INTERFACE BerichtA ON DemoInterfacing FOR User : I[Bericht]
 BOX[ "Bericht" : I
    , "Bericht type" : typeOf
    , "verstuurdNaar" : verstuurdNaar
    , "verstuurdDoor" : verstuurdDoor
    , "bevat persoonsgegeven(s)" : gegevenInBericht~
    ]
-INTERFACE BerichtA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
 --[Persoonsgegevens]----------------------------------------
-INTERFACE PersoonsgegevenA : I[Persoonsgegeven]
+INTERFACE PersoonsgegevenA ON DemoInterfacing FOR User : I[Persoonsgegeven]
 BOX[ "Persoonsgegeven" : I
    , "Type" : persoonsgegevensType
    , "Waarde" : persoonsgegevensWaarde
@@ -140,15 +132,13 @@ BOX[ "Persoonsgegeven" : I
    , "runtimeVerzamelendeService" : runtimeVerzamelendeService
    , "runtimeVerwerkendeService" : runtimeVerwerkendeService
    ]
-INTERFACE PersoonsgegevenA ON DemoInterfacing FOR User
 
 ------------------------------------------------------------
 --[PersoonsgegevensTypes]-----------------------------------
-INTERFACE PersoonsgegevensTypeA : I[PersoonsgegevensType]
+INTERFACE PersoonsgegevensTypeA ON DemoInterfacing FOR User : I[PersoonsgegevensType]
 BOX[ "persoonsgegevensType" : I
    , "svcVerzameltPersoonsgegevensType" : svcVerzameltPersoonsgegevensType~
    , "svcVerwerktPersoonsgegevensType" : svcVerwerktPersoonsgegevensType~
    , "Benodigd bij doel" : doelGegevensType~
    , "Zit in berichten van het type" : berichtSoortGegevensType~
    ]
-INTERFACE PersoonsgegevensTypeA ON DemoInterfacing FOR User

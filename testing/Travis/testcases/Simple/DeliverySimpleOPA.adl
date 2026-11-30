@@ -108,7 +108,7 @@ IDENT Vendor  : Vendor(vendorName)
 ENDCONTEXT
 
 -- Interfaces
-INTERFACE Overview  : I[ONE]
+INTERFACE Overview ON DeliverySimple  : I[ONE]
 BOX[ "All clients"  : V[ONE*Client]
    , "All vendors"  : V[ONE*Vendor]
    , "All products" : V[ONE*Product]
@@ -118,9 +118,8 @@ BOX[ "All clients"  : V[ONE*Client]
          , vendor  :orderedAt;vendorName
          ]
    ]
-INTERFACE Overview ON DeliverySimple
 
-INTERFACE Client : I[Client]
+INTERFACE Client ON DeliverySimple FOR Client : I[Client]
 BOX [ "Name"   : clientName
     , "Street" : clientAddress
     , "City"   : clientCity
@@ -132,9 +131,8 @@ BOX [ "Name"   : clientName
     , "Orders pending delivery" : orderedBy~ /\ (V; orderAccepted~) /\ -orderReceived~
     , "Received orders"       : orderReceived~
     ]
-INTERFACE Client ON DeliverySimple FOR Client
 
-INTERFACE ClientInfo : I[Client]
+INTERFACE ClientInfo ON DeliverySimple FOR Vendor : I[Client]
 BOX [ "Name"   : clientName
     , "Street" : clientAddress
     , "City"   : clientCity
@@ -159,9 +157,8 @@ BOX [ "Name"   : clientName
          , vendor  :orderedAt;vendorName
          ]
     ]
-INTERFACE ClientInfo ON DeliverySimple FOR Vendor
 
-INTERFACE Vendor: I[Vendor]
+INTERFACE Vendor ON DeliverySimple FOR Vendor: I[Vendor]
 
 BOX [ "Name"     : vendorName
     , "Products" : sells
@@ -185,9 +182,8 @@ BOX [ "Name"     : vendorName
          ]
 
     ]
-INTERFACE Vendor ON DeliverySimple FOR Vendor
 
-INTERFACE Order : I[Order]
+INTERFACE Order ON DeliverySimple FOR OPA : I[Order]
 BOX [ "Client"   : orderedBy
     , "Vendor"   : orderedAt
     , "Products" : orderOf
@@ -196,36 +192,31 @@ BOX [ "Client"   : orderedBy
           ]
     , "Total price" : orderTotal
     ]
-INTERFACE Order ON DeliverySimple FOR OPA
 
-INTERFACE Product : I[Product]
+INTERFACE Product ON DeliverySimple FOR Vendor : I[Product]
 BOX [ "Name"    : productName
     , "Price"   : productPrice
     , "Vendors" : sells~
     ]
-INTERFACE Product ON DeliverySimple FOR Vendor
 
-INTERFACE AcceptOrderByVendor : I[Order] /\ -(orderAccepted;orderAccepted~)
+INTERFACE AcceptOrderByVendor ON DeliverySimple FOR Vendor : I[Order] /\ -(orderAccepted;orderAccepted~)
 BOX [ "Client"  : orderedBy
     , "Vendor"  : orderedAt
     , "Product" : orderOf
     , "sign here to accept" : orderAccepted
     ]
-INTERFACE AcceptOrderByVendor ON DeliverySimple FOR Vendor
 
-INTERFACE ViewOrderByVendor : I[Order]
+INTERFACE ViewOrderByVendor ON DeliverySimple FOR Vendor : I[Order]
 BOX [ "Client"  : orderedBy
     , "Vendor"  : orderedAt
     , "Products" : orderOf
     , "sign here to accept" : orderAccepted
     ]
-INTERFACE ViewOrderByVendor ON DeliverySimple FOR Vendor
 
-INTERFACE OrdersForClient : I[Order]
+INTERFACE OrdersForClient ON DeliverySimple FOR Client : I[Order]
 BOX [ "Client"  : orderedBy
     , "Vendor"  : orderedAt
     , "Product" : orderOf
     , "accepted by"  : orderAccepted
     , "sign here when received" : orderReceived
     ]
-INTERFACE OrdersForClient ON DeliverySimple FOR Client

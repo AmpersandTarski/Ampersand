@@ -40,9 +40,8 @@ ENDPATTERN
 ENDCONTEXT
 
 ------------------------------------------------------------
-INTERFACE Gewetensvraag : I[Gewetensvraag]
+INTERFACE Gewetensvraag ON ARM20Test7 FOR BFeigenaar : I[Gewetensvraag]
 BOX[ Criterium : criterium
    , Impact : oblImpact
    , Belang : expBelang
    ]
-INTERFACE Gewetensvraag ON ARM20Test7 FOR BFeigenaar

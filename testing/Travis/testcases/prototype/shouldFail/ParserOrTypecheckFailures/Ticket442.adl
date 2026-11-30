@@ -4,7 +4,7 @@ RELATION r[A*B] =[ ("a", "b") ]
 
 ENDCONTEXT
 
-INTERFACE A : I[ONE]
+INTERFACE A ON TEST : I[ONE]
 BOX[ "A's" : V[ONE*A]
    BOX[ "A" : I
       , "r" : r
@@ -15,5 +15,4 @@ BOX[ "A's" : V[ONE*A]
       ]
    , "A details" : V[ONE*A] INTERFACE ShowA
 ]
-INTERFACE A ON TEST
  

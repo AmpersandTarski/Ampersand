@@ -21,15 +21,13 @@ ENDPATTERN
 ENDCONTEXT
 
 --- Interfaces -----
-INTERFACE Percelen : I[ONE]
+INTERFACE Percelen ON Ticket342 : I[ONE]
 BOX [ Percelen           : V[ONE*Perceel]
     ]
-INTERFACE Percelen ON Ticket342
 
-INTERFACE Overlap  : I[Perceel]
+INTERFACE Overlap ON Ticket342  : I[Perceel]
 BOX [ Perceel : I
     , "Overlapt"   : overlapt 
     , "Overlapt geflipt"  : overlapt~ 
     , "Overlapt uni overlaptgeflipt"  : overlapt \/ (overlapt~) 
     ]
-INTERFACE Overlap ON Ticket342

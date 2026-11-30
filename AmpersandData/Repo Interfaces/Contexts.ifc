@@ -5,7 +5,7 @@ VIEW Context : Context(name)
 
 ENDCONTEXT
 
-INTERFACE Contexts : "_SESSION"[SESSION]
+INTERFACE Contexts ON RAP : "_SESSION"[SESSION]
 BOX <TABS>
     [ "Contexts" : V[SESSION*Context]
       BOX<TABLE sortable>
@@ -14,9 +14,8 @@ BOX <TABS>
            , relations      : relsDefdIn[Relation*Context]~
            ]
     ]
-INTERFACE Contexts ON RAP
 
-INTERFACE Context : I[Context]
+INTERFACE Context ON RAP FOR Ampersand : I[Context]
 BOX <TABS>
   [ "About" : I BOX
     [ "name"  : name[Context*ContextName]
@@ -48,5 +47,4 @@ BOX <TABS>
 --  , "allConjuncts" : allConjuncts[Context*Conjunct]
 --  , "Rules" : context[Rule*Context]~ INTERFACE Rule
   ]
-INTERFACE Context ON RAP FOR Ampersand
 
