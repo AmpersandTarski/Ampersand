@@ -23,13 +23,11 @@ VIOLATION (TXT "{EX} SetNavToOnCommit;/Hello_44__32_World"
 
 ENDCONTEXT
 
-INTERFACE Registration: "_SESSION"[SESSION] cRud BOX
+INTERFACE Registration ON HelloWorld: "_SESSION"[SESSION] cRud BOX
    [ "My name is" : sessionMyName cRUd 
    ]
-INTERFACE Registration ON HelloWorld
 
-INTERFACE HelloWorld: "_SESSION"[SESSION] cRud BOX
+INTERFACE HelloWorld ON HelloWorld: "_SESSION"[SESSION] cRud BOX
    [ "Hello, world. My name is" : sessionMyName cRud
    ]
-INTERFACE HelloWorld ON HelloWorld
   

@@ -12,18 +12,16 @@ POPULATION r[A*C] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE overview : I[ONE]
+INTERFACE overview ON InterfaceTest2 : I[ONE]
 BOX [ "As" : V[ONE*A]
     , "Cs" : V[ONE*C]
     ]
-INTERFACE overview ON InterfaceTest2
 
-INTERFACE edit: I[A]
+INTERFACE edit ON InterfaceTest2: I[A]
 BOX [ "source" : I
     , "target of r" : r
     , "target of s" : s
     ]
-INTERFACE edit ON InterfaceTest2
 
 {-
    Purpose: This script tests ECA rules

@@ -88,7 +88,7 @@ ENDPATTERN
 ENDCONTEXT
 
 ------------------------------------------------------------
-INTERFACE Overzicht : I[ONE]
+INTERFACE Overzicht ON ARMISATEST FOR Developer, ExecEngine : I[ONE]
 BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
    , Criteria               : V[ONE*Criterium]
    , "Verplichtingen"         : V[ONE*Verplichting]
@@ -98,7 +98,6 @@ BOX[ "Bedrijfsfuncties"       : V[ONE*Bedrijfsfunctie]
    , "Gewetensvragen"         : V[ONE*Gewetensvraag]
    , "Verwachtingsvz'n"       : V[ONE*Verwachtingsverzameling]
    ]
-INTERFACE Overzicht ON ARMISATEST FOR Developer, ExecEngine
 
 INTERFACE Bedrijfsfunctie : I[Bedrijfsfunctie]
 BOX[ "ID" : I

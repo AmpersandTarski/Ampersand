@@ -26,13 +26,11 @@ SERVICE Mailer MAINTAINS ownerLives
 
 ENDCONTEXT
 
-API People : "_SESSION";V[SESSION*Person] cRud BOX<TABLE sortable>
+API People ON Registry FOR Clerk : "_SESSION";V[SESSION*Person] cRud BOX<TABLE sortable>
   [ "lives at" : livesAt cRud
   ]
-INTERFACE People ON Registry FOR Clerk
 
-TRANSACTIONAL INTERFACE Addresses : V[SESSION*Address] CRud BOX
+TRANSACTIONAL INTERFACE Addresses ON Registry : V[SESSION*Address] CRud BOX
   [ "street" : street cRUd
   ]
-INTERFACE Addresses ON Registry
 

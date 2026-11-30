@@ -10,7 +10,7 @@ REPRESENT Amount TYPE INTEGER
 
 ENDCONTEXT
 
-INTERFACE Orders : "_SESSION";V[SESSION*Order] cRud BOX<TABLE>
+INTERFACE Orders ON Shop FOR Clerk : "_SESSION";V[SESSION*Order] cRud BOX<TABLE>
   [ "customer" : orderOf cRud BOX
       [ "name" : customerName cRUd
       ]
@@ -18,10 +18,8 @@ INTERFACE Orders : "_SESSION";V[SESSION*Order] cRud BOX<TABLE>
   , "note" : TXT "Prices are in cents."
   , "details" : I LINKTO INTERFACE OrderDetails
   ]
-INTERFACE Orders ON Shop FOR Clerk
 
-INTERFACE OrderDetails : I[Order] BOX
+INTERFACE OrderDetails ON Shop : I[Order] BOX
   [ "products" : item cRud
   , "prices" : item;price cRud
   ]
-INTERFACE OrderDetails ON Shop

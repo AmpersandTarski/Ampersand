@@ -451,7 +451,7 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE] {- Stef Joosten, 19 April 2013 -}
+INTERFACE Overview ON Mandatering : I[ONE] {- Stef Joosten, 19 April 2013 -}
 BOX[ "Functies" : V[ONE*Functie]
    , "Organen" : V[ONE*Bestuursorgaan]
    , "Bevoegdheden" : V[ONE*Bevoegdheid]
@@ -459,9 +459,8 @@ BOX[ "Functies" : V[ONE*Functie]
    , "Besluiten" : V[ONE*Besluit]
    , "Beperkingen" : V[ONE*Beperking]
    ]
-INTERFACE Overview ON Mandatering
 
-INTERFACE Functie: I[Functie] {- Stef Joosten, 19 April 2013 -}
+INTERFACE Functie ON Mandatering FOR Bestuurder: I[Functie] {- Stef Joosten, 19 April 2013 -}
 BOX[ "Functie"      : I
    , "Orgaan": formatie~
    , "Verkregen mandaten": gemandateerde~
@@ -479,9 +478,8 @@ BOX[ "Functie"      : I
            , bevoegd : krachtens~; bevoegd
            ]
    ]
-INTERFACE Functie ON Mandatering FOR Bestuurder
 
-INTERFACE Mandaat: I[Mandaat]  {- Stef Joosten, 19 April 2013 -}
+INTERFACE Mandaat ON Mandatering FOR Bestuurder: I[Mandaat]  {- Stef Joosten, 19 April 2013 -}
 BOX[ "Mandaat"      : I
    , "Mandaatgever": mandaatgever
    , "gemandateerde": gemandateerde
@@ -489,26 +487,23 @@ BOX[ "Mandaat"      : I
    , bevoegd : krachtens~; bevoegd
    
    ]
-INTERFACE Mandaat ON Mandatering FOR Bestuurder
 
-INTERFACE Bestuursorgaan: I[Bestuursorgaan]  {- Henk Boer Chris Haveman, 2 mei 2013 -}
+INTERFACE Bestuursorgaan ON Mandatering FOR Bestuurder: I[Bestuursorgaan]  {- Henk Boer Chris Haveman, 2 mei 2013 -}
 BOX[ "Bestuursorgaan" : I
    , "Bevoegdheid": bevoegdheid
    , "formatie": formatie
         
    ]
-INTERFACE Bestuursorgaan ON Mandatering FOR Bestuurder
 
-INTERFACE Mandaatvoorbehouden: I[Mandaat] 
+INTERFACE Mandaatvoorbehouden ON Mandatering FOR Bestuurder: I[Mandaat] 
 BOX[ "Mandaat"      : I
    , "Bevoegdheid": mandaatbevoegdheid[Mandaat*Bevoegdheid]
       BOX [ mandaat : I
            , "Bestuursorgaan": bevoegdheid~
           ]
    ]
-INTERFACE Mandaatvoorbehouden ON Mandatering FOR Bestuurder
 
-INTERFACE Bestuursorganen: I[Bestuursorgaan]
+INTERFACE Bestuursorganen ON Mandatering FOR BO: I[Bestuursorgaan]
 BOX[ "Bestuursorgaan" : I
    , "Mandaat" : namens~
    , "Formatieplaats" : formatie
@@ -518,5 +513,4 @@ BOX[ "Bestuursorgaan" : I
            ]
    , besluit : beslotenDoor~
    ]
-INTERFACE Bestuursorganen ON Mandatering FOR BO
 

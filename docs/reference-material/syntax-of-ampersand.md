@@ -1255,17 +1255,22 @@ A _interface_ is a component of an information system. During the time that this
 
 #### Syntax and Meaning {#syntax-of-interface-statement}
 
-Since Ampersand 6, an interface stands outside every `CONTEXT` block, and its declaration is separate from its use.
-The declaration says what the interface shows; the use says on which context it runs and for which roles.
+Since Ampersand 6, an interface stands outside every `CONTEXT` block.
+It has a declaration, which says what the interface shows, and a use, which says on which context it runs and for which roles.
+Mostly one statement gives both.
 The declaration is identical for user interfaces (`INTERFACE`) and application programming interfaces (`API`).
 
 ```
-TRANSACTIONAL? INTERFACE <name> : <term> <crud>? <view>? <subinterface>?
-TRANSACTIONAL? API       <name> : <term> <crud>? <view>? <subinterface>?
+TRANSACTIONAL? INTERFACE <name> <use>? : <term> <crud>? <view>? <subinterface>?
+TRANSACTIONAL? API       <name> <use>? : <term> <crud>? <view>? <subinterface>?
 
-INTERFACE <name> ON <context> (FROM <filename>)? (FOR <roleTerm> (',' <roleTerm>)*)?
+INTERFACE <name> <use>
+
+<use> ::= ON <context> (FROM <filename>)? (FOR <roleTerm> (',' <roleTerm>)*)?
 ```
 
+A declaration with `<use>` is short for the declaration without it, followed by the statement `INTERFACE <name> <use>`.
+That separate statement lets one declaration run on more than one context.
 The use puts the interface on the back-end of the context after `ON`.
 `FROM` names the file in which that context stands, and is left out if it is the same file.
 A use finds its declaration in the file in which the use stands, or in a file that the context brings in with `INCLUDE`.
@@ -2136,9 +2141,8 @@ CONTEXT CurrentDate
 
 ENDCONTEXT
 
-INTERFACE Overview : "_SESSION" cRud
+INTERFACE Overview ON CurrentDate : "_SESSION" cRud
 BOX [ date : sessionToday cRuD ]
-INTERFACE Overview ON CurrentDate
 
 ```
 

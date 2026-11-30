@@ -15,7 +15,7 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON Try10 : I[ONE]
   BOX [ as : V[ONE*A]
         BOX [ "id" : I
             , "r"  : r
@@ -27,7 +27,6 @@ INTERFACE Overview : I[ONE]
                   ]
             ]
       ]
-INTERFACE Overview ON Try10
 
 {- 
    Purpose: to check that uniqueness of lables in boxes are tested.

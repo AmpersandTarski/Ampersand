@@ -3,18 +3,15 @@ CONTEXT CyclicInterfaceRef IN ENGLISH
 
 ENDCONTEXT
 
-INTERFACE GrandParent : I[A]
+INTERFACE GrandParent ON CyclicInterfaceRef : I[A]
  BOX[ label : V[A*B] INTERFACE Parent
     ]
-INTERFACE GrandParent ON CyclicInterfaceRef
 
-INTERFACE Parent : I[B]
+INTERFACE Parent ON CyclicInterfaceRef : I[B]
  BOX[ label : V[B*C] INTERFACE Child
     ]
-INTERFACE Parent ON CyclicInterfaceRef
 
-INTERFACE Child : I[C]
+INTERFACE Child ON CyclicInterfaceRef : I[C]
  BOX[ label : V[C*A] INTERFACE GrandParent
     ]
-INTERFACE Child ON CyclicInterfaceRef
 

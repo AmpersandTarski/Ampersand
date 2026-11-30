@@ -4,10 +4,9 @@ RELATION r[A*Prio] [UNI]
 
 ENDCONTEXT
 
-INTERFACE Eenheid : I[Eenheid] BOX
+INTERFACE Eenheid ON Issue1531 : I[Eenheid] BOX
    [ Eenheid : I
    ]
-INTERFACE Eenheid ON Issue1531
 
 {- This test should fail because concept 'Eenheid' is not used in any RELATION,
    CLASSIFY, REPRESENT, or RULE statement, so the context cannot be compiled.

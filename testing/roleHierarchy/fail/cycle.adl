@@ -5,6 +5,5 @@ ROLE User ISA Maintainer
 RELATION name[Person*Name] [UNI]
 ENDCONTEXT
 
-INTERFACE People : V[SESSION*Person] cRud BOX [ "name" : name ]
-INTERFACE People ON RoleCycle FOR User
+INTERFACE People ON RoleCycle FOR User : V[SESSION*Person] cRud BOX [ "name" : name ]
 

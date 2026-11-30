@@ -6,7 +6,7 @@ VIEW Session : Session(TXT "demo")
 
 ENDCONTEXT
 
-INTERFACE Overview : "_SESSION"
+INTERFACE Overview ON Experiment : "_SESSION"
 BOX <TABS>
      [ Concepts : V[SESSION*Concept]
        BOX<TABLE sortable>
@@ -29,4 +29,3 @@ BOX <TABS>
          , Concepts   : concept;viewBy~
          ]
      ]
-INTERFACE Overview ON Experiment

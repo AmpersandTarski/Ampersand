@@ -5,7 +5,6 @@ CONTEXT Campus IN ENGLISH
 RELATION student[Lib.Member*Student] [UNI]
 ENDCONTEXT
 
-INTERFACE Students : "_SESSION";V[SESSION*Student] BOX
+INTERFACE Students ON Campus FOR Librarian : "_SESSION";V[SESSION*Student] BOX
   [ "card" : student~ INTERFACE Lib.Members ]
-INTERFACE Students ON Campus FOR Librarian
 

@@ -35,21 +35,18 @@ POPULATION identifies[Id*Thing] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE TesterdeTest : "_SESSION";I[SESSION]
+INTERFACE TesterdeTest ON EscapeTest : "_SESSION";I[SESSION]
   BOX [ "label ' \"  $ \\ < > & / ? % end" : V[SESSION*Id]
       , bs : V[SESSION*Thing]
       ]
-INTERFACE TesterdeTest ON EscapeTest
 
-INTERFACE Id : I[Id]
+INTERFACE Id ON EscapeTest : I[Id]
   BOX [ id         : I[Id]
       , identifies : identifies
       ]
-INTERFACE Id ON EscapeTest
 
-INTERFACE Th : I[Thing]
+INTERFACE Th ON EscapeTest : I[Thing]
   BOX [ id                 : I[Thing]
       , "is identified by" : identifies~
       ]
-INTERFACE Th ON EscapeTest
 

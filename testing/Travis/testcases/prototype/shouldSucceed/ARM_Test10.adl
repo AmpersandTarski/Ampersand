@@ -8,7 +8,7 @@ RELATION afdekking[Criterium*Verwachtingsverzameling] [UNI]
 RELATION vvVerwachting[Verwachtingsverzameling*Criterium]
 ENDCONTEXT
 
-INTERFACE Gewetensvraag : I[Gewetensvraag]
+INTERFACE Gewetensvraag ON ARMTest10 : I[Gewetensvraag]
 BOX[ afdekking : afdekking
 BOX[ gewetensvragen: vvVerwachting;I[Gewetensvraag]
 BOX[ gewetensvraag: I
@@ -16,5 +16,4 @@ BOX[ gewetensvraag: I
 ]
 ]
 ]
-INTERFACE Gewetensvraag ON ARMTest10
 

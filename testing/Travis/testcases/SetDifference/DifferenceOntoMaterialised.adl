@@ -71,7 +71,7 @@ RULE storedIsClosure : closed = r+
 
 ENDCONTEXT
 
-INTERFACE Differences : "_SESSION"[SESSION] ; V[SESSION*Node]
+INTERFACE Differences ON DifferenceOntoMaterialised : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"                 : I[Node]              cRud
    , "minusClosure"         : s - r+               cRud
@@ -82,5 +82,4 @@ INTERFACE Differences : "_SESSION"[SESSION] ; V[SESSION*Node]
    , "minusStored"          : s - closed           cRud
    , "closureMinusStored"   : r+ - closed          cRud
    ]
-INTERFACE Differences ON DifferenceOntoMaterialised
 

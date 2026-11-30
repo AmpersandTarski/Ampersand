@@ -26,7 +26,6 @@ POPULATION dummy[Tijdregistratie*X] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Test  : V[ONE*Dagverantwoording]
+INTERFACE Test ON Bug434  : V[ONE*Dagverantwoording]
 BOX [ dag : dag[Dienst*Dagverantwoording]~
     ]
-INTERFACE Test ON Bug434

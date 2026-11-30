@@ -8,9 +8,8 @@ POPULATION sessionPassword[SESSION*Password] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE EditAccount : V[ONE*SESSION];"Session2345678_987654"
+INTERFACE EditAccount ON Session FOR user : V[ONE*SESSION];"Session2345678_987654"
 BOX [ "Username"  : sessionPassword ]
-INTERFACE EditAccount ON Session FOR user
 
 {- 
    Purpose: to produce an error message when the user specifies a SESSION atom other than "_SESSION" (line 10).
