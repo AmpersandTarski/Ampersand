@@ -1,8 +1,9 @@
-# The absorption laws of the normaliser
+# The absorption laws and the identity laws of the normaliser
 
-Supports the law set `tceDerivRules` in `src/Ampersand/FSpec/ToFSpec/NormalForms.hs`:
-the five absorption laws with which the normaliser rewrites terms.
-It is the artefact of claim PRF-22 in `docs/proofs/README.md`.
+Supports two groups of rewrite laws in `src/Ampersand/FSpec/ToFSpec/NormalForms.hs`.
+The five absorption laws of the law set `tceDerivRules` are the artefact of claim PRF-22,
+and the identity laws of the function `nM` are the artefact of claim PRF-28,
+both in `docs/proofs/README.md`.
 
 `RewriteLaws.lean` states the laws over relations as sets of pairs.
 The complement is typed as Ampersand types it: `-s` is `V − s`,
@@ -25,6 +26,19 @@ It proves:
 Laws 1, 2 and 3 hold without the typing premise; laws 4 and 5 need it,
 because they join a complement to a term by union.
 
+For the identity laws a concept is a set of atoms,
+and the complement of a term of signature `[S*T]` is `S × T` minus the term.
+The theory proves:
+
+- **`idLeft`:** `I[C];r = r` for `r` of signature `[C*T]`.
+- **`idRight`:** `r;I[C] = r` for `r` of signature `[S*C]`.
+- **`idLeft_unguarded_refuted`:** `I[B];r = r` is false without that premise.
+  The witness is the case of issue #1775: an atom of `r` outside `B`.
+- **`idLeft_general_changes_complement`:** for a generalisation `A` of the source of `x`,
+  `I[A];x` and `x` have the same pairs, and their complements differ.
+- **`meet_changes_complement`:** `-(I[A];I[B])` and `-I[B]` differ for a specialisation `B` of `A`,
+  so the law `I[A];I[B] = I[meet(A,B)]` is false under a complement.
+
 ## Build
 
 ```
@@ -38,6 +52,7 @@ Lean 4.34.1, core library only, no `sorry`.
 `lake-build.txt` records the last observed build.
 The theorems use `propext` and `Quot.sound` (through `funext`),
 and laws 4 and 5 use `Classical.choice` through the excluded middle.
+The refutations `idLeft_unguarded_refuted` and `meet_changes_complement` use no axiom.
 
 ## Boundary
 
