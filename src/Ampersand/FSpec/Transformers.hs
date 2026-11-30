@@ -844,6 +844,13 @@ transformersFormalAmpersand fSpec =
           | rel :: Relation <- instanceList fSpec
         ]
       ),
+      ( "FormalAmpersand.label",
+        "FormalAmpersand.BxTxt",
+        "FormalAmpersand.FieldName",
+        [ (dirtyId' item, PopAlphaNumeric (text1ToText lbl))
+          | item@BxText {boxPlainName = Just lbl} <- instanceList fSpec
+        ]
+      ),
       ( "FormalAmpersand.text",
         "FormalAmpersand.BxTxt",
         "FormalAmpersand.Text",

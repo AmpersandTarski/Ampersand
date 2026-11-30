@@ -48,6 +48,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     roleIsas <- traverse roleIsa (pairs "isaRole" "Role" "Role")
     purps <- concat <$> traverse purposesOf purposeHolders
     pats <- traverse (pattern allRels allRules) (pairs "name" "Pattern" "PatternName")
+    ifcs <- traverse interface [i | (c, i) <- pairs "interfaces" "Context" "Interface", c == ctxAtom]
     let inPattern = [a | (a, _) <- pairs "declaredIn" "Relation" "Pattern"]
         rulesInPattern = [a | (a, _) <- pairs "udefrules" "Rule" "Pattern"]
     pure
@@ -67,7 +68,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
           ctx_reprs = reprs,
           ctx_vs = [],
           ctx_gs = classifies,
-          ctx_ifcs = [],
+          ctx_ifcs = ifcs,
           ctx_ps = purps,
           ctx_pops = [],
           ctx_metas = [],
@@ -233,6 +234,67 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
       g <- role gen
       pure (P_RoleIsa OriginAtlas (s NE.:| []) g)
 
+    interface :: Text -> Guarded P_Interface
+    interface i = case (one "name" "Interface" "InterfaceName" i, one "ifcObj" "Interface" "ObjectDef" i) of
+      (Just nmText, Just od) -> do
+        nm <- toName InterfaceName nmText
+        roles <- traverse role (L.sort (image "ifcRoles" "Interface" "Role" i))
+        obj <- objectDef (toText1 nmText) od
+        pure
+          P_Ifc
+            { ifc_IsAPI = (i, i) `elem` pairs "isAPI" "Interface" "Interface",
+              ifc_IsTransactional = False,
+              ifc_Name = nm,
+              ifc_lbl = Nothing,
+              ifc_Roles = RoleAtom <$> roles,
+              ifc_Obj = obj,
+              pos = maybe OriginAtlas toOrigin (one "ifcPos" "Interface" "Origin" i),
+              ifc_Prp = ""
+            }
+      _ -> mkGenericParserError OriginAtlas ("The interface " <> i <> " has no name or no object.")
+    -- An object definition: the top of an interface, or a field of a box.
+    objectDef :: Maybe Text1 -> Text -> Guarded (P_BoxItem TermPrim)
+    objectDef plainName od = case one "objTerm" "ObjectDef" "Term" od of
+      Just t -> do
+        trm <- term ("the field " <> maybe od text1ToText plainName) t
+        vw <- traverse (toName ViewName) (one "objView" "ObjectDef" "View" od)
+        sub <- traverse subInterface (one "objSub" "ObjectDef" "SubInterface" od)
+        pure
+          P_BoxItemTerm
+            { obj_PlainName = plainName,
+              obj_lbl = Nothing,
+              pos = originOf "ObjectDef" od,
+              obj_term = trm,
+              obj_crud = P_Cruds (originOf "ObjectDef" od) <$> (one "objcruds" "ObjectDef" "Cruds" od >>= toText1),
+              obj_mView = vw,
+              obj_msub = sub
+            }
+      Nothing -> mkGenericParserError OriginAtlas ("The object definition " <> od <> " has no term.")
+    subInterface :: Text -> Guarded (P_SubIfc TermPrim)
+    subInterface si = case (one "siHeader" "Box" "HTMLtemplateCall" si, one "references" "InterfaceRef" "Interface" si) of
+      (Just header, _) -> do
+        items <- traverse boxItem (L.sortBy (\a b -> fromMaybe EQ (maybeOrdering (originOf "BoxItem" a) (originOf "BoxItem" b))) (image "siObjs" "Box" "BoxItem" si))
+        pure
+          P_Box
+            { pos = originOf "SubInterface" si,
+              si_header = HTMLtemplateCall (originOf "SubInterface" si) (fromMaybe (toText1Unsafe "FORM") (toText1 header)) [],
+              si_box = items
+            }
+      (_, Just ifc) -> do
+        nm <- toName InterfaceName (fromMaybe ifc (one "name" "Interface" "InterfaceName" ifc))
+        pure
+          P_InterfaceRef
+            { pos = originOf "SubInterface" si,
+              si_isLink = (si, si) `elem` pairs "isLink" "InterfaceRef" "InterfaceRef",
+              si_str = nm
+            }
+      _ -> mkGenericParserError OriginAtlas ("The subinterface " <> si <> " is neither a box nor a reference.")
+    boxItem :: Text -> Guarded (P_BoxItem TermPrim)
+    boxItem bi = case (one "objDef" "BxExpr" "ObjectDef" bi, one "text" "BxTxt" "Text" bi) of
+      (Just od, _) -> objectDef (one "label" "FieldDef" "FieldName" od >>= toText1) od
+      (_, Just txt) -> pure P_BxTxt {obj_PlainName = one "label" "BxTxt" "FieldName" bi >>= toText1, pos = originOf "BoxItem" bi, box_txt = txt}
+      _ -> mkGenericParserError OriginAtlas ("The box item " <> bi <> " is incomplete.")
+
     -- The kinds of things that FormalAmpersand gives a purpose, with the way to refer to such a thing.
     purposeHolders :: [(Text, Text -> Guarded PRef2Obj)]
     purposeHolders =
@@ -288,6 +350,9 @@ toOrigin txt = case reverse (TP.splitOn ":" txt) of
       not (null fileParts) ->
         FileLoc (FilePos (T.unpack (T.intercalate ":" (reverse fileParts))) line col) ""
   _ -> Origin txt
+
+toText1 :: Text -> Maybe Text1
+toText1 t = uncurry Text1 <$> T.uncons t
 
 toLang :: Text -> Maybe Lang
 toLang t = listToMaybe [l | l <- [minBound .. maxBound], tshow l == t]

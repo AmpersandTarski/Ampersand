@@ -69,6 +69,8 @@ PATTERN FormalAmpersand.StaticInterfaceStructure LABEL "Static Interface Structu
     MEANING "This relation makes the boxitem refer to the specification of its box. That box is used to paint each atom in the target of the boxexpression."
     RELATION FormalAmpersand.origin[FormalAmpersand.BoxItem*FormalAmpersand.Origin][UNI]
     RELATION FormalAmpersand.text[FormalAmpersand.BxTxt*FormalAmpersand.Text][UNI, TOT]
+    RELATION FormalAmpersand.label[FormalAmpersand.BxTxt*FormalAmpersand.FieldName] [UNI]
+    MEANING "A text in a box can have a label, as a field can."
 
 
     RELATION FormalAmpersand.isPublic[FormalAmpersand.Interface*FormalAmpersand.Interface] [PROP]
