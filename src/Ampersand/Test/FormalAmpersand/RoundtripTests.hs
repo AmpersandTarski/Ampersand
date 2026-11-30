@@ -32,14 +32,14 @@ import Ampersand.Input.Parsing (parseFilesTransitive)
 import Ampersand.Misc.HasClasses (Roots (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Types.Config (HasRunner, extendWith)
+import RIO.Directory (listDirectory)
+import RIO.FilePath (takeExtension, takeFileName, (</>))
 import qualified RIO.List as L
 import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
-import RIO.Directory (listDirectory)
 import System.Environment (lookupEnv)
-import RIO.FilePath (takeExtension, takeFileName, (</>))
 
 -- | The folder with the scripts that make the round trip.
 scriptFolder :: FilePath
@@ -132,10 +132,11 @@ measure listFile = do
       case result of
         Right (Restored fs) | detailed -> mapM_ (\(_, leg, what) -> logInfo . display $ "  (" <> leg <> ") " <> what) fs
         _ -> pure ()
+    -- The outcome is evaluated completely, so that an exception in it is caught here.
     force' o = case o of
-      Restored fs -> if sum [T.length a + T.length b | (_, a, b) <- fs] >= 0 then o else o
-      Unreadable m -> if T.length m >= 0 then o else o
-      NotRestored m -> if T.length m >= 0 then o else o
+      Restored fs -> fs `deepseq` o
+      Unreadable m -> m `deepseq` o
+      NotRestored m -> m `deepseq` o
 
 metaPopulation :: [Transformer] -> MetaPopulation
 metaPopulation ts =

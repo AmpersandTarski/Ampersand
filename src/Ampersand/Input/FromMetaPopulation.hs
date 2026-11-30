@@ -1,5 +1,6 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TupleSections #-}
 
 -- | The way back of the round trip over FormalAmpersand.
 --   The meatgrinder ('Ampersand.FSpec.Transformers') lifts a script to a population of FormalAmpersand.
@@ -46,16 +47,16 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     classifies <-
       concat
         <$> sequence
-          [ catMaybes <$> traverse (\a -> fmap ((,) (one "definedIn" "Isa" "Pattern" a)) <$> isa a) (atomsOf "genspc" "Isa" "Concept"),
-            traverse (\a -> (,) (one "definedIn" "IsE" "Pattern" a) <$> ise a) (atomsOf "genspc" "IsE" "Concept"),
-            traverse (\u -> (,) (unionPattern u) <$> union u) (L.nub (fst <$> pairs "unionMember" "Concept" "Concept"))
+          [ catMaybes <$> traverse (\a -> fmap (one "definedIn" "Isa" "Pattern" a,) <$> isa a) (atomsOf "genspc" "Isa" "Concept"),
+            traverse (\a -> (one "definedIn" "IsE" "Pattern" a,) <$> ise a) (atomsOf "genspc" "IsE" "Concept"),
+            traverse (\u -> (unionPattern u,) <$> union u) (L.nub (fst <$> pairs "unionMember" "Concept" "Concept"))
           ]
     allRules <- traverse rule [r | (r, c) <- pairs "udefrules" "Rule" "Context", c == ctxAtom]
     -- A role maintains a rule that the compiler generated, such as the rule of an ENFORCE, without a statement in the script.
-    roleRules <- traverse (\p -> (,) p <$> roleRule p) [p | p@(_, rul) <- pairs "maintains" "Role" "Rule", rul `elem` (fst <$> allRules)]
+    roleRules <- traverse (\p -> (p,) <$> roleRule p) [p | p@(_, rul) <- pairs "maintains" "Role" "Rule", rul `elem` (fst <$> allRules)]
     roleIsas <- traverse roleIsa (pairs "isaRole" "Role" "Role")
     purps <- concat <$> traverse purposesOf purposeHolders
-    pats <- traverse (pattern allRels allRules roleRules cptDefs classifies) (pairs "name" "Pattern" "PatternName")
+    pats <- traverse (restorePattern allRels allRules roleRules cptDefs classifies) (pairs "name" "Pattern" "PatternName")
     ifcs <- traverse interface [i | (c, i) <- pairs "interfaces" "Context" "Interface", c == ctxAtom]
     let inPattern = [a | (a, _) <- pairs "declaredIn" "Relation" "Pattern"]
         rulesInPattern = [a | (a, _) <- pairs "udefrules" "Rule" "Pattern"]
@@ -122,7 +123,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     conceptDef (cd, cpt) = do
       nm <- conceptName cpt
       let means = meaning <$> L.sort (image "meaning" "ConceptDef" "Meaning" cd)
-      pure . (,) (one "definedIn" "ConceptDef" "Pattern" cd) $ \container ->
+      pure . (one "definedIn" "ConceptDef" "Pattern" cd,) $ \container ->
         PConceptDef
           { pos = OriginAtlas,
             cdname = nm,
@@ -355,8 +356,8 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
                 pexRefIDs = L.sort (image "explRefIds" "Purpose" "Text" p)
               }
 
-    pattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> [((Text, Text), P_RoleRule)] -> [(Maybe Text, DefinitionContainer -> PConceptDef)] -> [(Maybe Text, PClassify)] -> (Text, Text) -> Guarded P_Pattern
-    pattern allRels allRules roleRules cptDefs classifies (pat, nmText) = do
+    restorePattern :: [(Text, P_Relation)] -> [(Text, P_Rule TermPrim)] -> [((Text, Text), P_RoleRule)] -> [(Maybe Text, DefinitionContainer -> PConceptDef)] -> [(Maybe Text, PClassify)] -> (Text, Text) -> Guarded P_Pattern
+    restorePattern allRels allRules roleRules cptDefs classifies (pat, nmText) = do
       nm <- toName PatternName nmText
       pure
         P_Pat

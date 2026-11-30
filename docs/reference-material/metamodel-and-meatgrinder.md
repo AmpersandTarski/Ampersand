@@ -58,9 +58,16 @@ its export (`ampersand export`) has the lines of the export of the original, pop
 and it has the same metadata, which holds the statements about deployment, such as `FRONTEND`.
 The first comparison finds what the way back loses, the second what the meatgrinder never writes, and the third what neither of them writes.
 
-A part of the language that FormalAmpersand does not hold yet has a script of its own in that folder, which the test expects to differ.
-They are `IDENT`, `VIEW`, `ENFORCE`, a term of roles after `FOR`, `FRONTEND`, and `REPRESENT ... TYPE ALPHANUMERIC`, which FormalAmpersand cannot tell from no `REPRESENT`.
-The test fails when such a script makes the round trip, so the list in `knownGaps` shrinks as FormalAmpersand grows.
+A part of the language that FormalAmpersand does not hold yet has a script of its own in that folder, which the test expects to be restored and to differ.
+They are `IDENT`, `VIEW`, `ENFORCE`, a term of roles after `FOR`, `FRONTEND`, a system of contexts with `INCLUDES` and `NAMED`,
+and `REPRESENT ... TYPE ALPHANUMERIC`, which FormalAmpersand cannot tell from no `REPRESENT`.
+The test fails when such a script makes the round trip, or when it cannot be restored at all, so the list in `knownGaps` shrinks as FormalAmpersand grows.
+
+The same test measures any set of scripts without failing:
+`AMPERSAND_ROUNDTRIP_CORPUS=list.txt stack exec ampersand -- test` reads one script per line and reports for each whether it is restored, differs, cannot be restored, or does not compile.
+On 30 November 2026, 167 of the 232 scripts of the regression set that should compile were restored completely.
+Of the 61 that differed, 44 use a part of the language in the list above.
+The other 17 show smaller losses that are still to be resolved: the order of the roles after `FOR`, two patterns with one name, `PURPOSE ROLE`, a `REPRESENT ... TYPE INTEGER` of a concept in a pattern, escapes in Markdown, and the text of some terms.
 
 The identifiers of atoms in the meta-population are made of what a thing contains and its own position in the script,
 and FormalAmpersand holds both, so a restored thing gets the identifier of the original.

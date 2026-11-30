@@ -48,7 +48,7 @@ for script in "$@"; do
       sed -i.bak -E '/"compiler\.(version|env)"/d' {} \;
     # database.sql opens with a banner that states the version of the compiler
     find "$WORK/$side/$name" -name database.sql -exec \
-      sed -i.bak -E '/^\*+$/d; /^\*\*\* Ampersand-v/d' {} \;
+      sed -i.bak -E '/^\*+$/d; /^\*\*\* +Ampersand-v/d' {} \;
     find "$WORK/$side/$name" \( -name '*.bak' -o -name compiler-version.txt \) -delete
   done
   if diff -r "$WORK/old/$name" "$WORK/new/$name" >"$WORK/$name.diff" 2>&1; then
