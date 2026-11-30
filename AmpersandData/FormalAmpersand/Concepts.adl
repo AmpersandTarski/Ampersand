@@ -5,6 +5,11 @@ PATTERN FormalAmpersand.Concepts
     
     CONCEPT FormalAmpersand.ConceptDef "A conceptdef defines a concept."
     RELATION FormalAmpersand.concept[FormalAmpersand.ConceptDef*FormalAmpersand.Concept] [UNI,TOT]
+    RELATION FormalAmpersand.label[FormalAmpersand.ConceptDef*FormalAmpersand.Label] [UNI]
+    MEANING "A label is the text by which a user sees a concept, relation, rule, pattern or interface instead of its name."
+    REPRESENT FormalAmpersand.Label TYPE ALPHANUMERIC
+    RELATION FormalAmpersand.definedIn[FormalAmpersand.ConceptDef*FormalAmpersand.Pattern] [UNI]
+    MEANING "A concept that is defined inside a pattern has its definition there; otherwise its definition is in the context."
     RELATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] [UNI,SUR]
 
     ROLE ExecEngine MAINTAINS FormalAmpersand.delUnusedConceptName
@@ -48,6 +53,16 @@ PATTERN FormalAmpersand.Concepts
     MEANING "Every relation has a name by which it can be referenced within its Context(s)."
     RELATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
     RELATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
+    RELATION FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin] [UNI]
+    RELATION FormalAmpersand.label[FormalAmpersand.Relation*FormalAmpersand.Label] [UNI]
+    RELATION FormalAmpersand.unionMember[FormalAmpersand.Concept*FormalAmpersand.Concept]
+    RELATION FormalAmpersand.unionOrigin[FormalAmpersand.Concept*FormalAmpersand.Origin] [UNI]
+    RELATION FormalAmpersand.definedIn[FormalAmpersand.Isa*FormalAmpersand.Pattern] [UNI]
+    MEANING "A classification that is stated inside a pattern stands there; otherwise it stands in the context."
+    RELATION FormalAmpersand.definedIn[FormalAmpersand.IsE*FormalAmpersand.Pattern] [UNI]
+    MEANING "The position in the script of the statement CLASSIFY C IS A \\/ B that makes C a union."
+    MEANING "CLASSIFY C IS A \\/ B says that C is the union of A and B: the pairs (C, A) and (C, B) are in unionMember."
+    MEANING "The position in the script where a relation is declared (filename, line number and column number)."
 
     CLASSIFY FormalAmpersand.ConceptName, FormalAmpersand.RelationName ISA FormalAmpersand.Name
     RELATION FormalAmpersand.context[FormalAmpersand.Concept*FormalAmpersand.Context] [UNI] -- comes from concs, which is defined in FSpec. This contains all concepts declared inside a context but outside the patterns it contains.

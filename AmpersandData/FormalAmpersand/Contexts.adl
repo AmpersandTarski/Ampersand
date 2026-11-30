@@ -27,6 +27,8 @@ PATTERN FormalAmpersand.Context
     CONCEPT FormalAmpersand.Context "A context is the root of the abstract syntax tree of a valid Ampersand rule specification." 
     CLASSIFY FormalAmpersand.ContextName ISA FormalAmpersand.Name
     RELATION FormalAmpersand.name[FormalAmpersand.Context*FormalAmpersand.ContextName] [UNI] --Removed TOT, for it gives a nasty violation
+    RELATION FormalAmpersand.language[FormalAmpersand.Context*FormalAmpersand.Language] [UNI]
+    MEANING "The language of a context is the language of its texts, unless a text says otherwise."
     MEANING "The name of a context."
       ROLE ExecEngine MAINTAINS FormalAmpersand.DelUnusedContextName
       RULE FormalAmpersand.DelUnusedContextName LABEL "del unused ContextName" : I[FormalAmpersand.ContextName] |- FormalAmpersand.name[FormalAmpersand.Context*FormalAmpersand.ContextName]~;FormalAmpersand.name[FormalAmpersand.Context*FormalAmpersand.ContextName]
