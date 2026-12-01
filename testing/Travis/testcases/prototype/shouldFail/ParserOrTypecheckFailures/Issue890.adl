@@ -7,7 +7,7 @@ REPRESENT Student TYPE ALPHANUMERIC
 
 ENDCONTEXT
 
-INTERFACE Overview : "_SESSION"                  crud
+INTERFACE Overview ON Issue890 : "_SESSION"                  crud
 BOX <TABLE> 
   [ Students : V[SESSION*Student]             crud
         BOX <TABLE>
@@ -27,4 +27,3 @@ BOX <TABLE>
           , "Students" : isEnrolledFor~    CRUD
           ]
      ]
-INTERFACE Overview ON Issue890

@@ -16,15 +16,11 @@ POPULATION C CONTAINS [ "c1" ]
 RULE Alles : I[C] |- I[C]
 ENDCONTEXT
 
-INTERFACE Cs : "_SESSION";V[SESSION*C] cRud BOX [ naam : naam cRud ]
-INTERFACE Cs ON Shape1
+INTERFACE Cs ON Shape1 : "_SESSION";V[SESSION*C] cRud BOX [ naam : naam cRud ]
 
-INTERFACE As : "_SESSION";V[SESSION*A] cRud BOX [ naam : naam cRud, ra : ra cRud, link : link cRud ]
-INTERFACE As ON Shape1
+INTERFACE As ON Shape1 : "_SESSION";V[SESSION*A] cRud BOX [ naam : naam cRud, ra : ra cRud, link : link cRud ]
 
-INTERFACE Bs : "_SESSION";V[SESSION*B] cRud BOX [ naam : naam cRud, rb : rb cRud ]
-INTERFACE Bs ON Shape1
+INTERFACE Bs ON Shape1 : "_SESSION";V[SESSION*B] cRud BOX [ naam : naam cRud, rb : rb cRud ]
 
-INTERFACE Ds : "_SESSION";V[SESSION*D] cRud BOX [ naam : naam, rd : rd ]
-INTERFACE Ds ON Shape1
+INTERFACE Ds ON Shape1 : "_SESSION";V[SESSION*D] cRud BOX [ naam : naam, rd : rd ]
 

@@ -34,7 +34,7 @@ POPULATION critTAV           CONTAINS [ ("Exp:Netwerkbeheer:1", "Netwerkbeheer")
 ENDCONTEXT
 
 ------------------------------------------------------------
-INTERFACE Overzicht : I[ONE]
+INTERFACE Overzicht ON ARM20Test8 : I[ONE]
 BOX[ "Personen"         : V[ONE*Persoon]
    BOX[ "Naam" : I
       , "Eigenaar van"  : bfEigenaar~
@@ -42,7 +42,6 @@ BOX[ "Personen"         : V[ONE*Persoon]
    , "Bedrijfsfuncties" : V[ONE*Bedrijfsfunctie]
    , "Critera"          : V[ONE*Criterium]
    ]
-INTERFACE Overzicht ON ARM20Test8
 
 ------------------------------------------------------------
 {- Onderstaande stukjes tekst komen uit Generics.php

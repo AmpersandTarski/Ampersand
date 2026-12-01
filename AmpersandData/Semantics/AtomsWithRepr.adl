@@ -90,7 +90,7 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Overview : "_SESSION"[SESSION]
+INTERFACE Overview ON FormalAmpersand : "_SESSION"[SESSION]
 BOX <TABS>
     [ relations : V[SESSION*Relation]
       BOX<TABLE sortable>
@@ -122,25 +122,21 @@ BOX <TABS>
            , pop  : pop
            ]
     ]
-INTERFACE Overview ON FormalAmpersand
 
-INTERFACE Concept: I[Concept]
+INTERFACE Concept ON FormalAmpersand: I[Concept]
 BOX [ name             : name
      , generalizations  : isa
      , specializations  : isa~
      ]
-INTERFACE Concept ON FormalAmpersand
 
-INTERFACE Pair: I[Pair]
+INTERFACE Pair ON FormalAmpersand: I[Pair]
 BOX [ "relation(s)"  : in
      , lRepr          : lRepr
      , rRepr          : rRepr
      ]
-INTERFACE Pair ON FormalAmpersand
 
-INTERFACE Relation: I[Relation]
+INTERFACE Relation ON FormalAmpersand: I[Relation]
 BOX [ name    : name
      , source  : source
      , target  : target
      ]
-INTERFACE Relation ON FormalAmpersand

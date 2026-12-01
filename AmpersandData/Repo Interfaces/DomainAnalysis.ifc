@@ -15,7 +15,7 @@ VIEW Relation : Relation(name, TXT "[", source;name, TXT "*", target;name, TXT "
 
 ENDCONTEXT
 
-INTERFACE Overview : "_SESSION"
+INTERFACE Overview ON FormalAmpersand : "_SESSION"
 BOX <TABS>
     [concepts :V[SESSION*Concept]
       BOX<TABLE sortable>
@@ -67,38 +67,32 @@ BOX <TABS>
       BOX <TABLE> [ repr : repr
            ]
     ]
-INTERFACE Overview ON FormalAmpersand
 
-INTERFACE Atom : I[Atom]
+INTERFACE Atom ON FormalAmpersand FOR Ampersand : I[Atom]
 BOX [ repr : repr
      ]
-INTERFACE Atom ON FormalAmpersand FOR Ampersand
 
-INTERFACE Concept : I[Concept]
+INTERFACE Concept ON FormalAmpersand FOR Ampersand : I[Concept]
 BOX [ name             : name
      , generalizations  : isa
      , specializations  : isa~
      ]
-INTERFACE Concept ON FormalAmpersand FOR Ampersand
 
-INTERFACE Pair: I[Pair]
+INTERFACE Pair ON FormalAmpersand FOR Ampersand: I[Pair]
 BOX [ pair           : I
      , lAtom          : lAtom
      , rAtom          : rAtom
      , "relation(s)"  : in
      ]
-INTERFACE Pair ON FormalAmpersand FOR Ampersand
 
-INTERFACE Signature: I[Signature]
+INTERFACE Signature ON FormalAmpersand FOR Ampersand: I[Signature]
 BOX [ signature : I
      , src  : src
      , tgt  : tgt
      ]
-INTERFACE Signature ON FormalAmpersand FOR Ampersand
 
-INTERFACE Relation: I[Relation]
+INTERFACE Relation ON FormalAmpersand FOR Ampersand: I[Relation]
 BOX [ name    : name
      , source  : source
      , target  : target
      ]
-INTERFACE Relation ON FormalAmpersand FOR Ampersand

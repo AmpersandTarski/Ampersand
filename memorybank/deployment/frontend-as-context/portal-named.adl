@@ -2,11 +2,9 @@ CONTEXT Portal NAMED Register INCLUDES Register FROM "register.adl"
 CONTEXT Portal IN ENGLISH
 ENDCONTEXT
 
-INTERFACE Lookup : "_SESSION";V[SESSION*Register.Person] cRud BOX<TABLE>
+INTERFACE Lookup ON Portal FOR Citizen : "_SESSION";V[SESSION*Register.Person] cRud BOX<TABLE>
   [ "name" : Register.name cRud ]
-INTERFACE Lookup ON Portal FOR Citizen
 
-INTERFACE Move : I[Register.Person] cRud BOX<FORM>
+INTERFACE Move ON Portal FOR Citizen : I[Register.Person] cRud BOX<FORM>
   [ "address" : Register.address cRUd ]
-INTERFACE Move ON Portal FOR Citizen
 

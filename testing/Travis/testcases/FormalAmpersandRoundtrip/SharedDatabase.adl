@@ -9,9 +9,8 @@ RELATION pupil[Pupil*Library.Member] [UNI,TOT]
 ENDCONTEXT
 
 -- An interface on the library, declared here: its names are those of the library.
-INTERFACE Members : "_SESSION";V[SESSION*Member] cRud BOX
+INTERFACE Members ON Library FROM "contexts/library.adl" FOR Librarian : "_SESSION";V[SESSION*Member] cRud BOX
   [ "name" : memberName cRud ]
-INTERFACE Members ON Library FROM "contexts/library.adl" FOR Librarian
 
 -- An interface on the school, used twice: the roles of both uses are joined.
 INTERFACE Pupils : "_SESSION";V[SESSION*Pupil] cRud BOX

@@ -6,12 +6,11 @@ CLASSIFY B ISA A
 
 ENDCONTEXT
 
-INTERFACE T :I[B]
+INTERFACE T ON InterfaceTest3 :I[B]
 BOX [ self: I
 --    , r : I[B];r
     , s : s
     ]
-INTERFACE T ON InterfaceTest3
 
 {-
 The type of the box is evident: it must be [B], because of the explicit type of the interface. 

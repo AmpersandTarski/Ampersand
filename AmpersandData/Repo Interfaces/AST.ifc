@@ -15,7 +15,7 @@ CONTEXT FormalAmpersandInterface IN ENGLISH
 --    ]
 ENDCONTEXT
 
-INTERFACE Overview : I[SESSION];"_SESSION"
+INTERFACE Overview ON FormalAmpersandInterface FOR Ampersand : I[SESSION];"_SESSION"
 BOX <TABS>
     [ Concepts : V[SESSION*Concept]
       BOX <TABLE>
@@ -33,9 +33,8 @@ BOX <TABS>
          [ "Rule" : I
          ]
     ]
-INTERFACE Overview ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Context : I[Context]
+INTERFACE Context ON FormalAmpersandInterface FOR Ampersand : I[Context]
 BOX <TABS>
   [ "About" : I BOX
     [ "name"  : name[Context*ContextName]
@@ -56,26 +55,23 @@ BOX <TABS>
 --  , "allConjuncts" : allConjuncts[Context*Conjunct]
   , "Rules" : context[Rule*Context]~ INTERFACE Rule
   ]
-INTERFACE Context ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE IsaTree : I[Concept]
+INTERFACE IsaTree ON FormalAmpersandInterface FOR Ampersand : I[Concept]
   BOX <FORM noLabels>
     [ concept : I[Concept] LINKTO INTERFACE Concept
     , "is a"  : genspc[Isa*Concept]~;gengen[Isa*Concept] LINKTO INTERFACE IsaTree
     , "Kinds" : gengen[Isa*Concept]~;genspc[Isa*Concept] LINKTO INTERFACE IsaTree
     ]
-INTERFACE IsaTree ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Pattern : I[Pattern]
+INTERFACE Pattern ON FormalAmpersandInterface FOR Ampersand : I[Pattern]
 BOX [ Pattern : name[Pattern*PatternName] cRud
     , "context" : context[Pattern*Context] cRud
     , "Relations" : declaredIn[Relation*Pattern]~  LINKTO INTERFACE Relation
     , "rules"  : patRules[Pattern*Rule] cRud
     , "purpose" : purpose[Pattern*Purpose] cRud
     ]
-INTERFACE Pattern ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Rule : I[Rule]
+INTERFACE Rule ON FormalAmpersandInterface FOR Ampersand : I[Rule]
 BOX [ "name" : name[Rule*RuleName]
     , "valid" : valid[Rule*Context]
     , "context" : context[Rule*Context]
@@ -94,16 +90,14 @@ BOX [ "name" : name[Rule*RuleName]
     , "meaning" : meaning[Rule * Meaning]
     , "purpose" : purpose[Rule * Purpose]
     ]
-INTERFACE Rule ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Conjunct : I[Conjunct] BOX
+INTERFACE Conjunct ON FormalAmpersandInterface FOR Ampersand : I[Conjunct] BOX
     [ "ID" : I
 --    , "originatesFrom" : originatesFrom[Conjunct*Rule]
 --    , "conjunct"       : rcConjunct[Conjunct*Term]
     ]
-INTERFACE Conjunct ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Concept : I[Concept] BOX
+INTERFACE Concept ON FormalAmpersandInterface FOR Ampersand : I[Concept] BOX
     [ concept : I
     , name    : name[Concept*ConceptName]
     , ttype   : ttype
@@ -120,9 +114,8 @@ INTERFACE Concept : I[Concept] BOX
 --    , "conceptAttribute" : conceptAttribute
 --    , "in" : in[Concept*Plug]
     ]
-INTERFACE Concept ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Term : I[Term] cRud
+INTERFACE Term ON FormalAmpersandInterface FOR Ampersand : I[Term] cRud
 BOX [ up : first~ \/ second~ \/ arg~ cRud LINKTO INTERFACE Term
     , term: I[Term] cRud LINKTO INTERFACE Term
     , first : first[BinaryTerm*Term] cRud LINKTO INTERFACE Term
@@ -137,38 +130,33 @@ BOX [ up : first~ \/ second~ \/ arg~ cRud LINKTO INTERFACE Term
 --    , "user defined trg" : userTgt["V"*Concept]cRud
 --    , "user defined cpt" : userCpt["I"*Concept]cRud
     ]
-INTERFACE Term ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Signature : I[Signature] cRud
+INTERFACE Signature ON FormalAmpersandInterface FOR Ampersand : I[Signature] cRud
 BOX [ Signature: I[Signature]
     , src : src[Signature*Concept] LINKTO INTERFACE Concept
     , tgt : tgt[Signature*Concept] LINKTO INTERFACE Concept
     , "sign~ (Relation)" : sign[Relation*Signature]~ LINKTO INTERFACE Relation
     , "sign~ (Rule)" : sign[Term*Signature]~;formalTerm[Rule*Term]~ LINKTO INTERFACE Rule
     ]
-INTERFACE Signature ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE PropertyRule : I[PropertyRule]
+INTERFACE PropertyRule ON FormalAmpersandInterface FOR Ampersand : I[PropertyRule]
 BOX [ "declaredthrough": declaredthrough[PropertyRule*Property]
     , "propertyRule~" : propertyRule[Relation*PropertyRule]~  LINKTO INTERFACE Relation
     ]
-INTERFACE PropertyRule ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Isa : I[Isa]
+INTERFACE Isa ON FormalAmpersandInterface FOR Ampersand : I[Isa]
 BOX [ "context" : context[Isa*Context]
     , "gengen"  : gengen[Isa*Concept]
     , "genspc"  : genspc[Isa*Concept]
     ]
-INTERFACE Isa ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE IsE : I[IsE]
+INTERFACE IsE ON FormalAmpersandInterface FOR Ampersand : I[IsE]
 BOX [ "context" : context[IsE*Context]
     , "gengen"  : gengen[IsE*Concept]
     , "genspc"  : genspc[IsE*Concept]
     ]
-INTERFACE IsE ON FormalAmpersandInterface FOR Ampersand
 
-INTERFACE Relation : I[Relation]
+INTERFACE Relation ON FormalAmpersandInterface FOR Ampersand : I[Relation]
 BOX [ "declared in context" : relsDefdIn[Relation*Context]
     , "decMean" : decMean[Relation*Meaning]
     , "decprL" : decprL[Relation*String]
@@ -210,5 +198,4 @@ BOX [ "table" : table
     , "srcAtt~" : srcAtt~
     ]
 -}
-INTERFACE Relation ON FormalAmpersandInterface FOR Ampersand
 

@@ -59,21 +59,18 @@ RULE Ongeldig : basiseis;land |- -V
 ENDCONTEXT
 
 -- an interface that reads a view (read-only), and a session-scoped read through a view
-INTERFACE Eisen : "_SESSION";V[SESSION*Eis] cRud BOX
+INTERFACE Eisen ON DerivedViews : "_SESSION";V[SESSION*Eis] cRud BOX
   [ naam : naam cRud
   , basis : basiseis cRud
   , basisSector : basisInSector cRud
   , alles : zzOfBasis cRud
   ]
-INTERFACE Eisen ON DerivedViews
 
-INTERFACE Producten : "_SESSION";V[SESSION*Product] cRud BOX
+INTERFACE Producten ON DerivedViews : "_SESSION";V[SESSION*Product] cRud BOX
   [ dekt : productDekt cRud
   ]
-INTERFACE Producten ON DerivedViews
 
-INTERFACE MijnBasis : "_SESSION";sessieSector;basisInSector~ cRud BOX
+INTERFACE MijnBasis ON DerivedViews : "_SESSION";sessieSector;basisInSector~ cRud BOX
   [ naam : naam cRud
   ]
-INTERFACE MijnBasis ON DerivedViews
 

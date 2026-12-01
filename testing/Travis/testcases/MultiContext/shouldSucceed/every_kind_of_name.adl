@@ -22,11 +22,10 @@ PURPOSE ENFORCE Lib.markLoans {+ The campus counts the loans. +}
 
 ENDCONTEXT
 
-INTERFACE Students : "_SESSION";V[SESSION*Student] BOX
+INTERFACE Students ON Campus FOR Librarian : "_SESSION";V[SESSION*Student] BOX
   [ "member" : student~ <Lib.memberView>
   , "books" : student~;Lib.borrower~
   , "novels" : student~;Lib.borrower~;I[Lib.Novel]
   , "on loan" : student~;Lib.borrower~;Lib.onLoan
   ]
-INTERFACE Students ON Campus FOR Librarian
 

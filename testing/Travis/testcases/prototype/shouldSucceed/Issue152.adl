@@ -11,8 +11,7 @@ RELATION r[Account*Message]
 
 ENDCONTEXT
 
-INTERFACE Login : "_SESSION"[SESSION]
+INTERFACE Login ON Issue152 : "_SESSION"[SESSION]
 BOX[ "Please help" : sessionLoginAssist <SessionProperty>
     , " " : sessionLoginAssist;V[SESSION*SESSION];V[SESSION*Account];(-I[Account]!"god");V[Account*Message];"There are no Accounts!!!"[Message]
     ]
-INTERFACE Login ON Issue152

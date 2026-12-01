@@ -8,8 +8,7 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE TeValideren : I[G]
+INTERFACE TeValideren ON Try47 : I[G]
 BOX [ iets : s;r ]
 
 {- This should fail because the source of s;r, which is S, is narrower than G. -}
-INTERFACE TeValideren ON Try47

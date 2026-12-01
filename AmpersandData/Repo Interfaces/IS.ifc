@@ -2,17 +2,15 @@ CONTEXT RAP IN ENGLISH LATEX
 
 ENDCONTEXT
 
-INTERFACE ruleOverview : I[ONE]
+INTERFACE ruleOverview ON RAP : I[ONE]
 BOX [ rules : V[ONE*Rule]
       BOX [ rule : I
           , term : characteristic
           ]
     ]
-INTERFACE ruleOverview ON RAP
 
-INTERFACE newRule : I[Rule]
+INTERFACE newRule ON RAP : I[Rule]
 BOX [ rule : I
     , term : characteristic
     ]
-INTERFACE newRule ON RAP
  

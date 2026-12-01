@@ -10,14 +10,12 @@ POPULATION ownsCitrus[Person*Citrus] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON FlipPHPBug : I[ONE]
 BOX [ "All people" : V[ONE*Person]
     ]
-INTERFACE Overview ON FlipPHPBug
 
-INTERFACE Person : I[Person]
+INTERFACE Person ON FlipPHPBug : I[Person]
 BOX [ "php error 1" : (ownsCitrus;(I[Lime];I[Citrus]));(I[Citrus];I[Citrus])~  -- Bug, gives php error
     , "php error 2" : (ownsCitrus;I[Citrus]~)                                  -- Same, probably related
     ]
-INTERFACE Person ON FlipPHPBug
 

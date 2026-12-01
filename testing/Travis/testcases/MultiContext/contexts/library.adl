@@ -13,9 +13,8 @@ POPULATION memberName[Member*Name] CONTAINS [ ("m1", "Ada") ]
 
 ENDCONTEXT
 
-INTERFACE Books : "_SESSION";V[SESSION*Book] cRud BOX
+INTERFACE Books ON Library : "_SESSION";V[SESSION*Book] cRud BOX
   [ "title" : title cRUd
   , "borrower" : borrower;memberName cRud
   ]
-INTERFACE Books ON Library
 

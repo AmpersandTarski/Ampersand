@@ -8,7 +8,6 @@ RELATION occupant[Address*Person]
 
 ENDCONTEXT
 
-INTERFACE Addresses : V[SESSION*Address] cRud BOX
+INTERFACE Addresses ON RoleTerms FOR Clerk - Mailer : V[SESSION*Address] cRud BOX
   [ "street" : street cRud
   ]
-INTERFACE Addresses ON RoleTerms FOR Clerk - Mailer

@@ -30,7 +30,7 @@ RELATION notInInterface[X1*X2]
 
 ENDCONTEXT
 
-INTERFACE A: I[A]
+INTERFACE A ON Crud: I[A]
 BOX [ raa1 : raa1
       BOX [ ra1a11 : ra1a11
           ]
@@ -41,19 +41,15 @@ BOX [ raa1 : raa1
       BOX [ ra3a31 : ra3a31
           ]
     ]
-INTERFACE A ON Crud
 
-INTERFACE UpdatesA: I[A1]
+INTERFACE UpdatesA ON Crud: I[A1]
 BOX [ ra1a11 : ra1a11
     ]
-INTERFACE UpdatesA ON Crud
 
-INTERFACE DoesNotUpdateA_nr1: I[NoUpdate]
+INTERFACE DoesNotUpdateA_nr1 ON Crud: I[NoUpdate]
 BOX [ noUpdateA_1 : noUpdateA_1
     ]
-INTERFACE DoesNotUpdateA_nr1 ON Crud
 
-INTERFACE RelNotInInterface: I[ONE]
+INTERFACE RelNotInInterface ON Crud: I[ONE]
 BOX [ label : I ]
-INTERFACE RelNotInInterface ON Crud
 

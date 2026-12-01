@@ -8,9 +8,8 @@ RELATION occupant[Address*Person]
 
 ENDCONTEXT
 
-INTERFACE Addresses : V[SESSION*Address] cRud BOX
+INTERFACE Addresses ON Frontend FOR Clerk : V[SESSION*Address] cRud BOX
   [ "street" : street cRud
   ]
-INTERFACE Addresses ON Frontend FOR Clerk
 
 FRONTEND Desk ON Frontend FOR Clerk

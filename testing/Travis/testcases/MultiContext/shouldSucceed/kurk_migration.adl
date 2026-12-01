@@ -32,11 +32,10 @@ ROLE User MAINTAINS new.totalR
 ENDCONTEXT
 
 -- Every atom of old.A is an atom of new.A, so new.r and fixedTotalR apply to it as well.
-INTERFACE Migration : "_SESSION";V[SESSION*old.A] cRud BOX
+INTERFACE Migration ON Migration FOR User : "_SESSION";V[SESSION*old.A] cRud BOX
   [ "A" : I cRud
   , "old r" : old.r cRud
   , "new r" : new.r CRUd
   , "fixed" : fixedTotalR cRud
   ]
-INTERFACE Migration ON Migration FOR User
 

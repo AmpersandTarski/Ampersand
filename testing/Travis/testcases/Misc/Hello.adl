@@ -24,23 +24,20 @@ POPULATION identifies[Identifier*Thing] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Overview  : "_SESSION"[SESSION]
+INTERFACE Overview ON Hello  : "_SESSION"[SESSION]
   BOX [ identifiers : V[SESSION*Identifier]
       , things      : V[SESSION*Thing]
       ]
-INTERFACE Overview ON Hello
 
-INTERFACE Id : I[Identifier]
+INTERFACE Id ON Hello : I[Identifier]
   BOX [ id         : I[Identifier]
       , identifies : identifies
       , back       : V[Identifier*SESSION];"_SESSION"[SESSION]
       ]
-INTERFACE Id ON Hello
 
-INTERFACE Th : I[Thing]
+INTERFACE Th ON Hello : I[Thing]
   BOX [ id                 : I[Thing]
       , "is identified by" : identifies~
       , back               : I[Thing]#"_SESSION"[SESSION]
       ]
-INTERFACE Th ON Hello
 
