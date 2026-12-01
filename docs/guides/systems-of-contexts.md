@@ -16,9 +16,8 @@ and one system uses what the other one stores.
 Ampersand lets you describe such a situation in one specification.
 A context can include another context,
 and it then sees everything that the other context declares and stores.
-This guide shows how that works, with an example that you can run.
-It starts with the script: how one context includes another, and how the names of the two stay apart.
-It then follows the script into a running system: the back-ends, the front-ends, the databases and the containers that the compiler generates.
+This guide shows how that works, from the names in the scripts to the containers that run the system,
+with an example that you can run.
 It assumes that you have written a script with relations and rules before,
 for instance in the [tutorial](../tutorial-rap4.md).
 The exact rules are in the reference,
@@ -138,7 +137,7 @@ These names belong to `Permits`, because no included context is called `fees`.
 So, `fees.Payment` is a concept of its own, unrelated to a concept `Payment`,
 and the database of the permits stores it in a table called `fees.Payment`.
 Such a group has no database and no rules of its own; it only keeps names together.
-A group cannot carry the name of an included context:
+A concept cannot be grouped under the name of an included context:
 `Registry.Fee` denotes a concept of the register, and the compiler reports that the register has none.
 
 A few names never get a prefix.
@@ -203,7 +202,6 @@ its names are names of your context, without a prefix, and its data lands in you
 which `A` can see.
 So, `INCLUDE` spreads one context over several files, and `INCLUDES` relates contexts.
 
-The two combine.
 If `registry.adl` brings in a file `people.adl` with `INCLUDE`,
 the permit system that includes `Registry` sees the declarations of both files,
 with the prefix `Registry.`.
@@ -382,8 +380,8 @@ The directory `deploy` describes the system as containers for Docker.
 
 The file `README.md` in the directory lists the databases, the contexts on each, the services, their ports,
 and the databases that each one reads.
-The compose file builds the images from the directory above `deploy`, which holds your scripts,
-so the output directory belongs next to the scripts.
+The compose file builds the images from the directory that holds `permits.adl`,
+so the output directory lies inside that directory.
 
 ```bash
 cd deploy

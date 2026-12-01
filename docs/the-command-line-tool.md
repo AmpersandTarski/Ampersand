@@ -187,7 +187,7 @@ Generates what is needed to run a [system of contexts](./reference-material/synt
 - `system.json` with the same facts for a program to read;
 - `README.md`, which lists the databases, the contexts on each, the services with their ports, the front-ends, and the order of installation.
 
-The compose file builds the images from the directory above the output directory, so the output directory belongs next to the scripts.
+The compose file builds the images from the directory of the root file, so the output directory lies inside that directory, at any depth.
 The images build on the prototype framework that `FRAMEWORK_IMAGE` names, and the compiler in it compiles the scripts, so it has to know the syntax in which they are written.
 
 The script names the databases: a context lands on a database with its own name, unless an inclusion statement gives it another name with `NAMED`, and contexts with the same database name share one database.

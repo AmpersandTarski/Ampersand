@@ -187,7 +187,7 @@ The file can be
 - an Ampersand script, whose statements become part of the context;
 - an xlsx-file with population for the context.
 
-The scripts come before the xlsx-files, because the population of an xlsx-file refers to the relations that the scripts declare.
+The scripts are included before the xlsx-files.
 
 An included file may contain `INCLUDE` statements itself.
 The files mentioned there become part of the same context, and a nested script can include xlsx-files of its own.
