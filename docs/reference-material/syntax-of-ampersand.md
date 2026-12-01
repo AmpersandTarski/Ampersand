@@ -37,11 +37,14 @@ Not all statements can be used inside a Pattern. This table shows what elements 
 | [<enforce\>](#the-enforce-statement)       | a statement to declare an automatic enforcement rule                                             | ✅      | ✅      |
 | [<ident\>](#the-ident-statement)           | a declaration of an identity rule on a concept                                                   | ✅      | ✅      |
 | [<viewDef\>](#the-view-statement)          | a statement that defines how atoms of a concept are presented, instead of their internal id      | ✅      | ✅      |
-| [<purpose\>](#the-purpose-statement)       | a statement to describe the purpose of a pattern or a pattern element                            | ✅      | ✅      |
+| [<purpose\>](#the-purpose-statement)       | a statement to describe the purpose of a context, a pattern or one of their elements             | ✅      | ✅      |
 | [<population\>](#the-population-statement) | a statement that sums up the initial population of a relation                                    | ✅      | ✅      |
-| [<interface\>](#the-interface-statement)   | a unit of code that can be run independently and specifies interaction with a user or a computer | ✅      | ❌      |
-| [<purpose\>](#the-purpose-statement)       | a statement to describe the purpose of a context or a context element                            | ✅      | ✅      |
-| [<population\>](#the-population-statement) | a statement that sums up the initial population of a relation                                    | ✅      | ✅      |
+| [<interface\>](./interfaces.md#syntax-of-interface-statements) | a unit of code that can be run independently and specifies interaction with a user or a computer | ❌      | ❌      |
+
+Three statements stand outside every `CONTEXT` block, because they concern more than the inside of one context:
+an [interface](./interfaces.md#syntax-of-interface-statements), which names the context it runs on after `ON`;
+the inclusion statement `CONTEXT A INCLUDES B` of a [system of contexts](#systems-of-contexts);
+and a [front-end](#front-ends).
 
 ## The LABEL annotation
 
@@ -173,21 +176,25 @@ INCLUDE "bar.xlsx"
 INCLUDE <filename>
 ```
 
-`INCLUDE` brings in the text of a file.
-To let one context use the declarations and the data of another context, see [Systems of contexts](#systems-of-contexts).
+`INCLUDE` brings in the text of a file, which becomes part of the context in which the statement stands.
+The names in that file are names of that context, without a prefix, and its population lands in the database of that context.
+So, `INCLUDE` spreads one context over several files.
+To let one context use the declarations and the data of another context, which keeps its own names and its own database, see [Systems of contexts](#systems-of-contexts).
 
-This statement specifies files that need to be included before compiling. The filename is given in double quotes, including a path that is relative to the position of the main adl-file. The main adl-file is the file that is called with the command Ampersand.
+The filename is given in double quotes, with a path relative to the file in which the statement stands.
+The file can be
 
-Possible files to include are:
+- an Ampersand script, whose statements become part of the context;
+- an xlsx-file with population for the context.
 
-- other adl-files
-- xlsx-files to include population
+The scripts come before the xlsx-files, because the population of an xlsx-file refers to the relations that the scripts declare.
 
-All code in the included adl-files will become part of the context of the main adl-file.
-
-Make sure to include the adl-files before including xlsx-files.
-
-Included files may contain `INCLUDE`statements themselves. The files mentioned there are treated as though they were included in the main file. So their code is also part of the same context. Nested adl-files can have their own xlsx-files included.
+An included file may contain `INCLUDE` statements itself.
+The files mentioned there become part of the same context, and a nested script can include xlsx-files of its own.
+An included file may also hold the declaration of an interface:
+a use `INTERFACE Persons ON Registry` finds the declaration of `Persons` in the file of `Registry` or in a file that `Registry` brings in with `INCLUDE`.
+A context that is spread over several files can be included by another context as a whole;
+the including context sees the declarations of all its files, behind one prefix.
 
 For formatting your excel-file see the text on [the Excel Importer](../the-excel-importer.md).
 
@@ -309,7 +316,15 @@ The deployment can give a database another name than the script does; see [Compi
 #### Names
 
 - The name of a context identifies the context. Everything between `CONTEXT Foo` and `ENDCONTEXT` belongs to the context `Foo`, and a file can contain several contexts and several fragments of one context.
+- A name consists of parts separated by dots, such as `Registry.address` or `fees.Payment`.
+  The compiler reads it from the left: if the first part is the name or the alias of a context that the context includes directly, the rest of the name denotes a thing of that context.
+  Every other name belongs to the context in which it is written.
 - A name of an included context carries a prefix. `Person` in the script of `Permits` would be a new concept of `Permits`.
+- A name with dots whose first part names no included context is a name of the context itself.
+  `fees.Payment` in the script of `Permits` is a concept of `Permits`, which differs from a concept `Payment`, and it is stored in a table called `fees.Payment`.
+  Its first part groups names; it has no database and no rules of its own.
+- A concept name behind a prefix has to exist in the included context, because Ampersand declares a concept by using it:
+  `Registry.Persn` would otherwise become a new concept.
 - Without an alias, the prefix is the name of the included context. With an alias, both the alias and the name can be used.
 - A prefix names a context that is included directly. If `Registry` includes `Towns`, then `Permits` sees the towns: they are the target of a relation of the register. To refer to `Towns.Town` itself, `Permits` states that it includes `Towns`. That adds no database.
 - If a context includes two contexts with the same name, the compiler demands an alias for each. A migration is the usual case: the existing and the desired system are two versions of one context.
@@ -320,8 +335,10 @@ CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
 ```
 
 - Inclusion has no cycles: a context cannot include itself, directly or by way of another context. That is what lets a context be deployed without the contexts that include it.
-- The roles keep their names in every context, and so do the concept `SESSION` and the name space `PrototypeContext`, which belong to Ampersand itself.
+- The roles keep their names in every context, and so do the concept `SESSION` and the names that start with `PrototypeContext.` or `FormalAmpersand.`, which belong to Ampersand itself.
+  An alias cannot be one of these name spaces.
 - An interface does not travel along an inclusion. It runs on the back-end of the context that its use names after `ON`, and an including context that wants the interface of an included context declares and uses one of its own.
+  A reference to an interface of another context, such as `LINKTO INTERFACE Registry.Persons`, is an error.
 - Preprocessor variables follow the file name: `Registry FROM "registry.adl" [ "Developing" ] AS Reg`.
 
 #### Front-ends
@@ -354,14 +371,16 @@ A rule of your context can depend on data of another context, as `located` does.
 The other application can then change that data without knowing of your rule, and your application cannot refuse the change.
 That is why `located` is assigned to a role: a clerk restores it.
 
-A context writes in the database of a context it includes in two cases.
+A context writes in the database of a context it includes in three cases.
 
 - An `ENFORCE` rule of your context on a relation of the other context adds pairs to that relation.
 - A `CLASSIFY` statement whose generic concept belongs to the other context.
   `CLASSIFY old.Person ISA new.Person` says that every person of the existing system is a person of the desired system.
   The two concepts keep a table each, and your application stores every atom of `old.Person` in the table of `new.Person` as well.
+- An interface of your context whose CRUD rights allow it to change a relation or a concept of the other context.
 
-A `REPRESENT` statement belongs in the context that declares the concept.
+The database user of your application then gets `INSERT`, `UPDATE` and `DELETE` on that database, besides `SELECT`.
+A `REPRESENT` statement belongs in the context that declares the concept; in another context it is an error.
 
 Whether a rule is an invariant or a business constraint is decided per context.
 In the context that declares it, a rule that no role maintains is an invariant: the application refuses a transaction that violates it.

@@ -1,0 +1,17 @@
+flowchart LR
+    C[clerks] --> D["desk<br/>front-end, port 8082"]
+    U2[users of the permit system] --> P
+    U1[users of the register] --> R
+    D -->|"/api/"| P["permits<br/>back-end, port 8080"]
+    R["registry<br/>back-end, port 8081"]
+    subgraph server[one MariaDB server]
+        dbP[(database Permits)]
+        dbR[(database Registry)]
+    end
+    P -->|"user permits:<br/>all rights"| dbP
+    P -.->|"user permits:<br/>SELECT"| dbR
+    R -->|"user registry:<br/>all rights"| dbR
+    classDef fe fill:#eef6ff,stroke:#4a78b5
+    classDef be fill:#f3f9ee,stroke:#5c8f3a
+    class D fe
+    class P,R be

@@ -38,6 +38,8 @@ A context is specified by the context elements between the keywords `CONTEXT` an
 The name identifies the context.
 Two blocks with the same name, in one file or in several, are fragments of one context.
 A statement outside these blocks, `CONTEXT A INCLUDES B`, says that one context includes another.
+An [interface](./interfaces.md#syntax-of-interface-statements) also stands outside these blocks, and names the context it runs on after `ON`:
+`INTERFACE Persons ON Registry : ...`.
 
 A context represents a set of [true statements in a given language](truth.md), which is the meaning of that context.
 
@@ -72,7 +74,6 @@ A context may contain different types of statements. The order of statements in 
 | `<representation>` | a statement that defines the atomic type of a [concept](./syntax-of-ampersand#the-concept-statement)                                |
 | `<roleRule>`       | a statement that makes a role responsible for satisfying a rule                                                         |
 | `<viewDef>`        | a statement for presenting facts in a readable sentence                                                                 |
-| `<interface>`      | a unit of code that can be run independently and specifies interaction with a user or a computer                        |
 | `<purpose>`        | a statement to describe the [purpose](./syntax-of-ampersand#the-purpose-statement) of a context or a context element                |
 | `<population>`     | a statement that sums up the initial [population](./syntax-of-ampersand#the-population-statement) of a relation                     |
 | `<include>`        | a statement to [include](./syntax-of-ampersand#the-include-statement) another file in the context                                   |

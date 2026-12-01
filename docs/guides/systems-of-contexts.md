@@ -17,6 +17,8 @@ Ampersand lets you describe such a situation in one specification.
 A context can include another context,
 and it then sees everything that the other context declares and stores.
 This guide shows how that works, with an example that you can run.
+It starts with the script: how one context includes another, and how the names of the two stay apart.
+It then follows the script into a running system: the back-ends, the front-ends, the databases and the containers that the compiler generates.
 It assumes that you have written a script with relations and rules before,
 for instance in the [tutorial](../tutorial-rap4.md).
 The exact rules are in the reference,
@@ -95,7 +97,7 @@ It does so by writing the name of the included context in front, with a dot:
 and `Registry.address` is the relation that gives a person a home address.
 We call `Registry.` a prefix.
 
-## Why the prefix is there
+## Names with dots
 
 Both scripts have a relation called `address`, and both have a concept called `Address`.
 They mean different things.
@@ -106,7 +108,10 @@ The two authors chose their names independently, as authors of two systems do.
 The prefix keeps the two apart.
 `address` in the script of `Permits` is the relation of `Permits`,
 and `Registry.address` is the relation of the register.
-So, a name without a prefix always belongs to the context in which you write it.
+The compiler reads a name with dots from the left.
+If the part before the first dot is the name of a context that your context includes,
+the rest of the name denotes a thing of that context.
+Every other name belongs to the context in which you write it.
 
 That has a consequence which is easy to overlook.
 If you write `Person` in the script of `Permits`, you get a new concept of `Permits`,
@@ -127,100 +132,20 @@ The name Registry.Persn does not denote a concept.
       The context Registry has no concept Persn.
 ```
 
-## Checking the system
+Dots can also group the names of your own context.
+A permit system that keeps fees can call a relation `fees.amount` and a concept `fees.Payment`.
+These names belong to `Permits`, because no included context is called `fees`.
+So, `fees.Payment` is a concept of its own, unrelated to a concept `Payment`,
+and the database of the permits stores it in a table called `fees.Payment`.
+Such a group has no database and no rules of its own; it only keeps names together.
+A group cannot carry the name of an included context:
+`Registry.Fee` denotes a concept of the register, and the compiler reports that the register has none.
 
-You compile the system as you compile any script.
-
-```bash
-ampersand check permits.adl
-```
-
-The compiler reads `permits.adl`, finds the inclusion, and reads `registry.adl` too.
-It checks the types across both contexts.
-The register can still be compiled by itself with `ampersand check registry.adl`,
-and the result is the same as before: being included changes nothing for the included context.
-
-## One context, one database
-
-By default every context has a database of its own and an application of its own.
-Each fact is stored once, in the database of the context that declares it.
-
-![The permits application has all rights on its own database and reads the database of the register; the registry application only knows its own database](../assets/systems-of-contexts.svg)
-
-The pairs of `applicant` are in the database of the permits,
-and the pairs of `Registry.address` are in the database of the register.
-The term `applicant;Registry.address` therefore reads two databases.
-You do not have to arrange that: the compiler generates it.
-
-This is the difference with the `INCLUDE` statement that you may know.
-`INCLUDE "file.adl"` brings in the text of a file,
-which becomes part of your own context and of your own database.
-`CONTEXT A INCLUDES B` leaves `B` what it is: a context with a database of its own,
-which `A` can see.
-
-## A rule about somebody else's data
-
-The rule `located` says that every applicant has a home address in the register.
-It is a rule of `Permits`, and it depends on a relation of `Registry`.
-
-Person `p2` has no address in the register, so permit `permit2` violates the rule.
-The script assigns the rule to the role `Clerk`, so the violation is a signal:
-a clerk sees it and has to do something about it.
-
-There is a reason why this rule is not an invariant.
-An invariant is a rule that an application keeps satisfied by refusing every change that violates it.
-The permits application can refuse a change of its own data.
-It cannot refuse a change in the register:
-somebody at the register can remove the address of an applicant,
-and the register does not know that `Permits` has a rule about it.
-So, a rule that depends on data of another context is a rule for a role,
-which signals its violations.
-
-The opposite direction is safe.
-The rules of the register hold in the register, whoever includes it.
-The permit system can rely on them: every person it sees has a name,
-because the register requires that.
-
-## Running the system
-
-The command `ampersand deploy` generates what you need to run both applications.
-It is part of the compiler from v5.10.0 (see the [release notes](https://github.com/AmpersandTarski/Ampersand/blob/main/ReleaseNotes.md)),
-and the applications it describes need prototype framework v2.16.0 or later.
-
-
-```bash
-ampersand deploy permits.adl --output-dir deploy
-```
-
-It writes a directory with a compose file, a Dockerfile for every context,
-and a script that installs the applications.
-The file `README.md` in that directory lists the contexts, their databases and their ports.
-
-```bash
-cd deploy
-docker compose up -d --build
-./install.sh
-```
-
-The first command builds and starts one application per context, next to one database server.
-The second one installs the applications, the register first,
-because the permit system reads its tables.
-After that, the permit system answers on `http://localhost:8080` and the register on `http://localhost:8081`.
-
-Try the following to see the two systems work together.
-
-1. Open the permit system and look at the permits.
-   Permit `permit2` is signalled, because Melissa has no home address.
-2. Open the register and give Melissa an address.
-3. Go back to the permit system.
-   The home address of the applicant is there,
-   and the signal is gone as soon as the application has evaluated its rules again.
-
-You changed the data in one system and saw it in the other, while each fact is stored once.
-
-The names of the databases and the ports are in the file `.env.example` of the generated directory.
-Copy it to `.env` to change them.
-The section on [`ampersand deploy`](../the-command-line-tool.md#deploy) describes every generated file.
+A few names never get a prefix.
+The names of roles stay as they are in every context.
+A role is a function of a person in an organisation,
+so the clerk of the permit system is the same clerk when a rule of the register asks for one.
+The concept `SESSION` and the names that start with `PrototypeContext.` or `FormalAmpersand.` belong to Ampersand itself.
 
 ## More than two contexts
 
@@ -249,6 +174,123 @@ in the same database.
 Inclusion has no cycles.
 A context cannot include itself, directly or by way of another context.
 That is what makes it possible to deploy a context without the contexts that include it.
+
+## Two contexts with the same name
+
+Sometimes two included contexts carry the same name.
+The usual case is a migration: the existing system and the desired system are two versions of one context.
+The prefix would then not tell which one you mean, so the compiler asks for an alias.
+
+```text
+CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
+                           Kurk FROM "desired.adl" AS new
+```
+
+An alias is a second name for an included context.
+In the script of `Migration`, `old.r` is the relation `r` of the existing system and `new.r` is the relation `r` of the desired system.
+You can give an alias to any included context, for instance to shorten a long name.
+
+The two versions need two databases.
+Without `NAMED` the compiler numbers them in the order of the statement, `Kurk_1` and `Kurk_2`.
+With `NAMED` you choose the names: `Kurk FROM "desired.adl" AS new NAMED Kurk2026`.
+
+## `INCLUDE` and `INCLUDES`
+
+You may know the statement `INCLUDE "file.adl"`.
+It brings in the text of a file, which becomes part of your own context:
+its names are names of your context, without a prefix, and its data lands in your own database.
+`CONTEXT A INCLUDES B` leaves `B` what it is: a context with its names, its rules and its database,
+which `A` can see.
+So, `INCLUDE` spreads one context over several files, and `INCLUDES` relates contexts.
+
+The two combine.
+If `registry.adl` brings in a file `people.adl` with `INCLUDE`,
+the permit system that includes `Registry` sees the declarations of both files,
+with the prefix `Registry.`.
+
+## Checking the system
+
+You compile the system as you compile any script.
+
+```bash
+ampersand check permits.adl
+```
+
+The compiler reads `permits.adl`, finds the inclusion, and reads `registry.adl` too.
+It checks the types across both contexts.
+The register can still be compiled by itself with `ampersand check registry.adl`,
+and the result is the same as before: being included changes nothing for the included context.
+
+## Interfaces on a context
+
+An interface stands outside every `CONTEXT` block, and the word `ON` names the context it runs on.
+In the example, `INTERFACE Persons ON Registry` runs on the register,
+and `INTERFACE Permits ON Permits FOR Clerk` runs on the permit system, for clerks.
+The names in an interface are read as in the context after `ON`.
+In the interface `Permits`, `applicant` is the relation of the permits and `Registry.name` the relation of the register,
+so the field "home address" shows data of the register in the permit system.
+
+An interface does not travel along an inclusion.
+`Permits` includes `Registry`, and yet the interface `Persons` is no part of the permit system:
+it runs on the register.
+A permit system that needs a list of persons gets an interface of its own, `ON Permits`,
+and a `LINKTO INTERFACE Registry.Persons` is refused.
+The reference on [interfaces](../reference-material/interfaces.md#syntax-of-interface-statements) also describes the long form,
+in which one declaration runs on several contexts.
+
+## One context, one database
+
+By default every context has a database of its own and an application of its own.
+Each fact is stored once, in the database of the context that declares it.
+
+![The permits application has all rights on its own database and reads the database of the register; the registry application only knows its own database](../assets/systems-of-contexts.svg)
+
+The pairs of `applicant` are in the database of the permits,
+and the pairs of `Registry.address` are in the database of the register.
+The term `applicant;Registry.address` therefore reads two databases.
+You do not have to arrange that: the compiler generates it.
+
+Every application logs in on the database server as a user of its own.
+The permits application has every right on the database of the permits, and it may read the database of the register.
+It cannot change the register, unless your script lets it write there, as a later section describes.
+
+## A rule about somebody else's data
+
+The rule `located` says that every applicant has a home address in the register.
+It is a rule of `Permits`, and it depends on a relation of `Registry`.
+
+Person `p2` has no address in the register, so permit `permit2` violates the rule.
+The script assigns the rule to the role `Clerk`, so the violation is a signal:
+a clerk sees it and has to do something about it.
+
+There is a reason why this rule is not an invariant.
+An invariant is a rule that an application keeps satisfied by refusing every change that violates it.
+The permits application can refuse a change of its own data.
+It cannot refuse a change in the register:
+somebody at the register can remove the address of an applicant,
+and the register does not know that `Permits` has a rule about it.
+So, a rule that depends on data of another context is a rule for a role,
+which signals its violations.
+
+The opposite direction is safe.
+The rules of the register hold in the register, whoever includes it.
+The permit system can rely on them: every person it sees has a name,
+because the register requires that.
+
+## When a context writes in another database
+
+A context reads the databases of the contexts it reaches.
+It writes in the database of an included context in three cases.
+
+- An `ENFORCE` rule of your context on a relation of the other context adds pairs to that relation.
+  The migration further on does so with `ENFORCE copy : new.r >: old.r - copyR`.
+- A `CLASSIFY` statement whose generic concept belongs to the other context adds atoms to that concept,
+  as `CLASSIFY old.A ISA new.A` does in the migration.
+- An interface of your context whose CRUD rights allow it to change a relation or a concept of the other context.
+
+In these cases the database user of your application may also insert, update and delete in the other database.
+Everything else stays with its owner.
+A `REPRESENT` statement belongs in the context that declares the concept, and the compiler refuses it in another context.
 
 ## Two contexts on one database
 
@@ -294,24 +336,88 @@ A context that reads the shared database also includes the context that installs
 because that context gives the tables their names.
 The messages are in the table at the end of this guide.
 
-## Two contexts with the same name
+## Front-ends
 
-Sometimes two included contexts carry the same name.
-The usual case is a migration: the existing system and the desired system are two versions of one context.
-The prefix would then not tell which one you mean, so the compiler asks for an alias.
+Every back-end comes with a front-end that shows all its interfaces.
+An organisation may want more than one entrance to a back-end,
+such as a desk for its clerks and a counter for citizens, each with its own address and its own screens.
+The statement `FRONTEND` describes such an entrance.
 
 ```text
-CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
-                           Kurk FROM "desired.adl" AS new
+FRONTEND Desk ON Permits FOR Clerk
 ```
 
-An alias is a second name for an included context.
-In the script of `Migration`, `old.r` is the relation `r` of the existing system and `new.r` is the relation `r` of the desired system.
-You can give an alias to any included context, for instance to shorten a long name.
+The front-end `Desk` talks to the back-end of `Permits`.
+It offers the interfaces of that back-end that are for the role `Clerk` or a role below it,
+and the interfaces without `FOR`.
+Without `FOR`, a front-end offers every interface of its back-end.
 
-The two versions need two databases.
-Without `NAMED` the compiler numbers them in the order of the statement, `Kurk_1` and `Kurk_2`.
-With `NAMED` you choose the names: `Kurk FROM "desired.adl" AS new NAMED Kurk2026`.
+A back-end can have several front-ends, and a front-end talks to one back-end.
+A front-end that shows the data of several contexts therefore gets a context of its own,
+which includes them, with the interfaces it needs.
+The statement stands outside every block, in the script or in a file of its own.
+The compiler joins the statements about one front-end from all files of the system,
+and it refuses only what no deployment can realise, such as a front-end that talks to two back-ends.
+
+## Running the system
+
+The command `ampersand deploy` generates what you need to run all applications of the system.
+Suppose `permits.adl` also contains the statement `FRONTEND Desk ON Permits FOR Clerk`.
+
+```bash
+ampersand deploy permits.adl --output-dir deploy
+```
+
+The directory `deploy` describes the system as containers for Docker.
+
+![Two back-end containers, a front-end container for the desk and one database server; the desk passes its API requests to the permits back-end, which reads the database of the register](../assets/systems-of-contexts-deployment.svg)
+
+- Every database has a back-end: a container with the application of the context that installs the database.
+  It is built on the prototype framework, and it serves the API of its interfaces and a front-end with all of them.
+- Every `FRONTEND` statement becomes a container with a web server.
+  It serves the interfaces of the front-end and passes every request to `/api/` on to its back-end,
+  so the browser sees one address.
+- One MariaDB server holds all databases.
+  At its first start it creates a database user for every back-end, with the rights that the previous sections describe.
+
+The file `README.md` in the directory lists the databases, the contexts on each, the services, their ports,
+and the databases that each one reads.
+The compose file builds the images from the directory above `deploy`, which holds your scripts,
+so the output directory belongs next to the scripts.
+
+```bash
+cd deploy
+docker compose up -d --build
+./install.sh
+```
+
+The first command builds and starts the containers.
+The second one installs the applications, the register first,
+because the database of the permits has views on the tables of the register.
+After that, the permit system answers on `http://localhost:8080`, the register on `http://localhost:8081`,
+and the desk on `http://localhost:8082`.
+
+The images build on the prototype framework that the variable `FRAMEWORK_IMAGE` names.
+The compiler in that image compiles your scripts, so it has to know the syntax in which you wrote them.
+An interface outside a `CONTEXT` block needs compiler 6.0.0 or later.
+The short form of an interface, as in this guide, needs compiler 6.1.0 or later.
+
+Try the following to see the two systems work together.
+
+1. Open the permit system and look at the permits.
+   Permit `permit2` is signalled, because Melissa has no home address.
+2. Open the register and give Melissa an address.
+3. Go back to the permit system.
+   The home address of the applicant is there,
+   and the signal is gone as soon as the application has evaluated its rules again.
+
+You changed the data in one system and saw it in the other, while each fact is stored once.
+
+The names of the databases, the ports and the passwords are in the file `.env.example` of the generated directory.
+Copy it to `.env` to change them.
+A new database name means a new, empty database,
+so a new version of a context can run next to the old one until its data has been migrated.
+The section on [`ampersand deploy`](../the-command-line-tool.md#deploy) describes every generated file.
 
 ## Migrating data to a new version
 
@@ -406,21 +512,6 @@ The first start builds the images of the three systems, which takes a few minute
 The [README of the demonstration](https://github.com/AmpersandTarski/Ampersand/blob/main/demos/migration/README.md)
 tells what you see at each step, how the demonstration works, and how to change its scripts.
 
-## When a context writes in another database
-
-A context reads the databases of the contexts it reaches.
-It writes in the database of an included context in two cases, both of which occur in the migration.
-
-- An `ENFORCE` rule of your context on a relation of the other context adds pairs to that relation,
-  as `copy` does with `new.r`.
-- A `CLASSIFY` statement whose generic concept belongs to the other context adds atoms to that concept, as `CLASSIFY old.A ISA new.A` does.
-
-- An interface of your context whose CRUD rights allow it to change a relation or a concept of the other context.
-
-Everything else stays with its owner.
-A `REPRESENT` statement belongs in the context that declares the concept,
-and an interface does not travel along an inclusion: it runs on the back-end of the context after `ON` in its use.
-
 ## What the compiler tells you
 
 | What you wrote | What the compiler reports |
@@ -432,21 +523,28 @@ and an interface does not travel along an inclusion: it runs on the back-end of 
 | Two included contexts with the same name and no alias | The compiler asks you to add `AS` and an alias to each. |
 | A context that includes itself, directly or indirectly | The compiler shows the cycle. |
 | An included context that no name in your script refers to | A warning: the inclusion is not used. |
+| A `REPRESENT` statement for a concept of another context | "A REPRESENT statement mentions the concept Registry.Name, which belongs to another context." |
 | One context with two database names, in two statements | "The context Registry lands on two databases: Kaart and Register." |
 | Two contexts with one database name, neither of which includes the other | "The contexts Registry, Towns land on one database, Shared, and none of them includes all the others." |
 | A context on database `X` that includes a context on `Y`, which includes a context on `X` | "The databases X and Y read each other." |
 | A context that shares the database of the context that includes it, compiled with `--context` | "The context Registry lands on the database Permits together with Permits, which includes it." Compile `Permits`. |
-| An interface inside a `CONTEXT` block | "The interface Persons stands inside the context Registry." Write it after the block as `INTERFACE Persons ON Registry : ...`, which declares it and uses it on `Registry`. |
-| A use of an interface without a declaration in its file | "There is no declaration of the interface Persons in registry.adl." |
-| A front-end that talks to two back-ends | "The front-end Desk talks to two back-ends: Registry and Permits." |
 | A context that includes a context on a shared database, and not the context that installs that database | "The context Town reads the database School of Library, which School installs, and it does not include School." |
+| An interface inside a `CONTEXT` block | "The interface Persons stands inside the context Registry." Declare it outside the block and use it with `INTERFACE Persons ON Registry`. |
+| A use of an interface without a declaration in its file | "There is no declaration of the interface Persons in registry.adl." |
+| A reference to an interface of another context, such as `LINKTO INTERFACE Registry.Persons` | "The name Registry.Persons refers to an interface of another context." |
+| A front-end that talks to two back-ends | "The front-end Desk talks to two back-ends: Registry and Permits." |
+| A front-end with the name of a back-end | "The front-end Permits has the name of a back-end, so the two would be one service." |
 
 ## Summary
 
 - `CONTEXT A INCLUDES B FROM "file"` lets context `A` use what context `B` declares and stores.
 - A thing of `B` is written in `A` with the prefix `B.`, or with an alias if you gave one.
-- Every context lands on one database, by default one of its own, with one application.
-  `NAMED` puts contexts on one database together, with one application.
+  Every other name, also a name with dots, belongs to the context in which you write it.
+- `INCLUDE "file"` spreads one context over several files; `INCLUDES` relates contexts.
+- An interface runs on the context after `ON`, and it does not travel along an inclusion.
+- Every context lands on one database, by default one of its own, with one back-end.
+  `NAMED` puts contexts on one database together, with one back-end.
   Each fact is stored once.
 - A rule over data of another context is a rule for a role.
-- `ampersand deploy` generates the files to run all applications together.
+- `FRONTEND` gives a back-end an extra entrance for some of its roles.
+- `ampersand deploy` generates the containers to run all back-ends, front-ends and databases together.
