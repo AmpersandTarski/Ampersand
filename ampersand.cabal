@@ -294,6 +294,8 @@ library
       Ampersand.Output.FSpec2Turtle
       Ampersand.Output.PredLogic
       Ampersand.Prototype.DeltaSQLHarness
+      Ampersand.Test.Twin.TermsTest
+      Ampersand.Twin.Terms
       Ampersand.Types.Config
       Paths_ampersand
   autogen-modules:
