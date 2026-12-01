@@ -18,9 +18,9 @@ module Ampersand.Commands.Deploy
   )
 where
 
-import Ampersand.ADL1 (AClassify (..), AEnforce (..), Cruds (..), HasSignature (..), ObjectDef (..))
+import Ampersand.ADL1 (AEnforce (..), Cruds (..), HasSignature (..), ObjectDef (..))
 import Ampersand.Basics
-import Ampersand.Core.ParseTree (contextDatabases, databaseOfLabel, foreignContextFiles, foreignContexts, foreignLabelViews, frontendsOf, ownDatabase)
+import Ampersand.Core.ParseTree (contextDatabases, databaseOfLabel, foreignContextFiles, foreignContexts, foreignLabelViews, frontendsOf, ownDatabase, statedClassifications)
 import Ampersand.FSpec
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
 import Ampersand.Misc.HasClasses
@@ -213,9 +213,13 @@ writtenDatabases fSpec = L.nub [db | lbl <- labels, Just (db, _) <- [databaseOfL
     foreignLabels = map fst (foreignContexts ms)
     labelOf :: Name -> [Text]
     labelOf nm = [l | h : _ <- [nameSpaceOf nm], let l = namePartToText h, l `elem` foreignLabels]
+    -- A classification is restored by the application of the database of the context that states it (issue #1776),
+    -- also when both of its concepts belong to one other database.
+    labelOfFullName :: Text -> [Text]
+    labelOfFullName nm = [l | (l, rest) <- [T.break (== '.') nm], not (T.null rest), l `elem` foreignLabels]
     labels =
       concatMap (labelOf . name . enfRel) (allEnforces fSpec)
-        <> concat [labelOf (name (gengen g)) | g@Isa {} <- vgens fSpec]
+        <> concatMap (labelOfFullName . snd) (fromMaybe [] (statedClassifications ms))
         <> concatMap (concatMap objectWrites . allObjects . ifcObj) (interfaceS fSpec)
     allObjects o = o : concatMap allObjects (fields o)
     objectWrites o =
