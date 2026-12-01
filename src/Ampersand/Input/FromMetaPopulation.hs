@@ -12,12 +12,14 @@
 module Ampersand.Input.FromMetaPopulation
   ( MetaPopulation,
     RelKey,
+    metaPopulation,
     restoreContext,
   )
 where
 
 import Ampersand.Basics
 import Ampersand.Core.ParseTree
+import Ampersand.FSpec.Transformers (Transformer (..))
 import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
 import Ampersand.Input.ADL1.Parser (pRule, pTerm)
 import Ampersand.Input.ADL1.ParsingLib (AmpParser, pEndOfFile, runParser)
@@ -34,6 +36,21 @@ type RelKey = (Text, Text, Text)
 
 -- | The meta-population: the pairs of every relation of FormalAmpersand, each atom as text.
 type MetaPopulation = Map.Map RelKey [(Text, Text)]
+
+-- | The meta-population that the meatgrinder writes, with every atom as text.
+metaPopulation :: [Transformer] -> MetaPopulation
+metaPopulation ts =
+  Map.fromListWith
+    (<>)
+    [ ((fullName (tRel t), fullName (tSrc t), fullName (tTrg t)), [(atomText (ppLeft p), atomText (ppRight p)) | p <- tPairs t])
+      | t <- ts
+    ]
+  where
+    atomText :: PAtomValue -> Text
+    atomText v = case v of
+      ScriptString _ x -> x
+      ScriptInt _ i -> tshow i
+      other -> tshow other
 
 -- | Restore the script from its meta-population.
 restoreContext :: MetaPopulation -> Guarded P_Context

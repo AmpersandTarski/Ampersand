@@ -42,6 +42,23 @@ goodScript =
     ]
 
 -- | A script with one type error, on line 3: the composition @owner;owner@.
+-- | A script for the twin, with two relations called @owns@, so that a rename must tell them apart by their signature,
+--   and a relation @holds@ with the signature of one of them, so that renaming to @holds@ would merge two relations.
+realtyScript :: Text
+realtyScript =
+  T.unlines
+    [ "CONTEXT Realty IN ENGLISH",
+      "RELATION owns[Person*Realty]",
+      "MEANING \"A person owns a realty.\"",
+      "RELATION owns[Company*Realty]",
+      "RELATION holds[Person*Realty]",
+      "RELATION drives[Person*Car]",
+      "RULE ownersDrive : owns;owns~ |- drives;drives~",
+      "PURPOSE RELATION owns[Person*Realty] {+To know who owns what.+}",
+      "POPULATION owns[Person*Realty] CONTAINS [ (\"ann\", \"house1\") ]",
+      "ENDCONTEXT"
+    ]
+
 badScript :: Text
 badScript =
   T.unlines
@@ -136,6 +153,18 @@ endpointChecks service = do
       <*> post "population" ["script" JSON..= includingScript outside]
   let scratchDirs = map takeDirectory (diagnosticFiles checkBad)
   scratchLeft <- or <$> mapM doesDirectoryExist scratchDirs
+  -- The twin: open a script, then edit it through the atom of a relation, as the Atlas does.
+  twinOpened <- ask' "POST" ["twin", "open"] (JSON.object ["script" JSON..= realtyScript])
+  let key = textField "key" twinOpened
+      owns = relationAtom twinOpened "owns" "Person"
+      edit k es = ask' "POST" ["twin", "edit"] (JSON.object ["key" JSON..= k, "edits" JSON..= es])
+      rename r n = JSON.object ["op" JSON..= ("renameRelation" :: Text), "relation" JSON..= r, "name" JSON..= (n :: Text)]
+  twinSame <- edit key ([] :: [JSON.Value])
+  twinRenamed <- edit key [rename owns "possesses"]
+  twinClash <- edit key [rename owns "holds"]
+  twinUnknown <- edit ("no such key" :: Text) ([] :: [JSON.Value])
+  let renamedAdl = fromMaybe "" (textField "adl" twinRenamed)
+      has t = t `T.isInfixOf` renamedAdl
   pure
     [ ("GET /health answers 200 with status ok", fst health == 200 && field "status" health == Just (JSON.String "ok")),
       ("an unknown path answers 404", fst unknown == 404),
@@ -158,7 +187,23 @@ endpointChecks service = do
       ("the scratch directory is gone after the request", not scratchLeft),
       ("/check refuses an INCLUDE of a file elsewhere on the machine", isNotOk includeAbsolute),
       ("/check refuses an INCLUDE that climbs out of the scratch directory", isNotOk includeClimbing),
-      ("/population refuses an INCLUDE of a file elsewhere on the machine", isNotOk includePopulation)
+      ("/population refuses an INCLUDE of a file elsewhere on the machine", isNotOk includePopulation),
+      ("/twin/open makes a twin of a correct script", isOk twinOpened && isJust key && isJust owns),
+      ( "/twin/edit without edits gives the same twin and no changed pairs",
+        isOk twinSame && textField "key" twinSame == key && field "added" twinSame == Just (JSON.Array mempty)
+      ),
+      ( "renaming a relation renames its declaration, its rule, its purpose and its population",
+        isOk twinRenamed
+          && has "RELATION possesses[Person*Realty]"
+          && has "possesses[Person*Realty];possesses[Person*Realty]~"
+          && has "PURPOSE RELATION possesses[Person*Realty]"
+          && has "POPULATION possesses[Person*Realty]"
+          && not (has "owns[Person*Realty]")
+      ),
+      ("renaming a relation leaves a relation with the same name and another signature alone", has "RELATION owns[Company*Realty]"),
+      ("renaming a relation keeps its MEANING", has "A person owns a realty."),
+      ("renaming a relation to the name of another relation with its signature is refused", isNotOk twinClash),
+      ("/twin/edit on an unknown key answers 404", fst twinUnknown == 404)
     ]
   where
     post endpoint = ask' "POST" [endpoint] . JSON.object
@@ -171,6 +216,39 @@ field :: JSON.Key -> Answer -> Maybe JSON.Value
 field key (_, body) = case JSON.decode body of
   Just (JSON.Object o) -> KM.lookup key o
   _ -> Nothing
+
+textField :: JSON.Key -> Answer -> Maybe Text
+textField key answer = case field key answer of
+  Just (JSON.String t) -> Just t
+  _ -> Nothing
+
+-- | The pairs of a relation of FormalAmpersand in the population of a twin, named as @\/population@ names it.
+links :: Text -> Answer -> [(Text, Text)]
+links rel answer = case field "population" answer of
+  Just (JSON.Array rs) ->
+    [ (s, t)
+      | JSON.Object r <- toList rs,
+        KM.lookup "relation" r == Just (JSON.String rel),
+        Just (JSON.Array ls) <- [KM.lookup "links" r],
+        JSON.Object l <- toList ls,
+        Just (JSON.String s) <- [KM.lookup "src" l],
+        Just (JSON.String t) <- [KM.lookup "tgt" l]
+    ]
+  _ -> []
+
+-- | The atom of the relation with a name and a source concept, as the Atlas would find it.
+relationAtom :: Answer -> Text -> Text -> Maybe Text
+relationAtom answer nm src =
+  listToMaybe
+    [ r
+      | (r, n) <- links "FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]" answer,
+        n == nm,
+        (r', c) <- links "FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept]" answer,
+        r' == r,
+        (c', cn) <- links "FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName]" answer,
+        c' == c,
+        cn == src
+    ]
 
 isOk, isNotOk :: Answer -> Bool
 isOk answer = field "ok" answer == Just (JSON.Bool True)

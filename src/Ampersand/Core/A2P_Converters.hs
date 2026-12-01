@@ -355,7 +355,8 @@ aMarkup2pMarkup :: Markup -> P_Markup
 aMarkup2pMarkup markup =
   P_Markup
     { mLang = Just $ amLang markup,
-      mFormat = Just ReST,
+      -- The text is written as Markdown, so it is read back as Markdown.
+      mFormat = Just Markdown,
       mString = markup2Markdown markup
     }
 

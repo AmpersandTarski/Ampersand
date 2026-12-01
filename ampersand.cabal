@@ -295,7 +295,9 @@ library
       Ampersand.Output.PredLogic
       Ampersand.Prototype.DeltaSQLHarness
       Ampersand.Test.Twin.TermsTest
+      Ampersand.Twin.Context
       Ampersand.Twin.Terms
+      Ampersand.Twin.Twin
       Ampersand.Types.Config
       Paths_ampersand
   autogen-modules:

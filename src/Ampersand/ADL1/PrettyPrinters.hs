@@ -186,17 +186,17 @@ instance Pretty P_Relation where
       <+> (text . T.unpack . printedName) nm
       <> pretty sign <~> lbl
       <+> props
-      <+> if null dflts
-        then empty
-        else
-          text "DEFAULT"
-            <+\> (hsep . map pretty) dflts
-            <+\> pretty pragma
-            <+\> prettyhsep mean
+      <+> defaults
+      <> maybe empty (\p -> empty <+\> pretty p) pragma
+      <> (if null mean then empty else empty <+\> prettyhsep mean)
     where
       props
         | null prps = empty
         | otherwise = pretty $ Set.toList prps
+      -- PRAGMA and MEANING follow DEFAULT, as in the parser, and stand also without it.
+      defaults
+        | null dflts = empty
+        | otherwise = text "DEFAULT" <+\> (hsep . map pretty) dflts
 
 instance Pretty Pragma where
   pretty (Pragma _ l m r) = text "PRAGMA" <+> hsep (map quote [l, m, r])
