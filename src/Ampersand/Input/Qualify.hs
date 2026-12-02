@@ -312,6 +312,20 @@ flattenSystem sys = do
         | rootOf k == k = pure Nothing
         | otherwise = L.lookup k <$> systemLabels sys {sysViewer = rootOf k}
   prefixes <- traverse (\(k, _) -> (,) k <$> prefixOf k) labels
+  -- The classifications that the contexts on the own database state, with the names of the joined context.
+  -- The application of this database restores them, and no other classification (issue #1776).
+  let onOwn = viewer : [c | ((k, _), c) <- zip labels others, onOwnDatabase k]
+      stated =
+        [ mkStatedClassifyMeta (origin g) (fullName spc) (fullName gen)
+          | not (null labels),
+            c <- onOwn,
+            g <- ctx_gs c <> concatMap pt_gns (ctx_pats c),
+            rhs <- NE.toList (generics g),
+            -- `CLASSIFY C IS A \/ B` makes each of A and B a specialisation of C.
+            let (spc, gen) = if pc_isUnion g then (rhs, specific g) else (specific g, rhs),
+            -- The joined context also holds a concept as a classification of itself, which stores nothing.
+            spc /= gen
+        ]
   pure
     joined
       { ctx_metas =
@@ -326,6 +340,7 @@ flattenSystem sys = do
             <> [mkDatabaseMeta (posOf (sysViewer sys)) Nothing (dbOf (sysViewer sys)) Nothing | not (null labels)]
             <> [mkDatabaseMeta (posOf k) (Just l) (dbOf k) (join (L.lookup k prefixes)) | (k, l) <- labels]
             <> concatMap relaxed (sysViewer sys : map fst labels)
+            <> stated
             <> [mkFrontendMeta (feOrigin fe) (feName fe) (dbOf k) (map (fullName . rlName) (feRoles fe)) | (k, fe) <- frontends]
       }
   where
