@@ -114,7 +114,7 @@ POPULATION owns[Person*Lime] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON SpecEdit : I[ONE]
 BOX [ "All people" : V[ONE*Person]
     , "All fruit" : V[ONE*Fruit]
     , "All citrus fruit" : V[ONE*Citrus]
@@ -124,9 +124,8 @@ BOX [ "All people" : V[ONE*Person]
     , "All nectarines" : V[ONE*Nectarine]
     , "All lemons" : V[ONE*Lemon]
     ]
-INTERFACE Overview ON SpecEdit
 
-INTERFACE Person : I[Person]
+INTERFACE Person ON SpecEdit : I[Person]
 BOX [ "Person atom" : I
     , "ownsNectarines"  : ownsNectarines
     , "ownsOranges"  : ownsOranges
@@ -148,11 +147,9 @@ BOX [ "Person atom" : I
      -- It's more of a '^' than a 'W' (ownsLimes; Eps Lime [Lime*Citrus]; I[Citrus]; Eps Lemon [Citrus*Lemon]; I[Lemon]), but it will also always be empty.
      -- NOTE: like W terms, these are currently not guaranteed to be empty, as mutual exclusion for CLASSIFY is not enforced (strangeLemon is an example)
     ]
-INTERFACE Person ON SpecEdit
 
-INTERFACE Lime : I[Lime]
+INTERFACE Lime ON SpecEdit : I[Lime]
 BOX [ "Lime atom" : I
     , "limeProperties" : limeProperties
     ]
-INTERFACE Lime ON SpecEdit
 

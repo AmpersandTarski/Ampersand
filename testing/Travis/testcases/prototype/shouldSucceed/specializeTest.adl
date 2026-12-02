@@ -41,9 +41,8 @@ PURPOSE INTERFACE Gs
 
 ENDCONTEXT
 
-INTERFACE Gs : V[SESSION*G]
+INTERFACE Gs ON SpecializeTest : V[SESSION*G]
 BOX [ name : name
     , r : r
     , s : I[G];s
     ]
-INTERFACE Gs ON SpecializeTest

@@ -24,12 +24,11 @@ RULE acyclicR     : r+ /\ I[Node] |- -V[Node*Node]
 
 ENDCONTEXT
 
-INTERFACE Diamond : "_SESSION"[SESSION] ; V[SESSION*Node]
+INTERFACE Diamond ON KleeneDiamond : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
    , "rStar" : r*       cRud
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
-INTERFACE Diamond ON KleeneDiamond
 

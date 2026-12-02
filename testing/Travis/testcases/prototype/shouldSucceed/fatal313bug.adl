@@ -6,8 +6,7 @@ RELATION s[A*C]
 
 ENDCONTEXT
 
-INTERFACE Piet : I[B]
+INTERFACE Piet ON Bug : I[B]
 BOX[ "label" : (r1 \/ r2)~;s
    BOX[ "label2" : I
    ]  ]
-INTERFACE Piet ON Bug

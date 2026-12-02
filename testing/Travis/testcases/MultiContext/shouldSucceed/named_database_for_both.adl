@@ -15,9 +15,8 @@ MEANING "A pupil is a member and so has a name."
 
 ENDCONTEXT
 
-INTERFACE Pupils : "_SESSION";V[SESSION*Pupil] CRud BOX
+INTERFACE Pupils ON School : "_SESSION";V[SESSION*Pupil] CRud BOX
   [ "name" : Library.memberName cRUd
   , "class" : class cRUd
   ]
-INTERFACE Pupils ON School
 

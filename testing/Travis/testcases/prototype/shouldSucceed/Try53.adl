@@ -9,9 +9,8 @@ RELATION s[B*C]
    ]
 ENDCONTEXT
 
-INTERFACE X : "_SESSION"[SESSION]  BOX
+INTERFACE X ON Try53 : "_SESSION"[SESSION]  BOX
    [ "thisMayNotBeEmpty" : V[SESSION*A];r - V[SESSION*B];s ]
-INTERFACE X ON Try53
 
 {-   ProtoDec2015
 /* case: (ECps es), with two or more elements in es.V[SESSION*B];s */

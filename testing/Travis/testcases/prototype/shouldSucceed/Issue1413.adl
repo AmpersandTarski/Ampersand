@@ -6,7 +6,6 @@ RELATION flip[SESSION*Bool] [UNI]
 
 ENDCONTEXT
 
-INTERFACE switch : "_SESSION"[SESSION] BOX
+INTERFACE switch ON Issue1413 : "_SESSION"[SESSION] BOX
    [ flipje : flip
    ]
-INTERFACE switch ON Issue1413

@@ -44,7 +44,7 @@ This example illustrates the structure of [interfaces in Ampersand](reference-ma
 Suppose we have a delivery-hub that distributes orders over vendors and registers the subsequent deliveries. Let us define an interface for clients, to allow clients to change their name and address and display their orders.
 
 ```text
-INTERFACE ClientInfo : I[Client]
+INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor : I[Client]
 BOX [ "Name" : clientName
     , "Street" : clientAddress
     , "City" : clientCity
@@ -56,7 +56,6 @@ BOX [ "Name" : clientName
     , "Orders pending delivery" : orderedBy~ /\ (V;orderAccepted~ - orderReceived~)
     , "Received orders" : orderReceived~
     ]
-INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor
 ```
 
 ### Structure
@@ -64,12 +63,12 @@ INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor
 The interface has a **header**, which is the first line in this example:
 
 ```text
-INTERFACE ClientInfo : I[Client]
+INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor : I[Client]
 ```
 
 The word `ClientInfo` is the **name** of this interface. This name identifies the interface, so it must be unique among the interfaces on a context.
 
-The last line uses the interface: it puts the interface on the back-end of the context `DeliveryHub`, and shows it only to users with roles `Client` or `Vendor`. That is indicated by the restriction `FOR Client, Vendor`. Without that restriction, the interface is available for every user in any role.
+The part `ON DeliveryHub` puts the interface on the back-end of the context `DeliveryHub`, and the interface is shown only to users with roles `Client` or `Vendor`. That is indicated by the restriction `FOR Client, Vendor`. Without that restriction, the interface is available for every user in any role.
 
 The term to the right of the colon \(`:`\) symbol is called the **interface term**. An interface is called from an atom which must be in the domain of this term. Let, for example, `Peter` be a `Client`. As `Peter` is an element of the domain of `I[Client]`, the interface can be called from that atom.
 

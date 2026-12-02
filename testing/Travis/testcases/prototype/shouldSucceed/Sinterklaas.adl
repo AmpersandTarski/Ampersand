@@ -13,13 +13,11 @@ POPULATION Idee CONTAINS ["Sinterklaas"]
 
 ENDCONTEXT
 
-INTERFACE Personen : "_SESSION"[SESSION]
+INTERFACE Personen ON Issue746 : "_SESSION"[SESSION]
 BOX [ "Sinterklaas mag hier niet" : V[SESSION*Persoon]  ]
-INTERFACE Personen ON Issue746
 
-INTERFACE Ideeen : "_SESSION"[SESSION]
+INTERFACE Ideeen ON Issue746 : "_SESSION"[SESSION]
 BOX [ "Sinterklaas moet hier altijd" : V[SESSION*Idee] ]
-INTERFACE Ideeen ON Issue746
 
 {-
 This issue is about the sql implementation of terms containing singleton terms. 

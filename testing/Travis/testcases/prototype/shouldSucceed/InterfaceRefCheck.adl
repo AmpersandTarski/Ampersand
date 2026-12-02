@@ -10,7 +10,7 @@ CLASSIFY Limorange IS Lime /\ Orange
 -- BOX [ "dummy": I ]
 ENDCONTEXT
 
-INTERFACE Overview : I[ONE]
+INTERFACE Overview ON InterfaceRefCheck : I[ONE]
 BOX [ "Citrus    as Citrus"    : V[ONE*Citrus]    INTERFACE Citrus
 --    , "Citrus    as Orange"    : V[ONE*Citrus]    INTERFACE Orange    -- should fail 
 --    , "Citrus    as Lime"      : V[ONE*Citrus]    INTERFACE Lime      -- should fail 
@@ -29,21 +29,16 @@ BOX [ "Citrus    as Citrus"    : V[ONE*Citrus]    INTERFACE Citrus
     , "Limorange as Limorange" : V[ONE*Limorange] INTERFACE Limorange
 --    , "Limorange as Peach"     : V[ONE*Limorange] INTERFACE Peach     -- should fail
     ]
-INTERFACE Overview ON InterfaceRefCheck
 
-INTERFACE Citrus : I[Citrus]
+INTERFACE Citrus ON InterfaceRefCheck : I[Citrus]
 BOX [ "dummy": I ]
-INTERFACE Citrus ON InterfaceRefCheck
 
-INTERFACE Orange : I[Orange]
+INTERFACE Orange ON InterfaceRefCheck : I[Orange]
 BOX [ "dummy": I ]
-INTERFACE Orange ON InterfaceRefCheck
 
-INTERFACE Lime : I[Lime]
+INTERFACE Lime ON InterfaceRefCheck : I[Lime]
 BOX [ "dummy": I ]
-INTERFACE Lime ON InterfaceRefCheck
 
-INTERFACE Limorange : I[Limorange]
+INTERFACE Limorange ON InterfaceRefCheck : I[Limorange]
 BOX [ "dummy": I ]
-INTERFACE Limorange ON InterfaceRefCheck
 

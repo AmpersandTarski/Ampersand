@@ -44,11 +44,10 @@ POPULATION address[Person*Address] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Persons : "_SESSION";V[SESSION*Person] cRud BOX
+INTERFACE Persons ON Registry : "_SESSION";V[SESSION*Person] cRud BOX
   [ "name" : name cRUd
   , "address" : address cRUd
   ]
-INTERFACE Persons ON Registry
 
 ```
 
@@ -77,12 +76,11 @@ ROLE Clerk MAINTAINS located
 
 ENDCONTEXT
 
-INTERFACE Permits : "_SESSION";V[SESSION*Permit] cRud BOX
+INTERFACE Permits ON Permits FOR Clerk : "_SESSION";V[SESSION*Permit] cRud BOX
   [ "applicant" : applicant;Registry.name cRud
   , "site" : address cRUd
   , "home address" : applicant;Registry.address cRud
   ]
-INTERFACE Permits ON Permits FOR Clerk
 
 ```
 
@@ -438,7 +436,7 @@ and an interface does not travel along an inclusion: it runs on the back-end of 
 | Two contexts with one database name, neither of which includes the other | "The contexts Registry, Towns land on one database, Shared, and none of them includes all the others." |
 | A context on database `X` that includes a context on `Y`, which includes a context on `X` | "The databases X and Y read each other." |
 | A context that shares the database of the context that includes it, compiled with `--context` | "The context Registry lands on the database Permits together with Permits, which includes it." Compile `Permits`. |
-| An interface inside a `CONTEXT` block | "The interface Persons stands inside the context Registry." Declare it outside the block and use it with `INTERFACE Persons ON Registry`. |
+| An interface inside a `CONTEXT` block | "The interface Persons stands inside the context Registry." Write it after the block as `INTERFACE Persons ON Registry : ...`, which declares it and uses it on `Registry`. |
 | A use of an interface without a declaration in its file | "There is no declaration of the interface Persons in registry.adl." |
 | A front-end that talks to two back-ends | "The front-end Desk talks to two back-ends: Registry and Permits." |
 | A context that includes a context on a shared database, and not the context that installs that database | "The context Town reads the database School of Library, which School installs, and it does not include School." |

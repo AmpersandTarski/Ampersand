@@ -108,17 +108,24 @@ instance Pretty P_Context where
       <+\> perline pops
       <+\> perline enfs
       <+\> text "ENDCONTEXT"
-      -- Since Ampersand 6 an interface stands outside every CONTEXT block: its declaration, and its use on this context.
-      <+\> vsep [pretty ifc <+\> prettyUse nm ifc | ifc <- ifcs]
+      -- Since Ampersand 6 an interface stands outside every CONTEXT block, in the short form that declares it and uses it on this context.
+      <+\> vsep [prettyUse nm ifc | ifc <- ifcs]
 
--- | The use of an interface on a context: @INTERFACE i ON Ctx FOR Role@.
+-- | The declaration of an interface together with its use on a context, in the short form @INTERFACE i ON Ctx FOR Role : term box@.
+--   It stands for the declaration @INTERFACE i : term box@ followed by the use @INTERFACE i ON Ctx FOR Role@.
 prettyUse :: Name -> P_Interface -> Doc
-prettyUse ctx ifc =
-  text "INTERFACE"
-    <~> ifc_Name ifc
+prettyUse ctx (P_Ifc isAPI isTransactional nm lbl roles obj _ _) =
+  text (if isTransactional then "TRANSACTIONAL " else "")
+    <> text (if isAPI then "API " else "INTERFACE ")
+      <~> nm
+      <~> lbl
     <+> text "ON"
       <~> ctx
-    <+> (if null (ifc_Roles ifc) then empty else text "FOR" <+> listOf (ifc_Roles ifc))
+    <+> (if null roles then empty else text "FOR" <+> listOf roles)
+    <+> text ":"
+      <~> pretty (obj_term obj)
+    <+> maybe empty pretty (obj_crud obj)
+    <+> prettyObject InterfaceKind obj
 
 perlineRelations :: [P_Relation] -> Doc
 perlineRelations ds =

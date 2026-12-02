@@ -7,7 +7,7 @@ module Ampersand.Output.ToJSON.Concepts (Concepts, Segment) where
 import Ampersand.ADL1
 import qualified Ampersand.Basics.Name as Name
 import Ampersand.Core.AbstractSyntaxTree (largerConcepts, smallerConcepts)
-import Ampersand.Core.ParseTree (foreignContexts, labelsOnOwnDatabase)
+import Ampersand.Core.ParseTree (foreignContexts, labelsOnOwnDatabase, statedClassifications)
 import Ampersand.FSpec
 import Ampersand.Output.ToJSON.JSONutils
 import qualified RIO.List as L
@@ -20,6 +20,10 @@ data Concept = Concept
     cptJSONlabel :: Text,
     cptJSONtype :: Text,
     cptJSONgeneralizations :: [Text],
+    -- | The generalizations in whose table the application of this database stores every atom of
+    --   this concept: those that a classification stated by a context on this database reaches (issue #1776).
+    --   In a script that is no system of contexts these are all generalizations.
+    cptJSONrestoredGeneralizations :: [Text],
     cptJSONspecializations :: [Text],
     cptJSONdirectGens :: [Text],
     cptJSONdirectSpecs :: [Text],
@@ -103,6 +107,7 @@ instance JSON A_Concept Concept where
           Just (Name.Label t) -> t,
         cptJSONtype = tshow . cptTType fSpec $ cpt,
         cptJSONgeneralizations = map (text1ToText . idWithoutType') . largerConcepts $ cpt,
+        cptJSONrestoredGeneralizations = map (text1ToText . idWithoutType') . filter restored . largerConcepts $ cpt,
         cptJSONspecializations = map (text1ToText . idWithoutType') . smallerConcepts $ cpt,
         cptJSONdirectGens = map (text1ToText . idWithoutType') $ L.nub [g | (s, g) <- fsisa fSpec, s == cpt],
         cptJSONdirectSpecs = map (text1ToText . idWithoutType') $ L.nub [s | (s, g) <- fsisa fSpec, g == cpt],
@@ -125,6 +130,23 @@ instance JSON A_Concept Concept where
       hasAsSourceCpt :: Interface -> Bool
       hasAsSourceCpt ifc = (source . objExpression . ifcObj) ifc `elem` cpts
       cpts = cpt : largerConcepts cpt
+      -- A generalization on this database is restored here: a context on another database cannot state a
+      -- classification into it, because it does not include this context. A generalization of a context on
+      -- another database is restored here when a context on this database states a classification that reaches it.
+      restored :: A_Concept -> Bool
+      restored g = case statedClassifications ms of
+        Nothing -> True
+        Just pairs -> not (ownedElsewhere g) || fullName g `Set.member` reachable pairs (Set.singleton (fullName cpt))
+      ms = metas fSpec
+      ownedElsewhere :: A_Concept -> Bool
+      ownedElsewhere c = case nameSpaceOf (name c) of
+        h : _ -> namePartToText h `elem` filter (`notElem` labelsOnOwnDatabase ms) (map fst (foreignContexts ms))
+        [] -> False
+      -- The concepts that the stated classifications lead to from the given ones, in one or more steps.
+      reachable :: [(Text, Text)] -> Set.Set Text -> Set.Set Text
+      reachable pairs from =
+        let next = Set.fromList [gen | (spc, gen) <- pairs, spc `Set.member` from] `Set.union` from
+         in if next == from then from else reachable pairs next
 
 -- | The query that lists the atoms of a concept without a table of its own
 --   (issue #1716), in one column `atomId`, as the runtime's `getAllAtoms`

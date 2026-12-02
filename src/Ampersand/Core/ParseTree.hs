@@ -18,6 +18,8 @@ module Ampersand.Core.ParseTree
     ownDatabase,
     databaseOfLabel,
     labelsOnOwnDatabase,
+    mkStatedClassifyMeta,
+    statedClassifications,
     mkRelaxedMeta,
     relaxedRules,
     mkFileMeta,
@@ -269,6 +271,24 @@ databaseOfLabel ms lbl = listToMaybe [(db, prefix) | (l, db, prefix) <- contextD
 --   The compiled context installs their tables and their initial population.
 labelsOnOwnDatabase :: [MetaData] -> [Text]
 labelsOnOwnDatabase ms = [l | (l, db, _) <- contextDatabases ms, l /= "", Just db == ownDatabase ms]
+
+-- | The metadata by which a joined context says that a context on its own database states a classification
+--   (issue #1776). The application of that database restores it: it stores every atom of the specific concept
+--   in the table of the generic concept. A classification that a context on another database states is restored
+--   by the application of that database. Its value holds the full names of the specific and the generic concept.
+statedClassifyMetaName :: Text1
+statedClassifyMetaName = toText1Unsafe "multicontext.classify"
+
+mkStatedClassifyMeta :: Origin -> Text -> Text -> MetaData
+mkStatedClassifyMeta orig spc gen = MetaData orig statedClassifyMetaName (T.unwords [spc, gen])
+
+-- | The classifications that the contexts on the database of the compiled context state, as pairs of
+--   the full names of the specific and the generic concept. Nothing for a script that is no system of contexts:
+--   then the compiled context states every classification.
+statedClassifications :: [MetaData] -> Maybe [(Text, Text)]
+statedClassifications ms
+  | null (contextDatabases ms) = Nothing
+  | otherwise = Just [(spc, gen) | m <- ms, mtName m == statedClassifyMetaName, [spc, gen] <- [T.words (mtVal m)]]
 
 -- | The metadata by which a joined context says that a context relaxes an invariant of a context it includes:
 --   it assigns the rule to a role, while no role maintains the rule in its own context.

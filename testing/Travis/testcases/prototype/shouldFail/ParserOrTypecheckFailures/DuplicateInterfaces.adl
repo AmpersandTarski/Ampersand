@@ -19,8 +19,7 @@ INTERFACE InterfaceA : I[ONE]
       ]
 INTERFACE InterfaceA ON DuplicateInterfaces FOR C
 
-INTERFACE InterfaceB : I[ONE]
+INTERFACE InterfaceB ON DuplicateInterfaces FOR A : I[ONE]
   BOX [ l : V[ONE]
       ]
-INTERFACE InterfaceB ON DuplicateInterfaces FOR A
 

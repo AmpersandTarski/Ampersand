@@ -34,9 +34,8 @@ VIOLATION (TXT "{EX} NewStruct;Y"
 
 ENDCONTEXT
 
-INTERFACE Koppelingen: "_SESSION";V[SESSION*K] BOX
+INTERFACE Koppelingen ON RELATION FOR User: "_SESSION";V[SESSION*K] BOX
    [ K : I
    , van : van
    , naar : naar
    ]
-INTERFACE Koppelingen ON RELATION FOR User

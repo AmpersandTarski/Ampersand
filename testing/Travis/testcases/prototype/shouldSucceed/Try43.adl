@@ -9,12 +9,11 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Try43  : V[ONE*B]
+INTERFACE Try43 ON Try43  : V[ONE*B]
 BOX
 [ 
    "dossiers" : z~ /\ z~;(t /\ (-m \/ -b))
 ]
-INTERFACE Try43 ON Try43
 
 {- This test case has originated from a bug chase in DemoLamicieCode702.
 It produced the error message:

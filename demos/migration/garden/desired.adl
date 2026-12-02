@@ -19,15 +19,13 @@ ENDCONTEXT
 
 -- The list of plots cannot be edited. A plot is edited, and a new plot is made, in a screen of its own.
 -- That screen saves what the user changed as one transaction, so a new plot gets its name and its keeper together.
-INTERFACE Plots : "_SESSION";V[SESSION*Plot] cRud BOX<TABLE showNavMenu>
+INTERFACE Plots ON Garden : "_SESSION";V[SESSION*Plot] cRud BOX<TABLE showNavMenu>
   [ "plot" : name cRud
   , "keeper" : keeper cRud
   ]
-INTERFACE Plots ON Garden
 
-TRANSACTIONAL INTERFACE Plot : I[Plot] CRuD BOX<FORM>
+TRANSACTIONAL INTERFACE Plot ON Garden : I[Plot] CRuD BOX<FORM>
   [ "plot" : name CRUD
   , "keeper" : keeper CRUD
   ]
-INTERFACE Plot ON Garden
 

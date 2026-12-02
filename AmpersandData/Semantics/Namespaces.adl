@@ -84,7 +84,7 @@ ENFORCE sees := declares
 
 ENDCONTEXT
 
-INTERFACE Identifiers: "_SESSION";V[SESSION*Identifier] BOX
+INTERFACE Identifiers ON Namespaces FOR User: "_SESSION";V[SESSION*Identifier] BOX
        [ id : I
        , name : name
        , "Prefix name" : as~
@@ -92,17 +92,15 @@ INTERFACE Identifiers: "_SESSION";V[SESSION*Identifier] BOX
        , "used in Module" : uses~
        , entity : refer
        ]
-INTERFACE Identifiers ON Namespaces FOR User
 
-INTERFACE Includes: "_SESSION";V[SESSION*Identifier];(I/\as~;as) BOX
+INTERFACE Includes ON Namespaces FOR User: "_SESSION";V[SESSION*Identifier];(I/\as~;as) BOX
        [ id : I
        , name : name
        , "Include statement" : as~
        , l : l~
        ]
-INTERFACE Includes ON Namespaces FOR User
 
-INTERFACE Declarations: "_SESSION";V[SESSION*Identifier];(I/\declares~;declares) BOX
+INTERFACE Declarations ON Namespaces FOR User: "_SESSION";V[SESSION*Identifier];(I/\declares~;declares) BOX
        [ id : I
        , name : name
        , declares : declares~
@@ -112,9 +110,8 @@ INTERFACE Declarations: "_SESSION";V[SESSION*Identifier];(I/\declares~;declares)
        , r : r~
        , "in" : I[Prefixed]
        ]
-INTERFACE Declarations ON Namespaces FOR User
 
-INTERFACE References: "_SESSION"[SESSION];V[SESSION*Identifier];(I/\uses~;uses) BOX
+INTERFACE References ON Namespaces FOR User: "_SESSION"[SESSION];V[SESSION*Identifier];(I/\uses~;uses) BOX
        [ id : I
        , name : name
        , "used by" : uses~
@@ -124,18 +121,16 @@ INTERFACE References: "_SESSION"[SESSION];V[SESSION*Identifier];(I/\uses~;uses) 
        , r : r~
        , "in" : I[Prefixed]
        ]
-INTERFACE References ON Namespaces FOR User
 
-INTERFACE Entities: "_SESSION";V[SESSION*Entity] BOX
+INTERFACE Entities ON Namespaces FOR User: "_SESSION";V[SESSION*Entity] BOX
        [ id : I
        , "referred by" : refer~
        , "Defined in" : refer~;declares~
        , "Used in" : refer~;uses~
        , "declared by" : refer~;declares~
        ]
-INTERFACE Entities ON Namespaces FOR User
 
-INTERFACE Modules: "_SESSION";V[SESSION*Module] BOX
+INTERFACE Modules ON Namespaces FOR User: "_SESSION";V[SESSION*Module] BOX
        [ id : I
        , "Include statement" : incl~
        , from : incl~;from
@@ -143,11 +138,9 @@ INTERFACE Modules: "_SESSION";V[SESSION*Module] BOX
        , declares : declares
        , sees : sees
        ]
-INTERFACE Modules ON Namespaces FOR User
 
-INTERFACE Other: "_SESSION"[SESSION] BOX
+INTERFACE Other ON Namespaces FOR User: "_SESSION"[SESSION] BOX
    [ IncludeStatements : V[SESSION*IncludeStatement]
    , Names : V[SESSION*Name]
    , Prefixes : V[SESSION*Prefixed]
    ]
-INTERFACE Other ON Namespaces FOR User

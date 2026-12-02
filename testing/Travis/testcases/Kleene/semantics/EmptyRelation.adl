@@ -20,12 +20,11 @@ RULE redEmpty  : r% |- -V[Node*Node]
 
 ENDCONTEXT
 
-INTERFACE Empty : "_SESSION"[SESSION] ; V[SESSION*Node]
+INTERFACE Empty ON KleeneEmptyRelation : "_SESSION"[SESSION] ; V[SESSION*Node]
    CRud BOX<TABLE sortable>
    [ "node"  : I[Node]  cRud
    , "rStar" : r*       cRud
    , "rPlus" : r+       cRud
    , "rRed"  : r%       cRud
    ]
-INTERFACE Empty ON KleeneEmptyRelation
 

@@ -23,7 +23,7 @@ ENDVIEW
 
 ENDCONTEXT
 
-INTERFACE Overview : I[SESSION]
+INTERFACE Overview ON ViewAnnotationCheck : I[SESSION]
 BOX [ "Citrus    as Citrus"    : V[SESSION*Citrus]    <CitrusView>
     --, "Citrus    as Orange"    : V[SESSION*Citrus]    <OrangeView>    -- should fail  
     --, "Citrus    as Lime"      : V[SESSION*Citrus]    <LimeView>      -- should fail  
@@ -41,5 +41,4 @@ BOX [ "Citrus    as Citrus"    : V[SESSION*Citrus]    <CitrusView>
     , "Limorange as Lime"      : V[SESSION*Limorange] <LimeView>
     , "Limorange as Limorange" : V[SESSION*Limorange] <LimorangeView>
     ]
-INTERFACE Overview ON ViewAnnotationCheck
 
