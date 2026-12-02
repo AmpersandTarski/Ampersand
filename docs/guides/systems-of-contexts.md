@@ -399,17 +399,21 @@ The images build on the prototype framework that the variable `FRAMEWORK_IMAGE` 
 The compiler in that image compiles your scripts, so it has to know the syntax in which you wrote them.
 An interface outside a `CONTEXT` block needs compiler 6.0.0 or later.
 The short form of an interface, as in this guide, needs compiler 6.1.0 or later.
+Prototype framework v3.0.0 and later contain such a compiler, so the default image `latest` builds this example.
 
 Try the following to see the two systems work together.
 
-1. Open the permit system and look at the permits.
+1. Open the permit system, choose the role `Clerk`, and look at the permits.
    Permit `permit2` is signalled, because Melissa has no home address.
 2. Open the register and give Melissa an address.
 3. Go back to the permit system.
-   The home address of the applicant is there,
-   and the signal is gone as soon as the application has evaluated its rules again.
+   The home address of the applicant is there at once.
+   The signal stays, because the permit system stores its signals,
+   and it evaluates the rule `located` again only after a change of its own or on request.
+   Choose Admin, Utils and "(Re)evaluate all rules", and the signal is gone.
 
 You changed the data in one system and saw it in the other, while each fact is stored once.
+The same steps work through the desk on `http://localhost:8082`, which offers the interface `Permits` because it is for clerks.
 
 The names of the databases, the ports and the passwords are in the file `.env.example` of the generated directory.
 Copy it to `.env` to change them.
