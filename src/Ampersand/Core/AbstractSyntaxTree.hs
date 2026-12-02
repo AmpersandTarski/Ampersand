@@ -2257,9 +2257,12 @@ sortGeneric2Specific graph xs =
 
 -- | Create typologies from alias graph
 --   Pre: the alias graph is acyclic
---   The first argument names the concepts marked `REPRESENT ... TYPE MULTITABLE` (issue #1716).
-makeTypologies :: Set.Set Name -> AliasGraph -> Guarded [Typology]
-makeTypologies multiTableNames aliasGraph = traverse createTypology wcComponents
+--   The first argument holds the CLASSIFY statements of the script, so that a typology without a single
+--   most generic concept is reported at a statement that makes it; it is empty where the graph comes from
+--   a typology that is valid already.
+--   The second argument names the concepts marked `REPRESENT ... TYPE MULTITABLE` (issue #1716).
+makeTypologies :: [PClassify] -> Set.Set Name -> AliasGraph -> Guarded [Typology]
+makeTypologies classifies multiTableNames aliasGraph = traverse createTypology wcComponents
   where
     createTypology :: AliasGraph -> Guarded Typology
     createTypology subGraph =
@@ -2277,12 +2280,25 @@ makeTypologies multiTableNames aliasGraph = traverse createTypology wcComponents
                   }
             [] -> fatal ("No root found in typology " <> tshow aliasSets) -- cannot occur if subGraph is acyclic
             _ ->
-              Errors
-                ( CTXE
-                    (Origin "Internal")
-                    ("Multiple roots found in typology: " <> T.intercalate ", " (map tshow roots))
-                    NE.:| []
-                )
+              -- A typology is stored in one table, so it needs one most generic concept
+              -- (docs/reference-material/concept-hierarchies-and-database-mapping.md).
+              -- Concepts that share a specialisation but have no common generalisation violate that rule.
+              let rootNames = [nm | r <- roots, nm <- take 1 (Set.toList r)]
+                  namesIn pc = [nm | PCpt nm <- specific pc : NE.toList (generics pc)]
+                  culprit = listToMaybe [pc | pc <- classifies, any (`elem` rootNames) (namesIn pc)]
+                  shown = T.intercalate " and " (fullName <$> rootNames)
+               in Errors
+                    ( CTXE
+                        (maybe (Origin "the classifications of the script") origin culprit)
+                        ( T.unlines
+                            [ "The concepts " <> shown <> " have a specialisation in common, but no generalisation.",
+                              "Concepts that are connected by CLASSIFY statements are stored in one table,",
+                              "which needs a single most generic concept.",
+                              "Give them a common generalisation, for instance: CLASSIFY " <> T.intercalate ", " (fullName <$> rootNames) <> " ISA <a concept that holds all of them>"
+                            ]
+                        )
+                        NE.:| []
+                    )
 
     -- \| To compute typologies, we need the weakly connected components (WCCs) of the alias graph, which is a directed acyclic graph (DAG).
     -- A weakly connected component is a maximal set of vertices such that for every pair

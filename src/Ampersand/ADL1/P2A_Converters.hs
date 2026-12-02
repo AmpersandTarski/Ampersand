@@ -770,7 +770,7 @@ pCtx2aCtx
                     reprdom r == MultiTable,
                     c <- NE.toList (reprcpts r)
                 ]
-        typols <- (makeTypologies multiTableNames . makeAliasGraph . makePGraph (p_gens <> concatMap pt_gns p_patterns)) pCpts
+        typols <- (makeTypologies (p_gens <> concatMap pt_gns p_patterns) multiTableNames . makeAliasGraph . makePGraph (p_gens <> concatMap pt_gns p_patterns)) pCpts
         let pCpt2aCpt = makePCpt2ACpt typols
         reprs <- traverse (pRepr2aRepr pCpt2aCpt) validReprs
         let reprOf :: A_Concept -> TType
