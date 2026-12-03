@@ -156,31 +156,22 @@ PURPOSE CONTEXT HelloWorld
 {+This script allows you to check whether or not you can actually use Ampersand.+}
 
 REPRESENT MyName TYPE ALPHANUMERIC
-sessionMyName :: SESSION * MyName [UNI]
+RELATION sessionMyName[SESSION*MyName] [UNI]
 MEANING "My name can be known in the current session."
 
 ROLE User MAINTAINS ClickRegistration
-RULE ClickRegistration : "_SESSION LABEL "Please click on 'Registration' to specify your name": "_SESSION"[SESSION] |- sessionMyName;sessionMyName~
+RULE ClickRegistration LABEL "Please click on 'Registration' to specify your name" : "_SESSION"[SESSION] |- sessionMyName;sessionMyName~
 VIOLATION (TXT "You can find the 'Registration' item in the navigation bar (top of the screen).")
-
-INTERFACE Registration: "_SESSION"[SESSION] cRud BOX<TABLE>
-   [ "My name is" : sessionMyName cRUd 
-   ]
-
-sayHelloReq :: SESSION * SESSION [PROP]
-ROLE ExecEngine MAINTAINS SayHello
-RULE SayHello: "_SESSION LABEL "Say hello when name is specified": "_SESSION"[SESSION] /\ sessionMyName;sessionMyName~ |- sayHelloReq
-VIOLATION (TXT "{EX} SetNavToOnCommit;/Hello_44__32_World"
-          ,TXT "{EX} InsPair;sayHelloReq;SESSION;", SRC I, TXT ";SESSION;", TGT I
-          )
 
 ENDCONTEXT
 
-INTERFACE "Hello, World": "_SESSION"[SESSION] cRud BOX<TABLE>
+INTERFACE Registration ON HelloWorld : "_SESSION"[SESSION] cRud BOX<TABLE>
+   [ "My name is" : sessionMyName cRUd
+   ]
+
+INTERFACE HelloWorld LABEL "Hello, World" ON HelloWorld : "_SESSION"[SESSION] cRud BOX<TABLE>
    [ "Hello, world. My name is" : sessionMyName cRud
    ]
-INTERFACE "Hello, World" ON HelloWorld
-
 ```
 
 Don't worry if you do not understand what everything in this script means. That isn't important for now.
