@@ -48,7 +48,7 @@ checks =
   ]
   where
     renamed t = showP . renameRelation (rel "owns") ownsSign (rel "possesses") <$> term t
-    printed t = fromMaybe ("unreadable: " <> t) (showP <$> term t)
+    printed t = maybe ("unreadable: " <> t) showP (term t)
     ownsSign = P_Sign (PCpt (cpt "Person")) (PCpt (cpt "Realty"))
     term :: Text -> Maybe (Term TermPrim)
     term t = case readTerm "TermsTest" t of

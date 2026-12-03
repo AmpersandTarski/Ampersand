@@ -21,7 +21,7 @@ import Ampersand.Twin.Terms (renameRelation)
 renameRelationIn :: Name -> P_Sign -> Name -> P_Context -> P_Context
 renameRelationIn old sgn new ctx =
   ctx
-    { ctx_pats = pattern <$> ctx_pats ctx,
+    { ctx_pats = inPattern <$> ctx_pats ctx,
       ctx_rs = terms <$> ctx_rs ctx,
       ctx_ds = declaration <$> ctx_ds ctx,
       ctx_ks = terms <$> ctx_ks ctx,
@@ -38,7 +38,7 @@ renameRelationIn old sgn new ctx =
     prim p = case renameRelation old sgn new (Prim p) of
       Prim q -> q
       _ -> p
-    pattern pat =
+    inPattern pat =
       pat
         { pt_rls = terms <$> pt_rls pat,
           pt_dcs = declaration <$> pt_dcs pat,

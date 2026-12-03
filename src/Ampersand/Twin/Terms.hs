@@ -29,7 +29,7 @@ readTerm ::
   FilePath ->
   Text ->
   Guarded (Term TermPrim)
-readTerm context = runParser (pRule <* pEndOfFile) context
+readTerm = runParser (pRule <* pEndOfFile)
 
 -- | @renameRelation old sgn new@ gives every occurrence of the relation @old[sgn]@ the name @new@.
 renameRelation :: Name -> P_Sign -> Name -> Term TermPrim -> Term TermPrim
