@@ -21,6 +21,7 @@ import Ampersand.Test.Incremental.CostProfileTests (doAllCostProfileTests)
 import Ampersand.Test.Incremental.Properties (doAllIncrementalPropertyTests)
 import Ampersand.Test.MultiContext.QualifyProperties (doAllQualifyPropertyTests)
 import Ampersand.Test.Multitable.StorageLayoutTests (doAllStorageLayoutTests)
+import Ampersand.Test.Names.IdWithoutTypeTest (idWithoutTypeTest)
 import Ampersand.Test.Normalizer.ConjunctSoundnessTests (doAllConjunctSoundnessTests)
 import Ampersand.Test.Parser.QuickChecks
 import Ampersand.Test.Population.XlsxRoundtripTests (doAllXlsxRoundtripTests)
@@ -32,6 +33,7 @@ import Ampersand.Types.Config (HasRunner)
 
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
 test = do
+  idWithoutTypeTest'
   storageLayoutTest
   enforceOperationTest
   conjunctSoundnessTest
@@ -50,6 +52,13 @@ test = do
   serveTest'
   twinTermsTest'
   regressionTest
+
+-- | The text by which the JSON files of a prototype name a concept keeps the dots of its name space.
+idWithoutTypeTest' :: (HasRunner env) => RIO env ()
+idWithoutTypeTest' = do
+  success <- idWithoutTypeTest
+  unless success
+    $ exitWith (SomeTestsFailed ["Test of the unique text of a name in a name space failed!"])
 
 -- | The HTTP/JSON service @ampersand serve@: every endpoint answered through
 --   the real application, without a network socket.
