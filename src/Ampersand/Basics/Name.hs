@@ -113,7 +113,12 @@ try2Name typ txt =
         foo (Right np) = np
         foo (Left (Right np)) = np
         foo (Left (Left err)) = fatal $ "all nameparts must be either a proper NamePart or a suggestion for a NamePart. " <> err
-    resultsOfParts = case reverse . splitOnDots $ txt of
+    -- A dot separates a name space from a name, and the name space of a name is a context.
+    -- A context stands in no other context, so the name of a context is one part, and a dot in it is no separator.
+    parts = case typ of
+      ContextName -> [txt]
+      _ -> splitOnDots txt
+    resultsOfParts = case reverse parts of
       [] -> []
       (h : tl) ->
         let lastPart = try2Namepart (handleFirstChar h)
@@ -140,7 +145,7 @@ try2Namepart t = case T.uncons t of
         Nothing -> Left $ Left $ "No valid characters in namepart: " <> t
         Just (h', tl') ->
           if isSafeIdChar True h'
-            then Right . NamePart $ Text1 h' tl'
+            then Left . Right . NamePart $ Text1 h' tl' -- a suggestion, because characters were left out
             else Left . Left $ "First character of namepart must be alphanumeric: " <> t
 
 suggestName :: NameType -> Text1 -> (Name, Maybe Label)

@@ -1,0 +1,6 @@
+CONTEXT Registry.Permits IN ENGLISH
+-- This test must fail because the name of a context holds no dot (issue #1783).
+-- A dot puts a name in the name space of a context, and a context stands in no other context.
+-- The parser says so, and suggests RegistryPermits LABEL "Registry.Permits".
+RELATION holds[Permit*Person]
+ENDCONTEXT

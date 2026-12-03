@@ -91,6 +91,29 @@ An alias cannot be a name space of Ampersand itself.
 
 *Impact in production:* none.
 
+**The name of a context is an identifier without a dot; a `LABEL` gives it a text for the documentation.**
+*DC-26 · decided · 2026-12-02 · issue [#1783](https://github.com/AmpersandTarski/Ampersand/issues/1783)*
+
+A context has an identifier as its name and optionally a `LABEL` with a string, like a concept, a pattern, a view and an interface.
+Unlike their names, the name of a context holds no dot: the parser refuses `CONTEXT Registry.Permits`,
+and says to write `CONTEXT RegistryPermits LABEL "Registry.Permits"`.
+A name in double quotes, the deprecated form, becomes the identifier of its letters and digits with the quoted text as its label,
+so `CONTEXT "Ver. 2 model"` is the context `Ver2model` with the label `"Ver. 2 model"`.
+
+*Considerations:*
+
+1. A dot separates a prefix from a name, and the prefix is the name of an included context (DC-3).
+   A context called `Registry.Permits` would make `Registry.Permits.Person` read as a context within a context,
+   and Ampersand has no contexts within contexts.
+2. The other names may hold a dot, because there the dot is that prefix: `FormalAmpersand.Relation` is the concept `Relation` of the context `FormalAmpersand`.
+3. Refusing the dot costs no script of this repository, because none uses one in the name of a context.
+4. The alternative was to keep reading a dotted name as a name space, as the compiler did until issue #1783.
+   It is rejected because a name space that names no included context is a reference to nothing.
+
+*Impact on the specification:* none; the rule is in the parser (`pName` in `Ampersand.Input.ADL1.ParsingLib`) and in `try2Name`, which reads the name of a context as one part.
+
+*Impact in production:* a script with a dot in the name of a context no longer compiles, and the message says what to write.
+
 **A prefix names a context that is included directly.**
 *DC-5 · decided · 2026-10-06*
 
