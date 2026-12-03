@@ -11,7 +11,7 @@ where
 import Ampersand.ADL1.PrettyPrinters (prettyPrint)
 import Ampersand.Basics
 import Ampersand.Core.AbstractSyntaxTree (A_RoleIsa (..), denoteRoleTerm, roleHierarchy)
-import Ampersand.Core.ParseTree (P_Context (..), P_Interface (..), P_RoleIsa (..), Role, Traced (..))
+import Ampersand.Core.ParseTree (P_Context (..), P_Interface (..), P_Pattern (..), P_RoleIsa (..), P_RoleRule (..), Role (..), Traced (..))
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
 import Ampersand.Input.Parsing (parseCtx)
 import Ampersand.Test.Parser.ArbitraryTree ()
@@ -36,7 +36,8 @@ doAllQuickCheckPropertyTests =
     [ doRoundtripTest,
       doObjectIdShorteningTest,
       doRoleTermTest,
-      doShortInterfaceTest
+      doShortInterfaceTest,
+      doRoleRuleTest
       -- More tests can be inserted here
     ]
   where
@@ -108,6 +109,34 @@ doObjectIdShorteningTest = do
           "distinct long ids stay distinct"
           (shortenObjectId (T.replicate 260 "x" <> "AAA") =/= shortenObjectId (T.replicate 260 "x" <> "BBB"))
       ]
+
+-- | A MAINTAINS statement keeps its roles, with their labels and whether each is a service, and its rules,
+--   when it is printed and parsed again. The roundtrip above checks only that the printed text parses;
+--   this property compares what it says, because a SERVICE that comes back as a ROLE still parses.
+doRoleRuleTest :: RIO env TestResult
+doRoleRuleTest = do
+  qcResult <- liftIO . quickCheckWithResult stdArgs {maxSize = 15} $ prop_roleRulesRoundtrip
+  pure
+    TestResult
+      { qcPropName = "A MAINTAINS statement keeps its roles, services and labels when printed and parsed.",
+        qcIsSuccess = isSuccess qcResult,
+        qcMessage = ["The prettyprinter must write SERVICE for a service and the LABEL of a role."],
+        qcQuickCheckResult = qcResult
+      }
+
+prop_roleRulesRoundtrip :: P_Context -> Property
+prop_roleRulesRoundtrip pCtx = case roundtrip pCtx of
+  Checked pCtx' _ -> roleRuleFacts pCtx === roleRuleFacts pCtx'
+  Errors _ -> property True -- that the printed text parses is the concern of prop_parserRoundtrip
+  where
+    roleRuleFacts :: P_Context -> [(Text, Maybe Text, Bool, Text)]
+    roleRuleFacts ctx =
+      L.sort
+        [ (fullName (rlName r), (\(Label l) -> l) <$> rlLbl r, rlIsService r, fullName rule)
+          | Maintain _ rs ruls <- ctx_rrules ctx <> concatMap pt_RRuls (ctx_pats ctx),
+            r <- NE.toList rs,
+            rule <- NE.toList ruls
+        ]
 
 prop_parserRoundtrip :: P_Context -> Bool
 prop_parserRoundtrip pCtx =
