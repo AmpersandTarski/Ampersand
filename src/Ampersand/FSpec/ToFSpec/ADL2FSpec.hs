@@ -292,7 +292,7 @@ makeFSpec env context =
             | otherwise -> rolesFromScript
           Identity _ -> []
           UnionDef _ -> []
-          Enforce ->
+          Enforce _ _ ->
             [ Role
                 { pos = origin r,
                   rlName = nameOfExecEngineRole,
@@ -309,7 +309,7 @@ makeFSpec env context =
         UserDefined -> True
         Propty _ _ -> False
         Identity _ -> False
-        Enforce -> False
+        Enforce _ _ -> False
         UnionDef _ -> False
     -- Lookup view by id in fSpec.
     lookupView' :: Name -> Maybe ViewDef
