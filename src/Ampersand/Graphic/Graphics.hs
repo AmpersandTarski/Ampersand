@@ -469,7 +469,7 @@ oscillation2Dot oc =
     -- term in AST notation; show the term in Ampersand syntax instead.
     nodeText :: Rule -> Text
     nodeText r = case rrkind r of
-      Enforce -> "ENFORCE: " <> showA (formalExpression r)
+      Enforce _ _ -> "ENFORCE: " <> showA (formalExpression r)
       _ -> label r
     shorten :: Text -> Text
     shorten t

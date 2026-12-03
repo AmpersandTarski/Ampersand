@@ -27,9 +27,9 @@ import Ampersand.Core.ShowAStruct (AStruct (showA))
 import Ampersand.FSpec.FSpec (violationsOfInvariants)
 import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.ToFSpec.CreateFspec (MetaModel (..), grindInto)
-import Ampersand.FSpec.Transformers (Transformer (..), transformersFormalAmpersand)
+import Ampersand.FSpec.Transformers (transformersFormalAmpersand)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, restoreContext)
+import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, metaPopulation, restoreContext)
 import Ampersand.Input.Parsing (parseFilesTransitive, parseFormalAmpersand)
 import Ampersand.Misc.HasClasses (Roots (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
@@ -173,20 +173,6 @@ measure listFile = do
       Restored fs -> fs `deepseq` o
       Unreadable m -> m `deepseq` o
       NotRestored m -> m `deepseq` o
-
-metaPopulation :: [Transformer] -> MetaPopulation
-metaPopulation ts =
-  Map.fromListWith
-    (<>)
-    [ ((fullName (tRel t), fullName (tSrc t), fullName (tTrg t)), [(atomText (ppLeft p), atomText (ppRight p)) | p <- tPairs t])
-      | t <- ts
-    ]
-  where
-    atomText :: PAtomValue -> Text
-    atomText v = case v of
-      ScriptString _ x -> x
-      ScriptInt _ i -> tshow i
-      other -> tshow other
 
 -- | Comparison 1: every relation of FormalAmpersand has the same pairs before and after the round trip.
 populationFindings :: FilePath -> MetaPopulation -> MetaPopulation -> [Finding]

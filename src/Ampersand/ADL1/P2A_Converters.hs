@@ -1343,7 +1343,7 @@ pCtx2aCtx
               xpr <- term2Expr env ci Nothing (PEqu pos' relTerm x)
               case xpr of
                 EEqu (EDcD rel, expr) -> return (toAEnforce rel expr)
-                EInc (EFlp (EDcD rel), expr) -> return (toAEnforce rel (flp expr))
+                EEqu (EFlp (EDcD rel), expr) -> return (toAEnforce rel (flp expr))
                 _ -> fatal "Alternative 3 in pEnforce2aEnforce."
           where
             relTerm = if isFlped then Prim (flp pRel) else Prim pRel
@@ -1370,17 +1370,17 @@ pCtx2aCtx
                 -- in NormalForms.hs (line 1457) which would introduce V (cartesian product).
                 -- Algebraically: (a \/ b) |- r <=> (a |- r) /\ (b |- r), so splitting is sound.
                 insPairs =
-                  [ mkRule "InsPair" subExpr (EInc (subExpr, EDcD rel))
+                  [ mkRule EnforceInsert "InsPair" subExpr (EInc (subExpr, EDcD rel))
                     | subExpr <- NE.toList (exprUni2list expr)
                   ]
                 -- ENFORCE r <: (a /\ b /\ ...) is split into separate rules:
                 --   r <: a, r <: b, ...
                 -- Algebraically: r |- (a /\ b) <=> (r |- a) /\ (r |- b), so splitting is sound.
                 delPairs =
-                  [ mkRule "DelPair" subExpr (EInc (EDcD rel, subExpr))
+                  [ mkRule EnforceDelete "DelPair" subExpr (EInc (EDcD rel, subExpr))
                     | subExpr <- NE.toList (exprIsc2list expr)
                   ]
-                mkRule command subExpr fExpr =
+                mkRule operation command subExpr fExpr =
                   Rule
                     { rrnm =
                         case try2Name RuleName $ "Compute" <> (tshow . abs . hash $ lbl') of
@@ -1400,7 +1400,7 @@ pCtx2aCtx
                                   PairViewExp pos' Tgt (EDcI (target rel))
                                 ],
                       rrpat = mPat,
-                      rrkind = Enforce,
+                      rrkind = Enforce operation rel,
                       -- Machine-generated rule from an ENFORCE statement: there is no
                       -- original (pre-typecheck) term. Record the generated expression.
                       rrOriginalTerm = tshow fExpr
