@@ -1,0 +1,6 @@
+CONTEXT "Ver. 2 model" IN ENGLISH
+-- A context name in double quotes is the deprecated form (issue #1783).
+-- The compiler warns and reads it as the identifier Ver2model with the label "Ver. 2 model":
+-- the dot is left out like the space, because a context stands in no other context.
+RELATION holds[Permit*Person]
+ENDCONTEXT
