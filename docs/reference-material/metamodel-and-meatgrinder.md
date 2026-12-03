@@ -59,6 +59,10 @@ the restored script, ground again, has the same meta-population as the original;
 its export (`ampersand export`) has the lines of the export of the original, populations aside;
 and it has the same metadata, which holds the statements about deployment, such as `FRONTEND`.
 The first comparison finds what the way back loses, the second what the meatgrinder never writes, and the third what neither of them writes.
+Two more checks guard the meatgrinder itself.
+The meta-population of every script, together with FormalAmpersand, must violate no invariant of FormalAmpersand,
+and a box must keep the order of its items when the script is restored without positions, as a box from an Atlas has none.
+A separate test sends each meta-population through a spreadsheet (`ampersand population --output-format XLSX`) and requires every pair back.
 
 A part of the language that FormalAmpersand does not hold yet has a script of its own in that folder, which the test expects to be restored and to differ.
 They are `IDENT`, `VIEW`, `ENFORCE`, a term of roles after `FOR`, `FRONTEND`, a system of contexts with `INCLUDES` and `NAMED`,

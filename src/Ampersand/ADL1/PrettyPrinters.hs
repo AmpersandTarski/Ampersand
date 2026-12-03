@@ -139,9 +139,16 @@ instance Pretty MetaData where
   pretty (MetaData _ nm val) =
     text "META" <+> quote (text1ToText nm) <+> quote val
 
+-- | A role is written after ROLE and a service after SERVICE, so a statement that has both becomes two.
 instance Pretty P_RoleRule where
   pretty (Maintain _ roles rules) =
-    text "ROLE" <+> listOf1 roles <+> text "MAINTAINS" <+> commas (NE.toList . fmap pretty $ rules)
+    vsep
+      [ text keyword <+> listOf1 rs <+> text "MAINTAINS" <+> commas (NE.toList . fmap pretty $ rules)
+        | (keyword, Just rs) <-
+            [ ("ROLE", NE.nonEmpty (NE.filter (not . rlIsService) roles)),
+              ("SERVICE", NE.nonEmpty (NE.filter rlIsService roles))
+            ]
+      ]
 
 instance Pretty P_RoleIsa where
   pretty (P_RoleIsa _ specs gen) =
@@ -158,8 +165,9 @@ instance Pretty RoleTerm where
       operand x@(RoleAtom _) = pretty x
       operand x = parens (pretty x)
 
+-- | Whether a role is a service shows in the statement around it (ROLE or SERVICE), not in the role itself.
 instance Pretty Role where
-  pretty (Role _ nm _ _) = pretty nm -- FIXME:This doesn't take into account the fact that a role could be a service.
+  pretty (Role _ nm lbl _) = maybe (pretty nm) ((pretty nm <+>) . pretty) lbl
 
 instance Pretty P_Pattern where
   pretty (P_Pat _ nm lbl rls gns dcs rruls risas reprs cds ids vds xps pop _ enfs) =

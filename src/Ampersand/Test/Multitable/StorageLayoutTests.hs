@@ -129,7 +129,35 @@ cases =
 doAllStorageLayoutTests :: (HasRunner env) => RIO env Bool
 doAllStorageLayoutTests = do
   results <- mapM runCase cases
-  pure (and results)
+  rootsReported <- twoRootsAreATypeError
+  pure (and results && rootsReported)
+
+-- | Concepts with a specialisation in common but no generalisation make a typology without a single
+--   most generic concept, which cannot be stored in one table. That is an error in the script:
+--   it is reported at the CLASSIFY statement and names both concepts, and is no internal error.
+twoRootsAreATypeError :: (HasRunner env) => RIO env Bool
+twoRootsAreATypeError = do
+  let fileName = "StorageLayoutTest.adl"
+      script = T.unlines ["CONTEXT Roots IN ENGLISH", "RELATION r[P*Q]", "CLASSIFY R IS P /\\ T", "ENDCONTEXT"]
+      caseName = "concepts with a specialisation and no generalisation in common are a type error at their CLASSIFY"
+  extendWith (defFSpecGenOpts (fileName NE.:| [])) $ case parseCtx fileName script of
+    Errors es -> failWith caseName ("could not be parsed: " <> tshow (NE.toList es))
+    Checked (pCtx, _) _ -> do
+      env <- ask
+      case pCtx2aCtx env pCtx of
+        Checked _ _ -> failWith caseName "the script was accepted"
+        Errors es
+          | all reported (NE.toList es) -> do
+              logInfo . display $ "✅ Passed: " <> caseName
+              pure True
+          | otherwise -> failWith caseName ("the error is not at the statement or does not name both concepts: " <> tshow (NE.toList es))
+  where
+    reported e = case T.lines (tshow e) of
+      firstLine : rest -> ":3:" `T.isInfixOf` firstLine && all (`T.isInfixOf` T.unlines rest) ["P", "T", "CLASSIFY"]
+      [] -> False
+    failWith nm msg = do
+      logError . display $ "❗❗❗ Failed: " <> nm <> ": " <> msg
+      pure False
 
 runCase :: (HasRunner env) => Case -> RIO env Bool
 runCase c = do

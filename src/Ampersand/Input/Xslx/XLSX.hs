@@ -26,7 +26,7 @@ import qualified RIO.Set as Set
 import qualified RIO.Text as T
 
 parseXlsxFile ::
-  (HasTrimXLSXOpts env) =>
+  (HasFSpecGenOpts env) =>
   Maybe FileKind ->
   FilePath ->
   RIO env (Guarded (P_Context, [XlsxIfcSheet]))
@@ -47,7 +47,7 @@ parseXlsxFile mFk file =
       [] -> fatal "Filename must not be empty."
       h : tl -> Text1 h (T.pack tl)
     xlsx2pContext ::
-      (HasTrimXLSXOpts env) =>
+      (HasFSpecGenOpts env) =>
       env ->
       Xlsx ->
       Guarded (P_Context, [XlsxIfcSheet])
@@ -361,10 +361,10 @@ toPops doTrim ns file x = map popForColumn (colNrs x)
                 Just ('~', rest) -> case T.uncons . T.reverse $ rest of
                   Nothing -> fatal "the `~` symbol should be preceded by a relation name. However, it just isn't there."
                   Just (h, tl) ->
-                    let (nm, _) = suggestName RelationName (Text1 h tl)
+                    let nm = relationNameIn (Text1 h tl)
                      in (withNameSpace ns nm, True)
                 Just (h, tl) ->
-                  let (nm, _) = suggestName RelationName . reverse1 $ Text1 h tl
+                  let nm = relationNameIn . reverse1 $ Text1 h tl
                       reverse1 :: Text1 -> Text1
                       reverse1 t1 = case T.uncons . T.reverse . text1ToText $ t1 of
                         Nothing -> fatal "Impossible: A Text1 cannot be empty"
@@ -600,6 +600,13 @@ unDelimit mDelimiter xs =
   case mDelimiter of
     Nothing -> [xs]
     (Just delimiter) -> map trim $ T.split (== delimiter) xs
+
+-- | The relation that a header names. A header that is a valid name stands for that relation as it is written,
+--   such as the headers that ampersand population writes; only a header that is no valid name is turned into one.
+relationNameIn :: Text1 -> Name
+relationNameIn t1 = case try2Name RelationName (text1ToText t1) of
+  Right (nm, _) -> nm
+  Left _ -> fst (suggestName RelationName t1)
 
 handleSpaces :: Bool -> Text -> Text
 handleSpaces doTrim = if doTrim then trim else id

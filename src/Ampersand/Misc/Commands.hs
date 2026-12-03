@@ -429,7 +429,7 @@ mkAction theAction opts =
   extendWith opts $ doOrDie theAction
 
 doOrDie ::
-  (HasDirOutput env, HasTrimXLSXOpts env, HasRunner env, HasFSpecGenOpts env) =>
+  (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) =>
   (FSpec -> RIO env b) ->
   RIO env b
 doOrDie theAction = do
@@ -491,8 +491,7 @@ doOrDie theAction = do
         $ err
 
 data Command
-  = AtlasImport
-  | Check
+  = Check
   | Daemon
   | Dataanalysis
   | Deploy
@@ -508,7 +507,6 @@ data Command
   | Validate
 
 instance Show Command where
-  show AtlasImport = "atlas-import"
   show Check = "check"
   show Daemon = "daemon"
   show Dataanalysis = "data-analysis"

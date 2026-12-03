@@ -2,7 +2,7 @@
 
 module Ampersand.Output.Population2Xlsx (fSpec2PopulationXlsx) where
 
-import Ampersand.ADL1 (AAtomValue (..), HasSignature (..), aavtxt)
+import Ampersand.ADL1 (AAtomPair (..), AAtomValue (..), Expression (..), HasSignature (..), aavtxt)
 import Ampersand.Basics
 import Ampersand.FSpec
 import Codec.Xlsx
@@ -41,7 +41,17 @@ plugs2Sheets fSpec = mapMaybe plug2sheet $ plugInfos fSpec
               if length (attributes plug) > 1
                 then Just $ headers <> content
                 else Nothing
-            BinSQL {} -> Just $ headers <> content
+            -- A link table holds one relation, so its sheet holds the pairs of that relation, source first,
+            -- whichever way round the table stores them.
+            BinSQL {} -> case dLkpTbl plug of
+              [store] ->
+                let rel = rsDcl store
+                 in Just
+                      $ [ map (toCell . Just) ["[" <> fullName (source rel) <> "]", fullName rel],
+                          map (toCell . Just) [fullName (source rel), fullName (target rel)]
+                        ]
+                      <> [[record2Cell (Just (apLeft p)), record2Cell (Just (apRight p))] | p <- toList (pairsInExpr fSpec (EDcD rel))]
+              _ -> Just $ headers <> content
           where
             headers :: [[Cell]]
             headers = L.transpose (zipWith (curry f) (True : L.repeat False) (NE.toList $ plugAttributes plug))
@@ -55,10 +65,21 @@ plugs2Sheets fSpec = mapMaybe plug2sheet $ plugInfos fSpec
                         then Just $ "[" <> (tshow . attSQLColName $ att) <> "]"
                         else Just
                           $ case plug of
-                            TblSQL {} -> tshow . attSQLColName $ att
+                            TblSQL {} -> columnHeader att
                             BinSQL {} -> tshow . sqlname $ plug,
                       Just . fullName . target . attExpr $ att
                     ]
+            -- The header of a column names the relation it holds, followed by ~ when the table is that of its target,
+            -- which is how the reader of a population in .xlsx tells the direction of the pairs.
+            columnHeader :: SqlAttribute -> Text
+            --   A column that holds the targets of a relation names it; one that holds its sources names it with ~.
+            columnHeader att =
+              case ( [s | s <- dLkpTbl plug, attSQLColName (rsTrgAtt s) == attSQLColName att],
+                     [s | s <- dLkpTbl plug, attSQLColName (rsSrcAtt s) == attSQLColName att]
+                   ) of
+                (store : _, _) -> fullName (rsDcl store)
+                ([], store : _) -> fullName (rsDcl store) <> "~"
+                ([], []) -> tshow (attSQLColName att)
             content = fmap record2Cells (tableContents fSpec plug)
             record2Cells :: [Maybe AAtomValue] -> [Cell]
             record2Cells = map record2Cell

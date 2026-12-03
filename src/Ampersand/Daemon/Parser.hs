@@ -21,7 +21,7 @@ import qualified RIO.NonEmpty as NE
 --   fail. It will return a tuple containing the Loads and a list of
 --   the filepaths that are read.
 parseProject ::
-  (HasDirOutput env, HasTrimXLSXOpts env, HasDaemonOpts env, HasRunner env) =>
+  (HasDirOutput env, HasDaemonOpts env, HasRunner env) =>
   FilePath ->
   RIO env ([Load], [FilePath])
 parseProject rootAdl = local (set rootFileL (Roots (rootAdl NE.:| []))) $ do

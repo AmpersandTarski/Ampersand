@@ -17,8 +17,8 @@
 --   * @GET  \/health@                     — liveness probe
 --   * @POST \/check@      {script}        — type-check a full ADL script
 --   * @POST \/translate@  {script,term}   — type-check a single term in the script's context
---   * @POST \/fspec@      {dump}          — validate an Atlas population dump
---   * @POST \/import@     {dump}          — reconstruct an .adl script from an Atlas population dump
+--   * @POST \/fspec@      {dump}          — validate a meta-population as a script
+--   * @POST \/import@     {dump}          — reconstruct an .adl script from a meta-population
 --   * @POST \/population@ {script[,name]} — the population of the script in terms of FormalAmpersand
 --   * @POST \/twin\/open@  {script[,name]} — make a twin of the script; its key and its population
 --   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs and the script
@@ -62,7 +62,6 @@ import System.Environment (lookupEnv)
 -- | The environment constraints needed to run the daemon parse pipeline.
 type ServeEnv env =
   ( HasDirOutput env,
-    HasTrimXLSXOpts env,
     HasDaemonOpts env,
     HasFSpecGenOpts env,
     HasRunner env
@@ -173,8 +172,8 @@ handleCheck busy = withDecoded $ \(CheckReq script) -> do
 
 handleFspec :: (ServeEnv env) => Busy -> BL.ByteString -> RIO env Reply
 handleFspec busy = withDecoded $ \(FspecReq dump) -> do
-  -- The parser dispatches a .json file to the Atlas importer, so checking the
-  -- dump as a .json file validates it as an Atlas population.
+  -- The parser reads a .json file as a meta-population, so checking the
+  -- dump as a .json file validates it as the script it restores.
   msgs <- checkText busy "script.json" dump
   pure $ resultResp msgs Nothing
 
@@ -184,7 +183,7 @@ handleTranslate busy = withDecoded $ \(TranslateReq script term) -> do
   pure $ resultResp msgs (Just term)
 
 -- | Reconstruct an .adl script from a population in terms of FormalAmpersand: the meta-population
---   that 'handlePopulation' gives, or the nested dump of an Atlas. Reuses the way back of the compiler
+--   that 'handlePopulation' gives. Reuses the way back of the compiler
 --   ('parseJsonScript') and the pretty-printer (showP), so the way back has no second implementation.
 handleImport :: Busy -> BL.ByteString -> RIO env Reply
 handleImport busy = withDecoded $ \(FspecReq dump) -> do

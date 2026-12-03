@@ -226,6 +226,7 @@ library
       Ampersand.Test
       Ampersand.Test.Express.ExpressParserTest
       Ampersand.Test.FormalAmpersand.RoundtripTests
+      Ampersand.Test.Population.XlsxRoundtripTests
       Ampersand.Test.IFC.IFCBinderTest
       Ampersand.Test.IFC.IFCRegressionTest
       Ampersand.Test.IFC.IFCWiringTest
@@ -277,7 +278,6 @@ library
       Ampersand.FSpec.Incremental.ZSet
       Ampersand.FSpec.Instances
       Ampersand.Input.Archi.ArchiAnalyze
-      Ampersand.Input.AtlasImport
       Ampersand.Input.FromMetaPopulation
       Ampersand.Input.SemWeb.Turtle
       Ampersand.Misc.Defaults

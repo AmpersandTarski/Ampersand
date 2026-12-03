@@ -184,7 +184,7 @@ makeGeneratedSqlPlugs env context neededConcepts = inspectedCandidateTables -- +
     -- The part of a typology that the contexts on one database own.
     split :: [Maybe Text] -> Typology -> [Typology]
     split onIt typol =
-      case makeTypologies (Set.unions (Set.toList (tyMultiTable typol))) (Graph.induce ((`elem` onIt) . ownerOfSet) (tyGrph typol)) of
+      case makeTypologies [] (Set.unions (Set.toList (tyMultiTable typol))) (Graph.induce ((`elem` onIt) . ownerOfSet) (tyGrph typol)) of
         Checked ts _ -> ts
         Errors _ -> fatal ("The concepts of one database in the typology of " <> tshow (tyroot typol) <> " have no single most generic concept.")
       where

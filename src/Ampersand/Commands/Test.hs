@@ -23,6 +23,7 @@ import Ampersand.Test.MultiContext.QualifyProperties (doAllQualifyPropertyTests)
 import Ampersand.Test.Multitable.StorageLayoutTests (doAllStorageLayoutTests)
 import Ampersand.Test.Normalizer.ConjunctSoundnessTests (doAllConjunctSoundnessTests)
 import Ampersand.Test.Parser.QuickChecks
+import Ampersand.Test.Population.XlsxRoundtripTests (doAllXlsxRoundtripTests)
 import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
@@ -36,6 +37,7 @@ test = do
   conjunctSoundnessTest
   parserRoundtripTest
   formalAmpersandRoundtripTest
+  xlsxRoundtripTest
   incrementalPropertyTest
   candidatePropertyTest
   costProfileTest
@@ -190,6 +192,17 @@ formalAmpersandRoundtripTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. The round trip over FormalAmpersand."
       exitWith (SomeTestsFailed ["The round trip over FormalAmpersand failed!"])
+
+-- | A population makes the round trip through a spreadsheet: every pair comes back, in its direction.
+xlsxRoundtripTest :: (HasRunner env) => RIO env ()
+xlsxRoundtripTest = do
+  logInfo "Starting the round trip of populations through a spreadsheet (.xlsx)."
+  success <- doAllXlsxRoundtripTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. The round trip of populations through a spreadsheet."
+      exitWith (SomeTestsFailed ["The round trip of populations through a spreadsheet failed!"])
 
 parserRoundtripTest :: (HasRunner env) => RIO env ()
 parserRoundtripTest = do
