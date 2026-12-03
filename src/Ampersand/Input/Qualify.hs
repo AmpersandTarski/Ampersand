@@ -453,7 +453,7 @@ asMeantIn sys k nm = fromMaybe nm (withoutOwnPrefix sys k nm)
 
 -- | Rename the names in the script of one context to the names of the joined context, and check its prefixes.
 relabel :: System -> (ContextKey -> NameSpace) -> ContextKey -> P_Context -> Guarded P_Context
-relabel sys labelOf k ctx = addWarnings (unused <> ownPrefixed) (checks *> pure (runIdentity (traverseNames (const (Identity . rename)) ctx)))
+relabel sys labelOf k ctx = addWarnings (unused <> ownPrefixed) (checks $> runIdentity (traverseNames (const (Identity . rename)) ctx))
   where
     proper = properPrefixes sys k
     improper = [p | (p, _) <- prefixesOf sys k, p `notElem` map fst proper]

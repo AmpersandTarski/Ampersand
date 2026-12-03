@@ -156,7 +156,8 @@ pNameWithOptionalLabelChecked check typ = properParser <|> deprecatedParser
         Left _ -> properParser <?> "A valid (unquoted!) " <> show typ
         Right (nm, lbl) -> do
           addParserWarning orig $ mkWarnText typ txt nm lbl
-          (\nm' -> (nm', lbl)) <$> check nm
+          nm' <- check nm
+          pure (nm', lbl)
 
 -- | The warning for a name in double quotes. It suggests the name and label that the compiler made of the text,
 --   so that whoever follows the suggestion gets the name the compiler uses.
@@ -1487,7 +1488,9 @@ pUnrestrictedText1 = (pSingleWord <|> pAnyKeyWord <|> pDoubleQuotedString1) <?> 
 
 -- | The name and label of a statement that declares a thing, after the check that the name holds no dot ('pDeclared').
 pDeclaredL :: NameType -> (Name, a) -> AmpParser (Name, a)
-pDeclaredL typ (nm, x) = (\nm' -> (nm', x)) <$> pDeclared typ nm
+pDeclaredL typ (nm, x) = do
+  nm' <- pDeclared typ nm
+  pure (nm', x)
 
 pNameWithOptionalLabelAndColon ::
   NameType ->
