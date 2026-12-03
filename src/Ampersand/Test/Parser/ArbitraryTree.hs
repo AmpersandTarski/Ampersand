@@ -66,6 +66,11 @@ uppercaseName = arbitrary `suchThat` (firstUppercase . namePartToText1 . localNa
     firstUppercase :: Text1 -> Bool
     firstUppercase (Text1 c _) = isUpper c
 
+-- | Generates the name of a context: one upper-case part, because a context stands in no other context,
+--   so its name has no name space and holds no dot.
+contextName :: Gen Name
+contextName = (\nm -> mkName ContextName (localName nm NE.:| [])) <$> uppercaseName
+
 makeObj :: ObjectKind -> Gen (P_BoxItem TermPrim)
 makeObj objectKind =
   oneof
@@ -192,7 +197,7 @@ instance Arbitrary P_Context where
     where
       arbitrary' =
         PCtx
-          <$> uppercaseName
+          <$> contextName
           <*> arbitrary
           <*> arbitrary
           <*> arbitrary
@@ -442,7 +447,7 @@ instance Arbitrary PConceptDef where
 instance Arbitrary DefinitionContainer where
   arbitrary =
     oneof
-      [ CONTEXT <$> uppercaseName,
+      [ CONTEXT <$> contextName,
         PATTERN <$> uppercaseName,
         Module <$> arbitrary
       ]
@@ -558,7 +563,7 @@ instance Arbitrary PRef2Obj where
         PRef2ViewDef <$> arbitrary,
         PRef2Pattern <$> uppercaseName,
         PRef2Interface <$> arbitrary,
-        PRef2Context <$> uppercaseName,
+        PRef2Context <$> contextName,
         PRef2Enforce <$> arbitrary,
         PRef2Role <$> arbitrary
       ]
