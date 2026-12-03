@@ -8,6 +8,8 @@ module Ampersand.FSpec.ToFSpec.CreateFspec
     --  , MetaModel(..)
     createFspec,
     pCtx2Fspec,
+    grindInto,
+    MetaModel (..),
     cartesianProductWarnings,
     --  , script
     --  , merge

@@ -28,7 +28,9 @@ import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.Transformers (Transformer (..), transformersFormalAmpersand)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
 import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, restoreContext)
-import Ampersand.Input.Parsing (parseFilesTransitive)
+import Ampersand.FSpec.FSpec (violationsOfInvariants)
+import Ampersand.FSpec.ToFSpec.CreateFspec (MetaModel (..), grindInto)
+import Ampersand.Input.Parsing (parseFilesTransitive, parseFormalAmpersand)
 import Ampersand.Misc.HasClasses (Roots (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Types.Config (HasRunner, extendWith)
@@ -86,8 +88,37 @@ outcomeOf file = do
         Checked (aCtx2, mp2) _ ->
           Restored (populationFindings file mp1 mp2 <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2)) <> metaFindings file aCtx1 aCtx2)
 
+-- | The meta-population of a script, together with FormalAmpersand, violates no invariant of FormalAmpersand.
+--   This validates the meatgrinder: a transformer that writes a wrong pair, or misses one, breaks a rule.
+--   It holds for every script, also for one whose way back is a known gap.
+faRuleViolations :: (HasRunner env) => FilePath -> RIO env [Text]
+faRuleViolations file = extendWith (defFSpecGenOpts (file NE.:| [])) $ do
+  env <- ask
+  (_, parsed) <- parseFilesTransitive (Roots (file NE.:| []))
+  case parsed >>= pCtx2aCtx env of
+    Errors _ -> pure [] -- the round trip reports a script that does not compile
+    Checked aCtx _ -> do
+      formalAmpersand <- parseFormalAmpersand
+      meta <- grindInto FormalAmpersand (pure (makeFSpec env aCtx))
+      pure $ case (\fa m -> makeFSpec env <$> pCtx2aCtx env (fa `mergeContexts` m)) <$> formalAmpersand <*> meta of
+        Errors es -> ["FormalAmpersand with the meta-population does not compile: " <> T.intercalate "; " (tshow <$> NE.toList es)]
+        Checked (Errors es) _ -> ["FormalAmpersand with the meta-population does not compile: " <> T.intercalate "; " (tshow <$> NE.toList es)]
+        Checked (Checked fSpec _) _ ->
+          [ fullName r <> " (" <> tshow (origin r) <> "): " <> tshow (Set.size vs) <> " violations, for instance " <> T.intercalate ", " (pairText <$> take 2 (toList vs))
+            | (r, vs) <- violationsOfInvariants fSpec
+          ]
+  where
+    pairText p = "(" <> showValADL (apLeft p) <> ", " <> showValADL (apRight p) <> ")"
+
 roundtrip :: (HasRunner env) => FilePath -> RIO env Bool
 roundtrip file = do
+  violations <- faRuleViolations file
+  mapM_ (\v -> logError . display $ "❗ " <> T.pack file <> " (rules of FormalAmpersand): " <> v) violations
+  restored <- roundtripOnly file
+  pure (null violations && restored)
+
+roundtripOnly :: (HasRunner env) => FilePath -> RIO env Bool
+roundtripOnly file = do
   outcome <- outcomeOf file
   case (lookup (takeFileName file) knownGaps, outcome) of
     (Nothing, Restored []) -> do
