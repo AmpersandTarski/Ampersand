@@ -1,0 +1,6 @@
+CONTEXT Fail INCLUDES Registry FROM "../contexts/registry.adl" AS Reg
+CONTEXT Fail IN ENGLISH
+-- A RELATION statement declares a relation in its own context, so its name holds no dot.
+-- Reg.phone would otherwise become a relation of the register, which the register does not declare.
+RELATION Reg.phone[Reg.Person*Phone] [UNI]
+ENDCONTEXT

@@ -62,6 +62,7 @@ module Ampersand.Input.ADL1.CtxError
     mkDerivedViewClosureWarning,
     mkDerivedViewWriteWarning,
     mkUnusedInclusionWarning,
+    mkOwnPrefixWarning,
     mkNoApplicationWarning,
     mkOrphanedRepresentWarning,
     mustBeBound,
@@ -762,6 +763,17 @@ mkUnusedInclusionWarning orig includer included =
       "\n  "
       [ "The context " <> includer <> " includes the context " <> included <> " and refers to nothing in it.",
         "You can leave the inclusion out."
+      ]
+
+-- | A name whose prefix is the name of the context in which it stands refers to a thing of that context,
+--   which the name without the prefix refers to as well.
+mkOwnPrefixWarning :: Origin -> Text -> Text -> Text -> Warning
+mkOwnPrefixWarning orig ctx full plain =
+  Warning orig
+    $ T.intercalate
+      "\n  "
+      [ "The name " <> full <> " refers to the context " <> ctx <> " itself, in which it stands.",
+        "The prefix " <> ctx <> " is superfluous, so you can write " <> plain <> "."
       ]
 
 -- | A context that shares its database with the context that installs it has no application of its own,

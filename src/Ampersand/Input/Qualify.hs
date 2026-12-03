@@ -418,7 +418,7 @@ flattenSystem sys = do
             Just t <- [L.lookup h (properPrefixes sys k)],
             let ruleName = withNameSpace rest (mkName (nameType nm) (localName nm NE.:| [])),
             Just owner <- [Map.lookup t (sysNodes sys)],
-            ruleName `notElem` concatMap (NE.toList . mRules) (roleRulesOf (nodeCtx owner))
+            ruleName `notElem` map (asMeantIn sys t) (concatMap (NE.toList . mRules) (roleRulesOf (nodeCtx owner)))
         ]
     roleRulesOf ctx = ctx_rrules ctx <> concatMap pt_RRuls (ctx_pats ctx)
     posOf k = fromMaybe OriginUnknown (listToMaybe (maybe [] (ctx_pos . nodeCtx) (Map.lookup k (sysNodes sys))))
@@ -435,26 +435,48 @@ flattenSystem sys = do
       PRef2Interface _ -> True
       _ -> False
 
+-- | A name whose prefix is the name of the context in which it stands refers to a thing of that context.
+--   The result is the name without that prefix, or Nothing if the name has no such prefix.
+--   An included context with the same name takes precedence: then the prefix refers to that context.
+withoutOwnPrefix :: System -> ContextKey -> Name -> Maybe Name
+withoutOwnPrefix sys k nm = case nameSpaceOf nm of
+  h : rest
+    | not (isReservedName nm),
+      namePartToText h == snd k,
+      h `notElem` map fst (prefixesOf sys k) ->
+        Just (withNameSpace rest (mkName (nameType nm) (localName nm NE.:| [])))
+  _ -> Nothing
+
+-- | The name as the context k means it: without the prefix that names k itself.
+asMeantIn :: System -> ContextKey -> Name -> Name
+asMeantIn sys k nm = fromMaybe nm (withoutOwnPrefix sys k nm)
+
 -- | Rename the names in the script of one context to the names of the joined context, and check its prefixes.
 relabel :: System -> (ContextKey -> NameSpace) -> ContextKey -> P_Context -> Guarded P_Context
-relabel sys labelOf k ctx = addWarnings unused (checks *> pure (runIdentity (traverseNames (const (Identity . rename)) ctx)))
+relabel sys labelOf k ctx = addWarnings (unused <> ownPrefixed) (checks $> runIdentity (traverseNames (const (Identity . rename)) ctx))
   where
     proper = properPrefixes sys k
     improper = [p | (p, _) <- prefixesOf sys k, p `notElem` map fst proper]
     targetOf nm = case nameSpaceOf nm of
       h : _ -> L.lookup h proper
       [] -> Nothing
+    hasOwnPrefix = isJust . withoutOwnPrefix sys k
     rename nm
       | isReservedName nm = nm
+      | Just nm' <- withoutOwnPrefix sys k nm = withNameSpace (labelOf k) nm'
       | otherwise = case (nameSpaceOf nm, targetOf nm) of
           (_ : rest, Just t) -> withNameSpace (labelOf t <> rest) (plain nm)
           _ -> withNameSpace (labelOf k) nm
+    ownPrefixed =
+      [ mkOwnPrefixWarning (fromMaybe OriginUnknown (listToMaybe (ctx_pos ctx))) (snd k) (fullName nm) (fullName (withoutPrefix nm))
+        | nm <- L.nub [nm | (_, nm) <- uses, hasOwnPrefix nm]
+      ]
     plain nm = mkName (nameType nm) (localName nm NE.:| [])
     withoutPrefix nm = withNameSpace (drop 1 (nameSpaceOf nm)) (plain nm)
     uses = getConst (traverseNames (\use nm -> Const [(use, nm)]) ctx)
     ownConcepts t = case Map.lookup t (sysNodes sys) of
       Nothing -> Set.empty
-      Just n -> Set.filter (isNothing . targetOfIn t) (conceptNamesOf (nodeCtx n))
+      Just n -> Set.map (asMeantIn sys t) (Set.filter (isNothing . targetOfIn t) (conceptNamesOf (nodeCtx n)))
     targetOfIn t nm = case nameSpaceOf nm of
       h : _ -> L.lookup h (properPrefixes sys t)
       [] -> Nothing

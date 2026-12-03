@@ -9,7 +9,9 @@
 --   * a context that includes nothing is joined to itself;
 --   * an included context contributes its names with the prefix, and nothing else;
 --   * a context that is reached along two paths contributes its names once;
---   * the renamed context can be printed and parsed again.
+--   * a name whose prefix is the name of its own context refers to the thing without that prefix;
+--   * a context whose references carry a prefix can be printed and parsed again,
+--     and the parser refuses a relation that is declared with a prefix.
 --
 --   They are the executable counterparts of the theorems on references
 --   in the Lean session @proofs/multicontext@ (proof-track claim PRF-11).
@@ -60,10 +62,12 @@ properties =
     ("Two aliases yield disjoint names.", property prop_disjoint),
     ("A nested include yields the names of both aliases.", property prop_nested),
     ("The name of the context and the kinds of names are preserved.", property prop_preserves),
-    ("A qualified context can be printed and parsed again.", property prop_roundtrip),
+    ("A context whose references carry a prefix can be printed and parsed again.", property prop_roundtrip),
+    ("The parser refuses a relation that is declared with a prefix.", property prop_prefixedDeclaration),
     ("The concept names are among the names.", property prop_conceptNames),
     ("A context that includes nothing is joined to itself.", property prop_noInclusion),
     ("An included context contributes its names with the prefix.", property prop_included),
+    ("A name with the name of its own context as prefix refers to the name without it.", property prop_ownPrefix),
     ("A context that is reached along two paths contributes its names once.", property prop_diamond)
   ]
 
@@ -141,8 +145,10 @@ prop_preserves (Alias a) ctx =
         length (ctx_enfs c)
       ]
 
--- | Printing a qualified context yields a script that the parser accepts,
+-- | Printing a context whose references carry a prefix yields a script that the parser accepts,
 --   and in which the same names occur.
+--   The things it declares keep their names: a statement declares a thing in its own context,
+--   so the name it declares holds no dot ('prop_prefixedDeclaration').
 prop_roundtrip :: Alias -> P_Context -> Property
 prop_roundtrip (Alias a) ctx =
   case parseCtx "qualified context" (prettyPrint ctx') of
@@ -157,7 +163,7 @@ prop_roundtrip (Alias a) ctx =
         found = Set.fromList (map fullName (namesOf (withoutContainers parsed)))
         expected = Set.fromList (map fullName (namesOf (withoutContainers ctx')))
   where
-    ctx' = qualifyContext [a] ctx
+    ctx' = declaredAsWritten ctx (qualifyContext [a] ctx)
     -- A concept definition records the pattern in which it was written.
     -- A script does not print that name: the parser derives it from the place of the definition.
     -- An arbitrary context can record a pattern that does not exist, so the comparison leaves it out.
@@ -173,6 +179,47 @@ prop_roundtrip (Alias a) ctx =
         untyped pop = case pop of
           P_RelPopu {} -> pop {p_src = Nothing, p_tgt = Nothing}
           P_CptPopu {} -> pop
+
+-- | The context with prefixed names, in which every thing that a statement declares has the name of the original.
+declaredAsWritten :: P_Context -> P_Context -> P_Context
+declaredAsWritten orig ctx =
+  ctx
+    { ctx_pats = zipWith pattern' (ctx_pats orig) (ctx_pats ctx),
+      ctx_rs = zipWith rule (ctx_rs orig) (ctx_rs ctx),
+      ctx_ds = zipWith relation (ctx_ds orig) (ctx_ds ctx),
+      ctx_cs = zipWith conceptDef (ctx_cs orig) (ctx_cs ctx),
+      ctx_ks = zipWith ident (ctx_ks orig) (ctx_ks ctx),
+      ctx_vs = zipWith viewDef (ctx_vs orig) (ctx_vs ctx),
+      ctx_ifcs = zipWith interface (ctx_ifcs orig) (ctx_ifcs ctx),
+      ctx_enfs = zipWith enforce (ctx_enfs orig) (ctx_enfs ctx)
+    }
+  where
+    pattern' o p =
+      p
+        { pt_nm = pt_nm o,
+          pt_rls = zipWith rule (pt_rls o) (pt_rls p),
+          pt_dcs = zipWith relation (pt_dcs o) (pt_dcs p),
+          pt_cds = zipWith conceptDef (pt_cds o) (pt_cds p),
+          pt_ids = zipWith ident (pt_ids o) (pt_ids p),
+          pt_vds = zipWith viewDef (pt_vds o) (pt_vds p),
+          pt_enfs = zipWith enforce (pt_enfs o) (pt_enfs p)
+        }
+    rule o r = r {rr_nm = rr_nm o}
+    relation o d = d {dec_nm = dec_nm o}
+    conceptDef o cd = cd {cdname = cdname o}
+    ident o i = i {ix_name = ix_name o}
+    viewDef o v = v {vd_nm = vd_nm o}
+    interface o i = i {ifc_Name = ifc_Name o}
+    enforce o e = e {penfNm = penfNm o}
+
+-- | A statement declares a thing in its own context, so the parser refuses a relation whose name has a prefix.
+prop_prefixedDeclaration :: Alias -> P_Context -> P_Relation -> Property
+prop_prefixedDeclaration (Alias a) base rel =
+  case parseCtx "prefixed declaration" (prettyPrint ctx) of
+    Errors _ -> property True
+    Checked _ _ -> counterexample (T.unpack (prettyPrint ctx)) False
+  where
+    ctx = qualifyContext [a] ((emptied base) {ctx_ds = [rel]})
 
 prop_conceptNames :: P_Context -> Property
 prop_conceptNames ctx =
@@ -237,11 +284,12 @@ joined sys check = case flattenSystem sys of
 
 prop_noInclusion :: P_Context -> Property
 prop_noInclusion ctx =
-  joined (systemOf [("V", ctx)] []) $ \result ->
-    conjoin
-      [ namesOf result === namesOf ctx,
-        length (ctx_metas result) === length (ctx_metas ctx)
-      ]
+  withoutOwnPrefixes "V" ctx ==>
+    joined (systemOf [("V", ctx)] []) $ \result ->
+      conjoin
+        [ namesOf result === namesOf ctx,
+          length (ctx_metas result) === length (ctx_metas ctx)
+        ]
 
 -- | An arbitrary context can declare two views, rules or interfaces with the same name and no position.
 --   The compiler tells such declarations apart by their position, and gives up on them when it joins contexts.
@@ -256,10 +304,30 @@ withoutDoubles ctx =
 
 prop_included :: Alias -> P_Context -> Property
 prop_included (Alias a) arbitraryCtx =
-  joined (systemOf [("V", emptied ctx), ("J", ctx)] [("V", "J", a)]) $ \result ->
-    Set.fromList (namesOf result) === Set.fromList (namesOf (qualifyContext [a] (withoutInterfaces ctx)))
+  withoutOwnPrefixes "J" ctx ==>
+    joined (systemOf [("V", emptied ctx), ("J", ctx)] [("V", "J", a)])
+      $ \result ->
+        Set.fromList (namesOf result) === Set.fromList (namesOf (qualifyContext [a] (withoutInterfaces ctx)))
   where
     ctx = withoutDoubles arbitraryCtx
+
+-- | A name whose prefix is the name of its own context refers to a thing of that context.
+--   So giving every name of a context the name of that context as a prefix changes no name of the joined context.
+prop_ownPrefix :: P_Context -> Property
+prop_ownPrefix arbitraryCtx =
+  withoutOwnPrefixes "J" ctx ==>
+    joined (systemOf [("J", qualifyContext [own] ctx)] [])
+      $ \result -> namesOf result === namesOf ctx
+  where
+    ctx = withoutDoubles arbitraryCtx
+    own = case try2Namepart "J" of
+      Right np -> np
+      _ -> fatal "J is a name part"
+
+-- | No name of the context has the given name of the context as its first prefix.
+--   An arbitrary context can have such a name, which then refers to the context itself ('prop_ownPrefix').
+withoutOwnPrefixes :: Text -> P_Context -> Bool
+withoutOwnPrefixes own ctx = and [take 1 (map namePartToText (nameSpaceOf nm)) /= [own] | nm <- namesOf ctx]
 
 prop_diamond :: Alias -> Alias -> Alias -> P_Context -> Property
 prop_diamond (Alias b) (Alias c) (Alias d) arbitraryCtx =
