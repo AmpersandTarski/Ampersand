@@ -14,6 +14,8 @@ module Ampersand.Input.FromMetaPopulation
     RelKey,
     metaPopulation,
     restoreContext,
+    metaPopulationFromJSON,
+    parseJsonScript,
   )
 where
 
@@ -23,6 +25,11 @@ import Ampersand.FSpec.Transformers (Transformer (..))
 import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
 import Ampersand.Input.ADL1.Parser (pRule, pTerm)
 import Ampersand.Input.ADL1.ParsingLib (AmpParser, pEndOfFile, runParser)
+import Ampersand.Input.AtlasImport (parseJsonFile)
+import qualified Data.Aeson as JSON
+import qualified Data.Aeson.KeyMap as KM
+import qualified RIO.ByteString as B
+import qualified RIO.ByteString.Lazy as BL
 import qualified RIO.List as L
 import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
@@ -51,6 +58,44 @@ metaPopulation ts =
       ScriptString _ x -> x
       ScriptInt _ i -> tshow i
       other -> tshow other
+
+-- | Read a script from a .json file: a meta-population, as @ampersand population --output-format JSON@
+--   writes it, is restored with 'restoreContext'; any other JSON is read as the nested dump of an Atlas.
+parseJsonScript :: FilePath -> RIO env (Guarded P_Context)
+parseJsonScript fp = do
+  contents <- B.readFile fp
+  case metaPopulationFromJSON (BL.fromStrict contents) of
+    Just gMp -> pure (gMp >>= restoreContext)
+    Nothing -> parseJsonFile fp
+
+-- | The meta-population in the JSON that @ampersand population --output-format JSON@ writes:
+--   an object with the atoms of every concept and the pairs of every relation.
+--   'Nothing' means that the text is no such object.
+metaPopulationFromJSON :: BL.ByteString -> Maybe (Guarded MetaPopulation)
+metaPopulationFromJSON bytes = case JSON.decode bytes of
+  Just (JSON.Object o)
+    | Just (JSON.Array links) <- KM.lookup "links" o,
+      KM.member "atoms" o ->
+        Just (Map.fromListWith (flip (<>)) <$> traverse relationPairs (toList links))
+  _ -> Nothing
+  where
+    relationPairs :: JSON.Value -> Guarded (RelKey, [(Text, Text)])
+    relationPairs v = case v of
+      JSON.Object r
+        | Just (JSON.String rel) <- KM.lookup "relation" r,
+          Just (JSON.Array ps) <- KM.lookup "links" r,
+          Just key <- relKey rel ->
+            pure (key, [(s, t) | JSON.Object p <- toList ps, Just (JSON.String s) <- [KM.lookup "src" p], Just (JSON.String t) <- [KM.lookup "tgt" p]])
+      _ -> mkGenericParserError OriginAtlas ("A relation in the meta-population cannot be read: " <> tshow v)
+    -- A relation is written as name[source*target].
+    relKey :: Text -> Maybe RelKey
+    relKey t = case T.break (== '[') t of
+      (nm, rest)
+        | Just inner <- T.stripSuffix "]" =<< T.stripPrefix "[" rest,
+          (s, st) <- T.break (== '*') inner,
+          Just tgt <- T.stripPrefix "*" st ->
+            Just (nm, s, tgt)
+      _ -> Nothing
 
 -- | Restore the script from its meta-population.
 restoreContext :: MetaPopulation -> Guarded P_Context

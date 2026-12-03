@@ -37,8 +37,7 @@ import Ampersand.Daemon.Parser (parseProject)
 import Ampersand.Daemon.Types (Load (..), Severity (..), isMessage)
 import Ampersand.FSpec.ToFSpec.CreateFspec (createFspec)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.AtlasImport (parseJsonFile)
-import Ampersand.Input.FromMetaPopulation (RelKey)
+import Ampersand.Input.FromMetaPopulation (RelKey, parseJsonScript)
 import Ampersand.Input.Parsing (parseFilesTransitive)
 import Ampersand.Misc.HasClasses
 import Ampersand.Output.ToJSON.ToJson (populationToJSON)
@@ -184,12 +183,12 @@ handleTranslate busy = withDecoded $ \(TranslateReq script term) -> do
   msgs <- checkText busy "script.adl" (spliceProbe script term)
   pure $ resultResp msgs (Just term)
 
--- | Reconstruct an .adl script from an Atlas population dump. Reuses the
---   compiler's AtlasImport (JSON -> P_Context) and the pretty-printer (showP),
---   so the way back from population to text has no second implementation.
+-- | Reconstruct an .adl script from a population in terms of FormalAmpersand: the meta-population
+--   that 'handlePopulation' gives, or the nested dump of an Atlas. Reuses the way back of the compiler
+--   ('parseJsonScript') and the pretty-printer (showP), so the way back has no second implementation.
 handleImport :: Busy -> BL.ByteString -> RIO env Reply
 handleImport busy = withDecoded $ \(FspecReq dump) -> do
-  result <- withScript busy "script.json" dump parseJsonFile
+  result <- withScript busy "script.json" dump parseJsonScript
   pure $ case result of
     Checked ctx _ ->
       jsonResp status200 (JSON.object ["ok" .= True, "adl" .= showP ctx])

@@ -54,6 +54,16 @@ beschikbaar. Dan hoef je niet te wachten tot de hele regressie klaar is."
   On 20 October 2026 Stef wrote, after `NAMED` had been added to the parser only:
   "Je bent vergeten de quickcheck op de syntax in de regressietest aan te passen.
   Zie het nieuwe issue van Han." (issue #1736).
+- `stack test` also runs the round trip over FormalAmpersand: it grinds the scripts in
+  `testing/Travis/testcases/FormalAmpersandRoundtrip/` into a meta-population,
+  restores a script from it (`src/Ampersand/Input/FromMetaPopulation.hs`)
+  and compares the two; everything comes back except the atoms.
+  The round trip is the test of the meatgrinder, so a change of the metamodel
+  also changes `FromMetaPopulation.hs`
+  (`docs/reference-material/metamodel-and-meatgrinder.md`).
+  On 30 November 2026 a session that searched for the round trip found nothing;
+  Stef: "Het verrast me dat je daar niets van hebt teruggevonden."
+  An older restore path, `src/Ampersand/Input/AtlasImport.hs`, reads the Atlas export of RAP.
 
 ## Debugging & development
 
@@ -145,6 +155,10 @@ het prototype-framework raken moet die repo daar doen", and later that day
 - The documentation site (Docusaurus) is assembled from the `docs/` folders of
   several repositories. Ampersand's docs are published from the **`documentation`**
   branch, not `main`.
+  A task that updates the documentation therefore starts from `origin/documentation`,
+  not from the branch the checkout happens to be on.
+  On 30 November 2026 a session planned a documentation update for v6.0.2 from the branch
+  `migration-plan`; Stef: "Sorry, niet migration-plan maar origin/documentation uiteraard."
 - Internal or work-in-progress notes must not be published. Put them under a
   `_`-prefixed path (e.g. `docs/_notes/`); Docusaurus excludes `_`-prefixed files by
   default. Long-lived developer notes live in `memorybank/`.

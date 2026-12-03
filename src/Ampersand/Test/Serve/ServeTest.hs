@@ -143,6 +143,11 @@ endpointChecks service = do
   population1 <- post "population" ["script" JSON..= goodScript]
   population2 <- post "population" ["script" JSON..= goodScript]
   populationBad <- post "population" ["script" JSON..= badScript]
+  -- The round trip over FormalAmpersand through the service: what /population gives, /import turns back into a script.
+  importBack <- post "import" ["dump" JSON..= decodeUtf8Lenient (BL.toStrict (snd population1))]
+  checkBack <- case field "adl" importBack of
+    Just (JSON.String adl) -> post "check" ["script" JSON..= adl]
+    _ -> pure importBack
   simultaneous <- replicateConcurrently 8 (post "check" ["script" JSON..= goodScript])
   outside <- (</> outsideFile) <$> getTemporaryDirectory
   (includeAbsolute, includeClimbing, includePopulation) <-
@@ -180,6 +185,13 @@ endpointChecks service = do
       ("/population yields the atoms of the population", isJust (field "atoms" population1)),
       ("/population yields the same answer for the same script", snd population1 == snd population2),
       ("/population rejects a script with a type error", isNotOk populationBad),
+      ("/import restores a script from what /population gives", isOk importBack),
+      ( "the script that /import restores has the relations of the original",
+        case field "adl" importBack of
+          Just (JSON.String adl) -> all (`T.isInfixOf` adl) ["owner[Book*Person]", "title[Book*Title]"]
+          _ -> False
+      ),
+      ("the script that /import restores compiles", isOk checkBack),
       ("equal requests at the same moment all get the answer", all isOk simultaneous),
       ( "a script is written in a scratch directory of its own",
         not (null scratchDirs) && all (L.isPrefixOf "ampersand-serve-" . takeFileName) scratchDirs
