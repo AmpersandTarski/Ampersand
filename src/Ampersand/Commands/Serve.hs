@@ -20,6 +20,8 @@
 --   * @POST \/fspec@      {dump}          — validate an Atlas population dump
 --   * @POST \/import@     {dump}          — reconstruct an .adl script from an Atlas population dump
 --   * @POST \/population@ {script[,name]} — the population of the script in terms of FormalAmpersand
+--   * @POST \/twin\/open@  {script[,name]} — make a twin of the script; its key and its population
+--   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs and the script
 module Ampersand.Commands.Serve
   ( runServe,
     newService,
@@ -35,9 +37,11 @@ import Ampersand.Daemon.Parser (parseProject)
 import Ampersand.Daemon.Types (Load (..), Severity (..), isMessage)
 import Ampersand.FSpec.ToFSpec.CreateFspec (createFspec)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.FromMetaPopulation (parseJsonScript)
+import Ampersand.Input.FromMetaPopulation (RelKey, parseJsonScript)
+import Ampersand.Input.Parsing (parseFilesTransitive)
 import Ampersand.Misc.HasClasses
 import Ampersand.Output.ToJSON.ToJson (populationToJSON)
+import Ampersand.Twin.Twin (Delta (..), Edit (..), Twin (..), applyEdits, compileTwin, delta)
 import Ampersand.Types.Config (ExtendedRunner, HasRunner)
 import Data.Aeson ((.:), (.:?), (.=))
 import qualified Data.Aeson as JSON
@@ -48,6 +52,8 @@ import qualified Network.Wai.Handler.Warp as Warp
 import qualified RIO.ByteString.Lazy as BL
 import RIO.Directory (createDirectoryIfMissing, getTemporaryDirectory, removeDirectoryRecursive)
 import RIO.FilePath ((</>))
+import qualified RIO.List as L
+import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
@@ -65,6 +71,14 @@ type ServeEnv env =
 -- | The scratch directories that a request is working in right now. A request
 --   waits while another request holds the directory it needs; see 'withScript'.
 type Busy = TVar (Set FilePath)
+
+-- | The twins the service holds, by key, each with the moment it was last asked for.
+--   The service forgets the twin asked for longest ago once it holds more than 'twinLimit',
+--   so a dry run that nobody commits does not stay forever.
+type Twins = TVar (Map Text (Int, Twin), Int)
+
+twinLimit :: Int
+twinLimit = 256
 
 -- | Entry point, wired into the CLI as @ampersand serve@. Reuses 'DaemonOpts'
 --   (so 'parseProject' is satisfied) and listens on @AMPERSAND_SERVE_PORT@
@@ -87,6 +101,7 @@ type Reply = (Status, BL.ByteString)
 newService :: (ServeEnv env) => env -> IO (Method -> [Text] -> BL.ByteString -> IO Reply)
 newService env0 = do
   busy <- newTVarIO Set.empty
+  twins <- newTVarIO (Map.empty, 0)
   -- The service compiles scripts of callers it does not know, so a script may
   -- only INCLUDE files from the scratch directory of its own request.
   let env = set confineIncludesL True env0
@@ -98,6 +113,8 @@ newService env0 = do
     ("POST", ["fspec"]) -> runRIO env (handleFspec busy body)
     ("POST", ["import"]) -> runRIO env (handleImport busy body)
     ("POST", ["population"]) -> runRIO env (handlePopulation busy body)
+    ("POST", ["twin", "open"]) -> runRIO env (handleTwinOpen busy twins body)
+    ("POST", ["twin", "edit"]) -> runRIO env (handleTwinEdit twins body)
     _ -> pure $ jsonResp status404 (JSON.object ["error" .= ("not found" :: Text)])
 
 waiApp :: (Method -> [Text] -> BL.ByteString -> IO Reply) -> Wai.Application
@@ -133,6 +150,19 @@ data TranslateReq = TranslateReq Text Text
 instance JSON.FromJSON TranslateReq where
   parseJSON = JSON.withObject "TranslateReq" $ \v ->
     TranslateReq <$> v .: "script" <*> v .: "term"
+
+-- | @{key, edits: [{op: "renameRelation", relation, name}]}@: the edits apply in order, as one transaction.
+data TwinEditReq = TwinEditReq Text [Edit]
+
+instance JSON.FromJSON TwinEditReq where
+  parseJSON = JSON.withObject "TwinEditReq" $ \v ->
+    TwinEditReq <$> v .: "key" <*> (v .: "edits" >>= traverse edit)
+    where
+      edit = JSON.withObject "Edit" $ \e -> do
+        op <- e .: "op"
+        case op :: Text of
+          "renameRelation" -> RenameRelation <$> e .: "relation" <*> e .: "name"
+          _ -> fail ("unknown edit " <> T.unpack op)
 
 -- Handlers ------------------------------------------------------------------
 
@@ -185,6 +215,83 @@ handlePopulation busy = withDecoded $ \(PopulationReq script mName) ->
           $ jsonResp
             status200
             (JSON.object ["ok" .= False, "diagnostics" .= map tshow (NE.toList errs)])
+
+-- | Make a twin of a script, keep it, and answer its key and its population,
+--   as pairs per relation of FormalAmpersand.
+handleTwinOpen :: (ServeEnv env) => Busy -> Twins -> BL.ByteString -> RIO env Reply
+handleTwinOpen busy twins = withDecoded $ \(PopulationReq script mName) -> do
+  result <- withScript busy (safeName mName) script $ \fp -> do
+    let roots = Roots (fp NE.:| [])
+    (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
+    env <- ask
+    pure (parsed >>= compileTwin env)
+  case result of
+    Checked twin _ -> do
+      remember twins twin
+      pure
+        $ jsonResp status200
+        $ JSON.object ["ok" .= True, "key" .= twinKey twin, "population" .= pairsJSON (twinPopulation twin)]
+    Errors errs -> pure (diagnosticsResp (NE.toList errs))
+
+-- | Apply edits to the twin with the given key.
+--   When the result typechecks, the service keeps it as a new twin next to the old one,
+--   and answers its key, the pairs the Atlas must add and remove, and the script.
+--   Otherwise it answers the diagnostics, and the old twin stays as it was.
+handleTwinEdit :: (ServeEnv env) => Twins -> BL.ByteString -> RIO env Reply
+handleTwinEdit twins = withDecoded $ \(TwinEditReq key edits) -> do
+  mTwin <- recall twins key
+  case mTwin of
+    Nothing -> pure $ jsonResp status404 (JSON.object ["ok" .= False, "error" .= ("no twin with key " <> key)])
+    Just twin -> do
+      env <- ask
+      case applyEdits env edits twin of
+        Checked twin' _ -> do
+          remember twins twin'
+          let d = delta (twinPopulation twin) (twinPopulation twin')
+          pure
+            $ jsonResp status200
+            $ JSON.object
+              [ "ok" .= True,
+                "key" .= twinKey twin',
+                "added" .= pairsJSON (added d),
+                "removed" .= pairsJSON (removed d),
+                "adl" .= showP (twinContext twin')
+              ]
+        Errors errs -> pure (diagnosticsResp (NE.toList errs))
+
+-- | Keep a twin, and forget the one asked for longest ago when there are too many.
+remember :: (MonadIO m) => Twins -> Twin -> m ()
+remember twins twin = atomically $ modifyTVar' twins $ \(m, clock) ->
+  let m' = Map.insert (twinKey twin) (clock, twin) m
+      oldest = fst <$> listToMaybe (L.sortOn (fst . snd) (Map.toList m'))
+   in if Map.size m' > twinLimit
+        then (maybe m' (`Map.delete` m') oldest, clock + 1)
+        else (m', clock + 1)
+
+-- | The twin with a key, which counts as asking for it.
+recall :: (MonadIO m) => Twins -> Text -> m (Maybe Twin)
+recall twins key = atomically $ do
+  (m, clock) <- readTVar twins
+  case Map.lookup key m of
+    Nothing -> pure Nothing
+    Just (_, twin) -> do
+      writeTVar twins (Map.insert key (clock, twin) m, clock + 1)
+      pure (Just twin)
+
+-- | Pairs per relation of FormalAmpersand, named as @\/population@ names them:
+--   @[{relation: "FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]", links: [{src, tgt}]}]@.
+pairsJSON :: Map RelKey [(Text, Text)] -> JSON.Value
+pairsJSON m =
+  JSON.toJSON
+    [ JSON.object
+        [ "relation" .= (r <> "[" <> s <> "*" <> t <> "]"),
+          "links" .= [JSON.object ["src" .= a, "tgt" .= b] | (a, b) <- ps]
+        ]
+      | ((r, s, t), ps) <- Map.toList m
+    ]
+
+diagnosticsResp :: (Show e) => [e] -> Reply
+diagnosticsResp errs = jsonResp status200 (JSON.object ["ok" .= False, "diagnostics" .= map tshow errs])
 
 -- Core ----------------------------------------------------------------------
 

@@ -1880,11 +1880,6 @@ tmpNewTransformerDefsFA fSpec =
             name cpt == name cd
         ]
       ),
-      ( "FormalAmpersand.patRules",
-        "FormalAmpersand.Pattern",
-        "FormalAmpersand.Rule",
-        [] -- TODO
-      ),
       ( "FormalAmpersand.language",
         "FormalAmpersand.Markup",
         "FormalAmpersand.Language",
@@ -2023,14 +2018,6 @@ tmpNewTransformerDefsFA fSpec =
         [ (dirtyId' (siHeader box), PopAlphaNumeric (T.unwords (keyText <$> btKeys (siHeader box))))
           | box@Box {} <- instanceList fSpec,
             not (null (btKeys (siHeader box)))
-        ]
-      ),
-      ( "FormalAmpersand.decMean",
-        "FormalAmpersand.Relation",
-        "FormalAmpersand.Meaning",
-        [ (dirtyId' rel, dirtyId' mean)
-          | rel :: Relation <- instanceList fSpec,
-            mean <- decMean rel
         ]
       )
     ]

@@ -25,6 +25,7 @@ import Ampersand.Test.Parser.QuickChecks
 import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
+import Ampersand.Test.Twin.TermsTest (twinTermsTest)
 import Ampersand.Types.Config (HasRunner)
 
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
@@ -43,10 +44,17 @@ test = do
   ifcWiringTest'
   ifcRegressionTest'
   serveTest'
+  twinTermsTest'
   regressionTest
 
 -- | The HTTP/JSON service @ampersand serve@: every endpoint answered through
 --   the real application, without a network socket.
+twinTermsTest' :: (HasRunner env) => RIO env ()
+twinTermsTest' = do
+  success <- twinTermsTest
+  unless success
+    $ exitWith (SomeTestsFailed ["Test of the edits on terms of a twin failed!"])
+
 serveTest' :: (HasRunner env) => RIO env ()
 serveTest' = do
   success <- serveTest
