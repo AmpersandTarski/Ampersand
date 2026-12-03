@@ -105,6 +105,8 @@ A context knows of another context only if it includes it; see [Systems of conte
 #### Syntax
 
 The model is specified between the keywords CONTEXT and ENDCONTEXT. A context has a name. You can optionally specify the language and markup \(see below\).
+The name of a context is an identifier that starts with an upper-case letter, and a `LABEL` gives it a text with spaces and punctuation for the documentation, as in `CONTEXT Permits LABEL "Building permits, 2nd edition"`.
+Unlike other names, the name of a context holds no dot, because a dot puts a name in the name space of a context, and a context stands in no other context.
 
 ```text
 CONTEXT MyModel
