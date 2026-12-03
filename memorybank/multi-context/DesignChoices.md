@@ -105,7 +105,8 @@ so `CONTEXT "Ver. 2 model"` is the context `Ver2model` with the label `"Ver. 2 m
 1. A dot separates a prefix from a name, and the prefix is the name of an included context (DC-3).
    A context called `Registry.Permits` would make `Registry.Permits.Person` read as a context within a context,
    and Ampersand has no contexts within contexts.
-2. The other names may hold a dot, because there the dot is that prefix: `FormalAmpersand.Relation` is the concept `Relation` of the context `FormalAmpersand`.
+2. A name that refers to a thing may hold a dot, because there the dot is that prefix: `FormalAmpersand.Relation` is the concept `Relation` of the context `FormalAmpersand`.
+   A name that a statement declares holds no dot (DC-27).
 3. Refusing the dot costs no script of this repository, because none uses one in the name of a context.
 4. The alternative was to keep reading a dotted name as a name space, as the compiler did until issue #1783.
    It is rejected because a name space that names no included context is a reference to nothing.
@@ -113,6 +114,39 @@ so `CONTEXT "Ver. 2 model"` is the context `Ver2model` with the label `"Ver. 2 m
 *Impact on the specification:* none; the rule is in the parser (`pName` in `Ampersand.Input.ADL1.ParsingLib`) and in `try2Name`, which reads the name of a context as one part.
 
 *Impact in production:* a script with a dot in the name of a context no longer compiles, and the message says what to write.
+
+**A statement that declares a thing declares it in its own context, so the name it declares holds no dot.
+A prefix that is the name of the context itself refers to that context.**
+*DC-27 · decided · 2026-12-03*
+
+`RELATION`, `RULE`, `CONCEPT`, `IDENT`, `VIEW`, `PATTERN`, `ENFORCE` and `INTERFACE` declare a name of one part;
+the parser refuses `RELATION Reg.phone[Reg.Person*Phone]` and says to write `RELATION phone`.
+The name spaces `PrototypeContext` and `FormalAmpersand` are exempt.
+In a reference, a prefix that is the name of the context in which it stands refers to that context,
+with a warning that the prefix is superfluous: `Reg.extra;foo~` in the context `Reg` is `extra;foo~`.
+An included context with the same name as the including one takes precedence (DC-3).
+
+*Considerations:*
+
+1. A dot separates the name of an included context from the name of a thing in it (DC-3), so it has a meaning only in a reference.
+   Stef on 3 December 2026: "Het RELATION statement declareert een relatie, en dat gebeurt in de context zelf.
+   De parser moet dit verbieden, want de notatie met de punt (bijv. "Reg.extra") heeft alleen betekenis als je verwijst."
+2. Without the refusal, `RELATION Reg.extra[...]` in a context that includes `Reg` became a view on the database of `Reg`
+   of a relation that `Reg` does not declare, and the compiler said nothing.
+3. A reference to the own context is correct but superfluous, so it is a warning and no error.
+   Until now the compiler read `Reg.extra` in `Reg` as a name of its own with a dot, and reported an undeclared relation.
+4. The scripts of Ampersand itself declare their things in the name spaces `PrototypeContext` and `FormalAmpersand`, 258 relations among them.
+5. The compiler itself generated declarations with a prefix: the hardening of relaxed invariants declared `new.fixedU`.
+   It now declares the added things without a prefix and gives them the prefix after parsing.
+6. Rejected: a check after parsing that refuses only a prefix that names an included context.
+   It would keep `RELATION sales.extra` as a name of its own with a dot, and the dot would mean two things.
+
+*Impact on the specification:* none; the rule is in the parser (`pDeclared` in `Ampersand.Input.ADL1.ParsingLib`)
+and the reading of the own prefix in `withoutOwnPrefix` in `Ampersand.Input.Qualify`.
+
+*Impact in production:* a script that declares a name with a dot outside the name spaces of Ampersand no longer compiles, and the message says what to write.
+No script in this repository did.
+`ampersand export` writes a system of contexts as one context with prefixed declarations, which the compiler does not read back.
 
 **A prefix names a context that is included directly.**
 *DC-5 · decided · 2026-10-06*

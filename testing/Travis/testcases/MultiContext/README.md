@@ -38,6 +38,7 @@ under the name of the included context or its alias as a prefix.
 | `shouldSucceed/kurk_desired_alone.adl` | The desired system of the migration case compiles by itself, with its blocking invariant. |
 | `shouldSucceed/kurk_migration.adl` | The migration system of the RAMiCS 2024 paper as a context that includes two versions of the context Kurk, as `old` and `new`. |
 | `shouldSucceed/relaxed_invariants.adl` | A context relaxes two invariants of an included context: one over the identity and one between two relations. It shows the relations that the compiler adds in an interface. |
+| `shouldSucceed/own_prefix.adl` | A name whose prefix is the name of its own context refers to a thing of that context; the compiler warns that the prefix is superfluous. |
 | `invariantViolations/relaxed_invariant_hardens.adl` | A script that states the registration itself, for a pair that violates the rule: the blocking invariant that the compiler adds refuses it. |
 | `shouldSucceed/kurk_completed.adl` | The moment of completion: with all violations repaired, the desired system is included with its blocking invariant. |
 | `invariantViolations/kurk_too_early.adl` | The same inclusion before the violations are repaired is refused. |
@@ -59,6 +60,7 @@ under the name of the included context or its alias as a prefix.
 | `shouldFail/misspelled_concept.adl` | `Reg.Persn` is reported; it does not silently become a new concept. |
 | `shouldFail/misspelled_relation.adl`, `shouldFail/unknown_alias.adl` | A relation that the included context does not have; a prefix that names no included context. |
 | `shouldFail/name_without_prefix.adl` | A name of the included context is available with its prefix only. |
+| `shouldFail/declaration_with_prefix.adl`, `shouldFail/rule_declared_with_prefix.adl` | A statement that declares a relation or a rule declares it in its own context, so its name holds no dot. |
 | `shouldFail/represent_of_included_concept.adl` | Only the context that declares a concept states its representation. |
 | `shouldFail/type_error_across_contexts.adl` | `Address` and `Reg.Address` are different concepts. |
 

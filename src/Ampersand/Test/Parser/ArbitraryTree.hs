@@ -71,6 +71,10 @@ uppercaseName = arbitrary `suchThat` (firstUppercase . namePartToText1 . localNa
 contextName :: Gen Name
 contextName = (\nm -> mkName ContextName (localName nm NE.:| [])) <$> uppercaseName
 
+-- | The name that a statement declares: one part, because a dot refers to a thing of an included context.
+plainName :: Name -> Name
+plainName nm = mkName (nameType nm) (localName nm NE.:| [])
+
 makeObj :: ObjectKind -> Gen (P_BoxItem TermPrim)
 makeObj objectKind =
   oneof
@@ -270,7 +274,7 @@ instance Arbitrary P_Pattern where
   arbitrary =
     P_Pat
       <$> arbitrary
-      <*> uppercaseName
+      <*> (plainName <$> uppercaseName)
       <*> arbitrary
       <*> smallListOf arbitrary
       <*> smallListOf arbitrary
@@ -289,7 +293,7 @@ instance Arbitrary P_Pattern where
 instance Arbitrary P_Relation where
   arbitrary =
     P_Relation
-      <$> lowercaseName
+      <$> (plainName <$> lowercaseName)
       <*> arbitrary
       <*> arbitrary
       <*> arbitrary
@@ -404,7 +408,8 @@ instance Arbitrary SrcOrTgt where
 
 instance Arbitrary (P_Rule TermPrim) where
   arbitrary =
-    P_Rule
+    fmap (\r -> r {rr_nm = plainName (rr_nm r)})
+      $ P_Rule
       <$> arbitrary
       <*> arbitrary
       <*> arbitrary
@@ -424,7 +429,7 @@ instance Arbitrary (P_Enforce TermPrim) where
       <*> genNonRuleTerm
     where
       -- A label can only occur together with a name, just like in the parser.
-      build orig mNmLbl = P_Enforce orig (fst <$> mNmLbl) (mNmLbl >>= snd)
+      build orig mNmLbl = P_Enforce orig (plainName . fst <$> mNmLbl) (mNmLbl >>= snd)
 
 instance Arbitrary EnforceOperator where
   arbitrary =
@@ -438,7 +443,7 @@ instance Arbitrary PConceptDef where
   arbitrary =
     PConceptDef
       <$> arbitrary
-      <*> uppercaseName
+      <*> (plainName <$> uppercaseName)
       <*> arbitrary
       <*> arbitrary
       <*> arbitrary
@@ -503,7 +508,8 @@ instance Arbitrary PAtomValue where
 
 instance Arbitrary P_Interface where
   arbitrary =
-    P_Ifc
+    fmap (\i -> i {ifc_Name = plainName (ifc_Name i)})
+      $ P_Ifc
       <$> arbitrary
       <*> arbitrary
       <*> arbitrary
@@ -515,7 +521,8 @@ instance Arbitrary P_Interface where
 
 instance Arbitrary P_IdentDef where
   arbitrary =
-    P_Id
+    fmap (\i -> i {ix_name = plainName (ix_name i)})
+      $ P_Id
       <$> arbitrary
       <*> arbitrary
       <*> arbitrary
@@ -526,7 +533,8 @@ instance Arbitrary P_IdentDef where
 
 instance Arbitrary P_ViewDef where
   arbitrary =
-    P_Vd
+    fmap (\v -> v {vd_nm = plainName (vd_nm v)})
+      $ P_Vd
       <$> arbitrary
       <*> arbitrary
       <*> arbitrary

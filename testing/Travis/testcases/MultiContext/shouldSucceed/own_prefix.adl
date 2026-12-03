@@ -1,0 +1,7 @@
+CONTEXT Permits INCLUDES Registry FROM "../contexts/registry.adl" AS Reg
+CONTEXT Permits IN ENGLISH
+-- Permits.applicant refers to the relation applicant of this context itself.
+-- The compiler warns that the prefix is superfluous, and reads the name as applicant.
+RELATION applicant[Permit*Reg.Person] [UNI]
+RULE located : Permits.applicant |- applicant;Reg.address;Reg.address~
+ENDCONTEXT

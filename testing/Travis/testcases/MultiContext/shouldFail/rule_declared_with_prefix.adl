@@ -1,0 +1,6 @@
+CONTEXT Fail INCLUDES Registry FROM "../contexts/registry.adl" AS Reg
+CONTEXT Fail IN ENGLISH
+-- A RULE statement declares a rule in its own context, so its name holds no dot.
+RELATION applicant[Permit*Reg.Person]
+RULE Reg.located : applicant |- applicant;Reg.address;Reg.address~
+ENDCONTEXT

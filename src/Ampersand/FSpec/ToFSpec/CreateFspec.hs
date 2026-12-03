@@ -32,11 +32,14 @@ import Ampersand.FSpec.ToFSpec.ConceptTables (termsThatEnumerate)
 import Ampersand.FSpec.ToFSpec.NormalForms (conjNF)
 import Ampersand.FSpec.Transformers
 import Ampersand.Input
+import Ampersand.Input.Qualify (traverseNames)
 import Ampersand.Misc.HasClasses
 import Ampersand.Runners (logLevel)
 import Ampersand.Types.Config (HasRunner, runnerL)
+import qualified Data.Functor.Identity as I
 import RIO.Char (toUpper)
 import RIO.List (sortOn)
+import qualified RIO.List as L
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
@@ -286,7 +289,7 @@ hardenRelaxedInvariants env pCtx = case relaxedRules (ctx_metas pCtx) of
     aCtx <- pCtx2aCtx env skeleton
     let rules = Set.toList (udefrules aCtx)
         additions =
-          [ addition ns rule
+          [ (ns, rule)
             | (ns, ruleName) <- relaxed,
               rule <- take 1 (filter ((== ruleName) . fullName) rules),
               -- A script that states the blocking rule itself keeps its own version.
@@ -296,9 +299,32 @@ hardenRelaxedInvariants env pCtx = case relaxedRules (ctx_metas pCtx) of
     if null additions
       then pure pCtx
       else do
-        (generated, _) <- parseCtx "the hardening of relaxed invariants" (T.unlines (["CONTEXT Hardening"] <> concat additions <> ["ENDCONTEXT"]))
-        pure (pCtx `mergeContexts` generated)
+        generated <- traverse hardening (L.groupBy ((==) `on` fst) (sortOn fst additions))
+        pure (L.foldl' mergeContexts pCtx generated)
   where
+    -- A statement declares a thing in its own context, so the script text declares the added things without a prefix.
+    -- After parsing, the added things get the prefix of the context whose rules are relaxed.
+    -- The terms keep the names of the joined context, which refer to the things of that context.
+    hardening :: [(Text, Rule)] -> Guarded P_Context
+    hardening group = do
+      let ns = maybe "" fst (listToMaybe group)
+          added = concat [[localName' "fixed" rule, localName' "fix" rule, localName' "block" rule] | (_, rule) <- group]
+          prefixed nm
+            | null (nameSpaceOf nm) && localNameOf nm `elem` added = withNameSpace (nameSpaceParts ns) nm
+            | otherwise = nm
+      (parsed, _) <- parseCtx "the hardening of relaxed invariants" (T.unlines (["CONTEXT Hardening"] <> concatMap (addition . snd) group <> ["ENDCONTEXT"]))
+      pure (I.runIdentity (traverseNames (const (I.Identity . prefixed)) parsed))
+    nameSpaceParts :: Text -> [NamePart]
+    nameSpaceParts ns =
+      [ case try2Namepart part of
+          Right np -> np
+          Left (Right np) -> np
+          Left (Left msg) -> fatal ("Not a name space of a relaxed rule: " <> msg)
+        | part <- T.split (== '.') ns,
+          not (T.null part)
+      ]
+    localName' :: Text -> Rule -> Text
+    localName' prefix rule = prefix <> capitalise (localNameOf rule)
     -- The script may refer to what is added here, for instance to show the registered pairs in an interface.
     -- So the signature of a relaxed rule is taken from the declarations and the relaxed rules alone.
     skeleton :: P_Context
@@ -329,13 +355,13 @@ hardenRelaxedInvariants env pCtx = case relaxedRules (ctx_metas pCtx) of
     isRelaxed :: P_Rule TermPrim -> Bool
     isRelaxed r = fullName r `elem` map snd (relaxedRules (ctx_metas pCtx))
     blockName :: Text -> Rule -> Text
-    blockName ns rule = (if T.null ns then "" else ns <> ".") <> "block" <> capitalise (localNameOf rule)
+    blockName ns rule = (if T.null ns then "" else ns <> ".") <> localName' "block" rule
     capitalise :: Text -> Text
     capitalise t = case T.uncons t of
       Just (c, rest) -> T.cons (toUpper c) rest
       Nothing -> ""
-    addition :: Text -> Rule -> [Text]
-    addition ns rule =
+    addition :: Rule -> [Text]
+    addition rule =
       [ "RELATION " <> fixed <> signature,
         "MEANING " <> quoted ("This pair satisfies the rule " <> fullName rule <> ", and has to keep satisfying it."),
         "ENFORCE " <> qualified "fix" <> " : " <> fixed <> signature <> " >: " <> satisfied,
@@ -346,8 +372,7 @@ hardenRelaxedInvariants env pCtx = case relaxedRules (ctx_metas pCtx) of
       where
         expr = formalExpression rule
         signature = "[" <> fullName (source expr) <> "*" <> fullName (target expr) <> "]"
-        capitalised = capitalise (localNameOf rule)
-        qualified prefix = (if T.null ns then "" else ns <> ".") <> prefix <> capitalised
+        qualified prefix = localName' prefix rule
         fixed = qualified "fixed"
         par e = "(" <> showA e <> ")"
         -- What satisfies the rule, and the rule restricted to what is registered.
