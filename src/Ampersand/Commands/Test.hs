@@ -10,6 +10,7 @@ where
 
 import Ampersand.Basics
 import Ampersand.Misc.HasClasses (HasTestOpts (..))
+import Ampersand.Test.Enforce.EnforceOperationTests (doAllEnforceOperationTests)
 import Ampersand.Test.Express.ExpressParserTest (expressParserTest)
 import Ampersand.Test.FormalAmpersand.RoundtripTests (doAllFormalAmpersandRoundtripTests)
 import Ampersand.Test.IFC.IFCBinderTest (ifcBinderTest)
@@ -20,19 +21,25 @@ import Ampersand.Test.Incremental.CostProfileTests (doAllCostProfileTests)
 import Ampersand.Test.Incremental.Properties (doAllIncrementalPropertyTests)
 import Ampersand.Test.MultiContext.QualifyProperties (doAllQualifyPropertyTests)
 import Ampersand.Test.Multitable.StorageLayoutTests (doAllStorageLayoutTests)
+import Ampersand.Test.Names.IdWithoutTypeTest (idWithoutTypeTest)
 import Ampersand.Test.Normalizer.ConjunctSoundnessTests (doAllConjunctSoundnessTests)
 import Ampersand.Test.Parser.QuickChecks
+import Ampersand.Test.Population.XlsxRoundtripTests (doAllXlsxRoundtripTests)
 import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
+import Ampersand.Test.Twin.TermsTest (twinTermsTest)
 import Ampersand.Types.Config (HasRunner)
 
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
 test = do
+  idWithoutTypeTest'
   storageLayoutTest
+  enforceOperationTest
   conjunctSoundnessTest
   parserRoundtripTest
   formalAmpersandRoundtripTest
+  xlsxRoundtripTest
   incrementalPropertyTest
   candidatePropertyTest
   costProfileTest
@@ -43,10 +50,24 @@ test = do
   ifcWiringTest'
   ifcRegressionTest'
   serveTest'
+  twinTermsTest'
   regressionTest
+
+-- | The text by which the JSON files of a prototype name a concept keeps the dots of its name space.
+idWithoutTypeTest' :: (HasRunner env) => RIO env ()
+idWithoutTypeTest' = do
+  success <- idWithoutTypeTest
+  unless success
+    $ exitWith (SomeTestsFailed ["Test of the unique text of a name in a name space failed!"])
 
 -- | The HTTP/JSON service @ampersand serve@: every endpoint answered through
 --   the real application, without a network socket.
+twinTermsTest' :: (HasRunner env) => RIO env ()
+twinTermsTest' = do
+  success <- twinTermsTest
+  unless success
+    $ exitWith (SomeTestsFailed ["Test of the edits on terms of a twin failed!"])
+
 serveTest' :: (HasRunner env) => RIO env ()
 serveTest' = do
   success <- serveTest
@@ -146,6 +167,18 @@ storageLayoutTest = do
       logError "\x2757\x2757\x2757 Failed. Tests of the storage layout."
       exitWith (SomeTestsFailed ["Test of the storage layout failed!"])
 
+-- | The rules of an ENFORCE statement say which relation they maintain and whether
+--   they add or remove pairs (issue #1762), for the set-based repair in the runtime.
+enforceOperationTest :: (HasRunner env) => RIO env ()
+enforceOperationTest = do
+  logInfo "Starting tests of the operation that the rules of ENFORCE statements record."
+  success <- doAllEnforceOperationTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. Tests of the rules of ENFORCE statements."
+      exitWith (SomeTestsFailed ["Test of the rules of ENFORCE statements failed!"])
+
 -- | The conjuncts of a rule have the violations of the rule itself (issue #1775):
 --   a rewrite law of the normaliser that changes the meaning of a term shows here.
 conjunctSoundnessTest :: (HasRunner env) => RIO env ()
@@ -168,6 +201,17 @@ formalAmpersandRoundtripTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. The round trip over FormalAmpersand."
       exitWith (SomeTestsFailed ["The round trip over FormalAmpersand failed!"])
+
+-- | A population makes the round trip through a spreadsheet: every pair comes back, in its direction.
+xlsxRoundtripTest :: (HasRunner env) => RIO env ()
+xlsxRoundtripTest = do
+  logInfo "Starting the round trip of populations through a spreadsheet (.xlsx)."
+  success <- doAllXlsxRoundtripTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. The round trip of populations through a spreadsheet."
+      exitWith (SomeTestsFailed ["The round trip of populations through a spreadsheet failed!"])
 
 parserRoundtripTest :: (HasRunner env) => RIO env ()
 parserRoundtripTest = do

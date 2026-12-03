@@ -74,7 +74,7 @@ data FrontMember = FrontMember
   }
 
 deploy ::
-  (HasOutputFile env, HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) =>
+  (HasOutputFile env, HasDirOutput env, HasFSpecGenOpts env, HasRunner env) =>
   FSpec ->
   RIO env ()
 deploy fSpec = do

@@ -50,6 +50,8 @@ The compiler checks this correspondence when building prototypes. If a relation 
 The meatgrinder has a way back.
 `Ampersand.Input.FromMetaPopulation` restores a script from its meta-population: everything except the atoms of its population, which stay out of the metamodel so that it stays light.
 An Atlas that holds a ground script can so give the script back, after a user has changed it.
+The compiler reads a meta-population as a script in two ways: as a `.json` file, such as `ampersand export script_generated_pop.json`,
+and through `POST /import` of `ampersand serve`, which takes what `POST /population` answers.
 
 The round trip is also the test of the meatgrinder.
 `stack test` grinds every script in `testing/Travis/testcases/FormalAmpersandRoundtrip`, restores it, and makes three comparisons:
@@ -57,6 +59,10 @@ the restored script, ground again, has the same meta-population as the original;
 its export (`ampersand export`) has the lines of the export of the original, populations aside;
 and it has the same metadata, which holds the statements about deployment, such as `FRONTEND`.
 The first comparison finds what the way back loses, the second what the meatgrinder never writes, and the third what neither of them writes.
+Two more checks guard the meatgrinder itself.
+The meta-population of every script, together with FormalAmpersand, must violate no invariant of FormalAmpersand,
+and a box must keep the order of its items when the script is restored without positions, as a box from an Atlas has none.
+A separate test sends each meta-population through a spreadsheet (`ampersand population --output-format XLSX`) and requires every pair back.
 
 A part of the language that FormalAmpersand does not hold yet has a script of its own in that folder, which the test expects to be restored and to differ.
 They are `IDENT`, `VIEW`, `ENFORCE`, a term of roles after `FOR`, `FRONTEND`, a system of contexts with `INCLUDES` and `NAMED`,

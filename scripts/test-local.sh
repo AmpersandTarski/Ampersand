@@ -47,7 +47,7 @@ fi
 
 echo -n "Waiting for the database to answer "
 for _ in $(seq 1 30); do
-  if docker exec "$CONTAINER" mysqladmin ping --silent 2>/dev/null; then
+  if docker exec "$CONTAINER" mariadb-admin ping --silent 2>/dev/null; then
     echo " ready."
     break
   fi

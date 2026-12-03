@@ -12,15 +12,23 @@
 module Ampersand.Input.FromMetaPopulation
   ( MetaPopulation,
     RelKey,
+    metaPopulation,
     restoreContext,
+    metaPopulationFromJSON,
+    parseJsonScript,
   )
 where
 
 import Ampersand.Basics
 import Ampersand.Core.ParseTree
+import Ampersand.FSpec.Transformers (Transformer (..))
 import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
 import Ampersand.Input.ADL1.Parser (pRule, pTerm)
 import Ampersand.Input.ADL1.ParsingLib (AmpParser, pEndOfFile, runParser)
+import qualified Data.Aeson as JSON
+import qualified Data.Aeson.KeyMap as KM
+import qualified RIO.ByteString as B
+import qualified RIO.ByteString.Lazy as BL
 import qualified RIO.List as L
 import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
@@ -34,6 +42,62 @@ type RelKey = (Text, Text, Text)
 
 -- | The meta-population: the pairs of every relation of FormalAmpersand, each atom as text.
 type MetaPopulation = Map.Map RelKey [(Text, Text)]
+
+-- | The meta-population that the meatgrinder writes, with every atom as text.
+metaPopulation :: [Transformer] -> MetaPopulation
+metaPopulation ts =
+  Map.fromListWith
+    (<>)
+    [ ((fullName (tRel t), fullName (tSrc t), fullName (tTrg t)), [(atomText (ppLeft p), atomText (ppRight p)) | p <- tPairs t])
+      | t <- ts
+    ]
+  where
+    atomText :: PAtomValue -> Text
+    atomText v = case v of
+      ScriptString _ x -> x
+      ScriptInt _ i -> tshow i
+      other -> tshow other
+
+-- | Read a script from a .json file that holds a meta-population, as @ampersand population --output-format JSON@
+--   writes it and @POST /population@ of @ampersand serve@ answers, and restore it with 'restoreContext'.
+parseJsonScript :: FilePath -> RIO env (Guarded P_Context)
+parseJsonScript fp = do
+  contents <- B.readFile fp
+  pure $ case metaPopulationFromJSON (BL.fromStrict contents) of
+    Just gMp -> gMp >>= restoreContext
+    Nothing ->
+      mkGenericParserError
+        (Origin (T.pack fp))
+        "This JSON is no meta-population. A .json script is an object with \"atoms\" and \"links\", as ampersand population --build-recipe Grind --output-format JSON writes it."
+
+-- | The meta-population in the JSON that @ampersand population --output-format JSON@ writes:
+--   an object with the atoms of every concept and the pairs of every relation.
+--   'Nothing' means that the text is no such object.
+metaPopulationFromJSON :: BL.ByteString -> Maybe (Guarded MetaPopulation)
+metaPopulationFromJSON bytes = case JSON.decode bytes of
+  Just (JSON.Object o)
+    | Just (JSON.Array links) <- KM.lookup "links" o,
+      KM.member "atoms" o ->
+        Just (Map.fromListWith (flip (<>)) <$> traverse relationPairs (toList links))
+  _ -> Nothing
+  where
+    relationPairs :: JSON.Value -> Guarded (RelKey, [(Text, Text)])
+    relationPairs v = case v of
+      JSON.Object r
+        | Just (JSON.String rel) <- KM.lookup "relation" r,
+          Just (JSON.Array ps) <- KM.lookup "links" r,
+          Just key <- relKey rel ->
+            pure (key, [(s, t) | JSON.Object p <- toList ps, Just (JSON.String s) <- [KM.lookup "src" p], Just (JSON.String t) <- [KM.lookup "tgt" p]])
+      _ -> mkGenericParserError OriginAtlas ("A relation in the meta-population cannot be read: " <> tshow v)
+    -- A relation is written as name[source*target].
+    relKey :: Text -> Maybe RelKey
+    relKey t = case T.break (== '[') t of
+      (nm, rest)
+        | Just inner <- T.stripSuffix "]" =<< T.stripPrefix "[" rest,
+          (s, st) <- T.break (== '*') inner,
+          Just tgt <- T.stripPrefix "*" st ->
+            Just (nm, s, tgt)
+      _ -> Nothing
 
 -- | Restore the script from its meta-population.
 restoreContext :: MetaPopulation -> Guarded P_Context
@@ -307,7 +371,10 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     subInterface :: Text -> Guarded (P_SubIfc TermPrim)
     subInterface si = case (one "siHeader" "Box" "HTMLtemplateCall" si, one "references" "InterfaceRef" "Interface" si) of
       (Just header, _) -> do
-        items <- traverse boxItem (L.sortBy (\a b -> fromMaybe EQ (maybeOrdering (originOf "BoxItem" a) (originOf "BoxItem" b))) (image "siObjs" "Box" "BoxItem" si))
+        -- The items keep the order of their sequence numbers; a meta-population without them falls back on the positions.
+        let place a = (one "sequenceNr" "BoxItem" "SequenceNumber" a >>= readMaybe . T.unpack :: Maybe Int)
+            byPosition a b = fromMaybe EQ (maybeOrdering (originOf "BoxItem" a) (originOf "BoxItem" b))
+        items <- traverse boxItem (L.sortBy (\a b -> compare (place a) (place b) <> byPosition a b) (image "siObjs" "Box" "BoxItem" si))
         pure
           P_Box
             { pos = originOf "SubInterface" si,

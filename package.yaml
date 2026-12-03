@@ -1,5 +1,5 @@
 name: ampersand
-version: 6.1.1
+version: 6.3.0
 author: Stef Joosten
 maintainer: stef.joosten@ou.nl
 synopsis: Toolsuite for automated design of enterprise information systems.
@@ -213,13 +213,16 @@ library:
     - Ampersand.Test
     - Ampersand.Test.Express.ExpressParserTest
     - Ampersand.Test.FormalAmpersand.RoundtripTests
+    - Ampersand.Test.Population.XlsxRoundtripTests
     - Ampersand.Test.IFC.IFCBinderTest
     - Ampersand.Test.IFC.IFCRegressionTest
     - Ampersand.Test.IFC.IFCWiringTest
     - Ampersand.Test.Incremental.CandidateProperties
     - Ampersand.Test.Incremental.CostProfileTests
     - Ampersand.Test.MultiContext.QualifyProperties
+    - Ampersand.Test.Enforce.EnforceOperationTests
     - Ampersand.Test.Multitable.StorageLayoutTests
+    - Ampersand.Test.Names.IdWithoutTypeTest
     - Ampersand.Test.Normalizer.ConjunctSoundnessTests
     - Ampersand.Test.Incremental.Properties
     - Ampersand.Test.Parser.ArbitraryTree

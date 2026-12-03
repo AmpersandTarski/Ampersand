@@ -24,11 +24,13 @@ import Ampersand.ADL1
 import Ampersand.ADL1.P2A_Converters (pCtx2aCtx)
 import Ampersand.Basics
 import Ampersand.Core.ShowAStruct (AStruct (showA))
+import Ampersand.FSpec.FSpec (violationsOfInvariants)
 import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
-import Ampersand.FSpec.Transformers (Transformer (..), transformersFormalAmpersand)
+import Ampersand.FSpec.ToFSpec.CreateFspec (MetaModel (..), grindInto)
+import Ampersand.FSpec.Transformers (transformersFormalAmpersand)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, restoreContext)
-import Ampersand.Input.Parsing (parseFilesTransitive)
+import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, metaPopulation, restoreContext)
+import Ampersand.Input.Parsing (parseFilesTransitive, parseFormalAmpersand)
 import Ampersand.Misc.HasClasses (Roots (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Types.Config (HasRunner, extendWith)
@@ -84,10 +86,44 @@ outcomeOf file = do
       Checked (aCtx1, mp1) _ -> case restoreContext mp1 >>= compile of
         Errors es -> NotRestored (errorsOf es)
         Checked (aCtx2, mp2) _ ->
-          Restored (populationFindings file mp1 mp2 <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2)) <> metaFindings file aCtx1 aCtx2)
+          Restored
+            ( populationFindings file mp1 mp2
+                <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2))
+                <> metaFindings file aCtx1 aCtx2
+                <> boxOrderFindings file mp1
+            )
+
+-- | The meta-population of a script, together with FormalAmpersand, violates no invariant of FormalAmpersand.
+--   This validates the meatgrinder: a transformer that writes a wrong pair, or misses one, breaks a rule.
+--   It holds for every script, also for one whose way back is a known gap.
+faRuleViolations :: (HasRunner env) => FilePath -> RIO env [Text]
+faRuleViolations file = extendWith (defFSpecGenOpts (file NE.:| [])) $ do
+  env <- ask
+  (_, parsed) <- parseFilesTransitive (Roots (file NE.:| []))
+  case parsed >>= pCtx2aCtx env of
+    Errors _ -> pure [] -- the round trip reports a script that does not compile
+    Checked aCtx _ -> do
+      formalAmpersand <- parseFormalAmpersand
+      meta <- grindInto FormalAmpersand (pure (makeFSpec env aCtx))
+      pure $ case (\fa m -> makeFSpec env <$> pCtx2aCtx env (fa `mergeContexts` m)) <$> formalAmpersand <*> meta of
+        Errors es -> ["FormalAmpersand with the meta-population does not compile: " <> T.intercalate "; " (tshow <$> NE.toList es)]
+        Checked (Errors es) _ -> ["FormalAmpersand with the meta-population does not compile: " <> T.intercalate "; " (tshow <$> NE.toList es)]
+        Checked (Checked fSpec _) _ ->
+          [ fullName r <> " (" <> tshow (origin r) <> "): " <> tshow (Set.size vs) <> " violations, for instance " <> T.intercalate ", " (pairText <$> take 2 (toList vs))
+            | (r, vs) <- violationsOfInvariants fSpec
+          ]
+  where
+    pairText p = "(" <> showValADL (apLeft p) <> ", " <> showValADL (apRight p) <> ")"
 
 roundtrip :: (HasRunner env) => FilePath -> RIO env Bool
 roundtrip file = do
+  violations <- faRuleViolations file
+  mapM_ (\v -> logError . display $ "❗ " <> T.pack file <> " (rules of FormalAmpersand): " <> v) violations
+  restored <- roundtripOnly file
+  pure (null violations && restored)
+
+roundtripOnly :: (HasRunner env) => FilePath -> RIO env Bool
+roundtripOnly file = do
   outcome <- outcomeOf file
   case (lookup (takeFileName file) knownGaps, outcome) of
     (Nothing, Restored []) -> do
@@ -138,20 +174,6 @@ measure listFile = do
       Unreadable m -> m `deepseq` o
       NotRestored m -> m `deepseq` o
 
-metaPopulation :: [Transformer] -> MetaPopulation
-metaPopulation ts =
-  Map.fromListWith
-    (<>)
-    [ ((fullName (tRel t), fullName (tSrc t), fullName (tTrg t)), [(atomText (ppLeft p), atomText (ppRight p)) | p <- tPairs t])
-      | t <- ts
-    ]
-  where
-    atomText :: PAtomValue -> Text
-    atomText v = case v of
-      ScriptString _ x -> x
-      ScriptInt _ i -> tshow i
-      other -> tshow other
-
 -- | Comparison 1: every relation of FormalAmpersand has the same pairs before and after the round trip.
 populationFindings :: FilePath -> MetaPopulation -> MetaPopulation -> [Finding]
 populationFindings file mp1 mp2 =
@@ -173,6 +195,30 @@ populationFindings file mp1 mp2 =
   where
     showKey :: RelKey -> Text
     showKey (r, s, t) = r <> "[" <> s <> "*" <> t <> "]"
+
+-- | Comparison 4: a box keeps the order of its items without their positions in a script,
+--   as a box that is made in an Atlas has none, and whatever order a database gives its pairs:
+--   the copy without positions lists the pairs of siObjs the other way round.
+--   The restore with and without those positions must agree.
+boxOrderFindings :: FilePath -> MetaPopulation -> [Finding]
+boxOrderFindings file mp = case (boxOrders <$> restoreContext mp, boxOrders <$> restoreContext withoutPositions) of
+  (Checked withPos _, Checked withoutPos _)
+    | withPos == withoutPos -> []
+    | otherwise -> [(file, "box order", "without positions the items of a box come in another order: " <> tshow withoutPos)]
+  _ -> [(file, "box order", "the meta-population without the positions of box items cannot be restored")]
+  where
+    withoutPositions =
+      Map.adjust reverse ("FormalAmpersand.siObjs", "FormalAmpersand.Box", "FormalAmpersand.BoxItem")
+        . Map.delete ("FormalAmpersand.origin", "FormalAmpersand.BoxItem", "FormalAmpersand.Origin")
+        $ mp
+    boxOrders :: P_Context -> [[Text]]
+    boxOrders ctx = concatMap (orders . ifc_Obj) (ctx_ifcs ctx)
+    orders :: P_BoxItem TermPrim -> [[Text]]
+    orders item = case item of
+      P_BoxItemTerm {obj_msub = Just P_Box {si_box = items}} -> map itemName items : concatMap orders items
+      _ -> []
+    itemName :: P_BoxItem TermPrim -> Text
+    itemName item = maybe "" text1ToText (obj_PlainName item)
 
 -- | The populations stay out of the round trip, in the context and in its patterns.
 withoutPopulations :: A_Context -> A_Context

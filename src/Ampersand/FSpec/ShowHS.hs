@@ -589,6 +589,7 @@ instance ShowHS Rule where
         "  , rrkind  = "
           <> ( case rrkind r of
                  Propty prp rel -> "Propty " <> showHS env "" prp <> ", " <> showHSName rel
+                 Enforce op rel -> "Enforce " <> tshow op <> " " <> showHSName rel
                  x -> tshow x
              ),
         "  }"

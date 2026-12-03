@@ -13,7 +13,7 @@ module Ampersand.Basics.Unique
 where
 
 import Ampersand.Basics.Hashing
-import Ampersand.Basics.Name (NameType (ContextName), try2Name)
+import Ampersand.Basics.Name (NameType (SqlTableName), try2Name)
 import Ampersand.Basics.Prelude
 import Ampersand.Basics.String (text1ToText, toText1Unsafe)
 import Ampersand.Basics.Version (fatal)
@@ -54,7 +54,10 @@ class (Typeable e, Eq e) => Unique e where
       . toText1Unsafe
       $ nps
     where
-      dummy = ContextName
+      -- The unique text of a thing in a name space has dots between its parts, as in
+      -- PrototypeContext.NavMenuItem, so the name type must be one whose dots separate parts
+      -- and whose case stays as it is. A context name is one part (DC-26), so it would drop the dots.
+      dummy = SqlTableName
       theName = case try2Name dummy . text1ToText . showUnique $ x of
         Left _ -> Nothing
         Right (nm, _) -> Just (tshow nm)

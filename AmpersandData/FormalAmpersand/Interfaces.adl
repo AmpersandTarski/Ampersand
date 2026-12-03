@@ -68,6 +68,8 @@ PATTERN FormalAmpersand.StaticInterfaceStructure LABEL "Static Interface Structu
     MEANING "The attributes of the template of a box as they are written, such as sortable or sortBy=\"name\"."
     MEANING "The HTMLtemplateCall is the definition of the way the box is drawn on the screen."
     RELATION FormalAmpersand.siObjs[FormalAmpersand.Box*FormalAmpersand.BoxItem][INJ,SUR]
+    RELATION FormalAmpersand.sequenceNr[FormalAmpersand.BoxItem*FormalAmpersand.SequenceNumber] [UNI,TOT]
+    MEANING "The place of an item in its box, counted from 0, so that a box that is made in an Atlas, without positions in a script, keeps its order."
     MEANING "The (ordered) elements/items in the box."
     RELATION FormalAmpersand.isLink[FormalAmpersand.InterfaceRef*FormalAmpersand.InterfaceRef][PROP]
     MEANING "Is the interface expanded or drawn as hyperlink?"

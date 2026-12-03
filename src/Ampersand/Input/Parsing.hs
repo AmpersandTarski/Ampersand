@@ -50,7 +50,7 @@ import Ampersand.Input.ADL1.Parser
   )
 import Ampersand.Input.ADL1.ParsingLib
 import Ampersand.Input.Archi.ArchiAnalyze (archi2PContext)
-import Ampersand.Input.AtlasImport
+import Ampersand.Input.FromMetaPopulation (parseJsonScript)
 import Ampersand.Input.IFC.IFCAnalyze
   ( defaultSchemaName,
     fileSchemaName,
@@ -108,7 +108,7 @@ import Text.Parsec (getState)
 
 -- | Parse Ampersand files and all transitive includes
 parseFilesTransitive ::
-  (HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) =>
+  (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) =>
   Roots ->
   -- | A tuple containing a list of parsed files and the The resulting context
   RIO env (NonEmpty ParseCandidate, Guarded P_Context)
@@ -133,7 +133,7 @@ parseFilesTransitive xs = do
           pcSelect = FirstContext
         }
 
-parseFormalAmpersand :: (HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) => RIO env (Guarded P_Context)
+parseFormalAmpersand :: (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) => RIO env (Guarded P_Context)
 parseFormalAmpersand = do
   parseThings ""
     $ ParseCandidate
@@ -146,7 +146,7 @@ parseFormalAmpersand = do
       }
     NE.:| []
 
-parsePrototypeContext :: (HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) => RIO env (Guarded P_Context)
+parsePrototypeContext :: (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) => RIO env (Guarded P_Context)
 parsePrototypeContext = do
   parseThings ""
     $ ParseCandidate
@@ -163,7 +163,7 @@ parsePrototypeContext = do
 --   The result is one context, in which every thing of another context carries a prefix
 --   (see 'flattenSystem'). Without an inclusion statement, the result is the context as it is written.
 parseThings ::
-  (HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) =>
+  (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) =>
   -- | The context to compile, by its name or its alias in the root file. Empty: the context that the root file starts with.
   Text ->
   NonEmpty ParseCandidate ->
@@ -243,7 +243,7 @@ data LoadedNode = LoadedNode
 --   Its names are resolved in the file where it stands.
 --   The result holds the contexts, the inclusions, and the databases that the statements name with NAMED.
 growSystem ::
-  (HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) =>
+  (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) =>
   -- | The directories to which reading is confined, if it is confined.
   Maybe [FilePath] ->
   [Warning] ->
@@ -351,7 +351,7 @@ growSystem confinement ws nodes =
 -- | Parse the files of one context.
 --   A file that is included with INCLUDE belongs to the same context (a union).
 loadNode ::
-  (HasDirOutput env, HasFSpecGenOpts env, HasTrimXLSXOpts env, HasRunner env) =>
+  (HasDirOutput env, HasFSpecGenOpts env, HasRunner env) =>
   -- | The directories to which reading is confined, if it is confined.
   Maybe [FilePath] ->
   NonEmpty ParseCandidate ->
@@ -385,7 +385,7 @@ loadNode confinement pcs = do
     --   combine all graphs (if any) into a single P_Context. Then, we
     --   need to merge the contexts, and finally, we can
     --   return the resulting P_Context.
-    finalize :: (HasFSpecGenOpts env, HasDirOutput env, HasRunner env, HasTrimXLSXOpts env) => Guarded [(ParseCandidate, SingleFileResult)] -> RIO env (Guarded P_Context)
+    finalize :: (HasFSpecGenOpts env, HasDirOutput env, HasRunner env) => Guarded [(ParseCandidate, SingleFileResult)] -> RIO env (Guarded P_Context)
     finalize (Errors err) = pure (Errors err)
     finalize (Checked results warns) = do
       runner <- Ampersand.Basics.view runnerL
@@ -438,7 +438,7 @@ loadNode confinement pcs = do
 
 -- | Parses several ADL files
 parseADLs ::
-  (HasTrimXLSXOpts env, HasLogFunc env) =>
+  (HasFSpecGenOpts env, HasLogFunc env) =>
   -- | The directories to which reading is confined, if it is confined. A file
   --   from the user must then lie in one of these directories or below. A file
   --   that is built into the compiler is always allowed.
@@ -563,7 +563,7 @@ data SingleFileResult
 
 -- | Parse an Ampersand file, but not its includes (which are simply returned as a list)
 parseSingleADL ::
-  (HasTrimXLSXOpts env, HasLogFunc env) =>
+  (HasFSpecGenOpts env, HasLogFunc env) =>
   ParseCandidate ->
   RIO env (Guarded (SingleFileResult, [ParseCandidate]))
 parseSingleADL pc =
@@ -585,7 +585,7 @@ parseSingleADL pc =
             ]
   where
     filePath = pcCanonical pc
-    parseSingleADL' :: (HasTrimXLSXOpts env, HasLogFunc env) => RIO env (Guarded (SingleFileResult, [ParseCandidate]))
+    parseSingleADL' :: (HasFSpecGenOpts env, HasLogFunc env) => RIO env (Guarded (SingleFileResult, [ParseCandidate]))
     parseSingleADL'
       | -- This feature enables the parsing of Excel files, that are prepared for Ampersand.
         extension == ".xlsx" = do
@@ -601,9 +601,9 @@ parseSingleADL pc =
               logInfo "ArchiMetaModel.adl written"
             Errors _ -> pure ()
           return ((,[]) . fromContext <$> ctxFromArchi) -- An Archimate file does not contain include files
-      | -- This feature enables the parsing of .json files, that can be generated with the Atlas.
+      | -- A .json file holds a meta-population, as `ampersand population` writes it.
         extension == ".json" = do
-          ctxFromAtlas <- catchInvalidJSON $ parseJsonFile filePath
+          ctxFromAtlas <- catchInvalidJSON $ parseJsonScript filePath
           return ((,[]) . fromContext <$> ctxFromAtlas) -- A .json file does not contain include files
       | -- This feature enables the parsing of .json files, that can be generated with the Atlas.
         extension == ".ttl" = do

@@ -86,8 +86,9 @@ instance Named PictureTyp where -- for displaying a fatal error
     where
       mkName' :: Text -> Name
       mkName' x =
+        -- The name of a picture may hold the name of a pattern with its name space, so it is read with its dots.
         withNameSpace nameSpaceFormalAmpersand
-          $ case try2Name ContextName x of
+          $ case try2Name PatternName x of
             Left msg -> fatal $ "Not a valid Name: " <> x <> " (" <> msg <> ")"
             Right (nm, _) -> nm
 
@@ -468,7 +469,7 @@ oscillation2Dot oc =
     -- term in AST notation; show the term in Ampersand syntax instead.
     nodeText :: Rule -> Text
     nodeText r = case rrkind r of
-      Enforce -> "ENFORCE: " <> showA (formalExpression r)
+      Enforce _ _ -> "ENFORCE: " <> showA (formalExpression r)
       _ -> label r
     shorten :: Text -> Text
     shorten t

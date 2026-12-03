@@ -1,0 +1,12 @@
+CONTEXT EnforceBulk IN ENGLISH
+CONCEPT Item ""
+CONCEPT Group ""
+CONCEPT Tag ""
+RELATION inGroup[Item*Group] [UNI]
+RELATION sameGroup[Item*Item]
+ENFORCE sameGroup := inGroup;inGroup~ - I[Item]
+
+RELATION tag[Item*Tag]
+RELATION tagged[Item*Tag]
+ENFORCE tagged := inGroup;inGroup~;tag
+ENDCONTEXT

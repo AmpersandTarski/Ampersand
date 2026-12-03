@@ -1846,6 +1846,14 @@ tmpNewTransformerDefsFA fSpec =
             item <- siObjs bx
         ]
       ),
+      ( "FormalAmpersand.sequenceNr",
+        "FormalAmpersand.BoxItem",
+        "FormalAmpersand.SequenceNumber",
+        [ (dirtyId' item, PopInt nr)
+          | bx@Box {} <- instanceList fSpec,
+            (item, nr) <- zip (siObjs bx) [0 ..]
+        ]
+      ),
       ( "FormalAmpersand.isLink",
         "FormalAmpersand.InterfaceRef",
         "FormalAmpersand.InterfaceRef",
@@ -1879,11 +1887,6 @@ tmpNewTransformerDefsFA fSpec =
             cpt :: A_Concept <- instanceList fSpec,
             name cpt == name cd
         ]
-      ),
-      ( "FormalAmpersand.patRules",
-        "FormalAmpersand.Pattern",
-        "FormalAmpersand.Rule",
-        [] -- TODO
       ),
       ( "FormalAmpersand.language",
         "FormalAmpersand.Markup",
@@ -2023,14 +2026,6 @@ tmpNewTransformerDefsFA fSpec =
         [ (dirtyId' (siHeader box), PopAlphaNumeric (T.unwords (keyText <$> btKeys (siHeader box))))
           | box@Box {} <- instanceList fSpec,
             not (null (btKeys (siHeader box)))
-        ]
-      ),
-      ( "FormalAmpersand.decMean",
-        "FormalAmpersand.Relation",
-        "FormalAmpersand.Meaning",
-        [ (dirtyId' rel, dirtyId' mean)
-          | rel :: Relation <- instanceList fSpec,
-            mean <- decMean rel
         ]
       )
     ]

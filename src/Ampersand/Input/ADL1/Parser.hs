@@ -128,8 +128,8 @@ pNameWithoutLabel typ
       txt <- pDoubleQuotedString1
       case try2Name typ (text1ToText txt) of
         Left _ -> pName typ <?> "A valid (unquoted!) " <> show typ
-        Right (nm, _) -> do
-          addParserWarning orig $ mkWarnText typ txt
+        Right (nm, lbl) -> do
+          addParserWarning orig $ mkWarnText typ txt nm lbl
           pure nm
 
 pNameWithOptionalLabel :: NameType -> AmpParser (Name, Maybe Label)
@@ -147,76 +147,24 @@ pNameWithOptionalLabel typ = properParser <|> deprecatedParser
       case try2Name typ (text1ToText txt) of
         Left _ -> properParser <?> "A valid (unquoted!) " <> show typ
         Right (nm, lbl) -> do
-          addParserWarning orig $ mkWarnText typ txt
+          addParserWarning orig $ mkWarnText typ txt nm lbl
           pure (nm, lbl)
 
--- deprecatedParser =
---   do
---     orig <- currPos
---     txt <- pDoubleQuotedString1
---     let suggestedNamePart = suggestNamePart typ txt
---         mLab =
---           if suggestedNamePart == txt
---             then Nothing
---             else Just . Label . text1ToText $ txt
---         warn = mkWarnText typ txt
---     addParserWarning orig warn
---     return
---       ( mkName
---           typ
---           ( case toNamePart1 suggestedNamePart of
---               Nothing -> fatal $ "Not a valid NamePart: " <> tshow suggestedNamePart
---               Just np -> np NE.:| []
---           ),
---         mLab
---       )
-
-mkWarnText :: NameType -> Text1 -> Text
-mkWarnText typ txt =
+-- | The warning for a name in double quotes. It suggests the name and label that the compiler made of the text,
+--   so that whoever follows the suggestion gets the name the compiler uses.
+mkWarnText :: NameType -> Text1 -> Name -> Maybe Label -> Text
+mkWarnText typ txt nm mLab =
   T.intercalate
     "\n  "
     [ "The doublequoted string is deprecated as " <> T.toLower (tshow typ) <> ".",
       tshow . text1ToText $ txt,
       "   should be replaced by something like:",
-      text1ToText suggestedNamePart
+      fullName nm
         <> ( case mLab of
                Nothing -> mempty
                Just (Label lbl) -> " LABEL " <> tshow lbl
            )
     ]
-  where
-    suggestedNamePart = suggestNamePart typ txt
-    mLab =
-      if txt == suggestedNamePart
-        then Nothing
-        else Just . Label . text1ToText $ txt
-
-suggestNamePart :: NameType -> Text1 -> Text1
-suggestNamePart typ = toText1Unsafe . casing . T.map crapToSpace . text1ToText
-  where
-    crapToSpace :: Char -> Char
-    crapToSpace c =
-      if isSafeIdChar False c
-        then c
-        else ' '
-    casing :: Text -> Text
-    casing = case typ of
-      ConceptName -> upper
-      ContextName -> upper
-      EnforceName -> dontcare
-      IdentName -> dontcare
-      InterfaceName -> dontcare
-      PatternName -> upper
-      PropertyName -> upper
-      RelationName -> lower
-      RoleName -> dontcare
-      RuleName -> dontcare
-      SqlAttributeName -> dontcare
-      SqlTableName -> dontcare
-      ViewName -> dontcare
-    upper = pascal
-    lower = camel
-    dontcare = pascal
 
 data ContextElement
   = CMeta MetaData

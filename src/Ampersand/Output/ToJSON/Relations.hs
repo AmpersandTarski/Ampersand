@@ -39,7 +39,12 @@ data RelationJson = RelationJson
     -- | How the relation is stored (issue #1744): @"table"@, or @"view"@ for a derived
     --   relation that is generated as a database view. A view is read like a table and
     --   cannot be written; a runtime that does not know this field treats it as a table.
-    relJSONstorage :: !Text
+    relJSONstorage :: !Text,
+    -- | True for a relation that is the left-hand side of an ENFORCE statement (issue #1695):
+    --   its population is computed, by the ExecEngine when it is stored as a table and by the
+    --   database when it is stored as a view. A data migration leaves such a relation out of the
+    --   population it imports, because the prototype computes it again.
+    relJSONmaintainedByEnforce :: !Bool
   }
   deriving (Generic, Show)
 
@@ -97,7 +102,8 @@ instance JSON Relation RelationJson where
           if isJust (lookup dcl (allConjsPerDecl fSpec)) && not isView
             then Just (deltaTableName dcl)
             else Nothing,
-        relJSONstorage = if isView then "view" else "table"
+        relJSONstorage = if isView then "view" else "table",
+        relJSONmaintainedByEnforce = any ((== dcl) . enfRel) (allEnforces fSpec)
       }
     where
       bindedExp = EDcD dcl
