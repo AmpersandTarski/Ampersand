@@ -86,7 +86,12 @@ outcomeOf file = do
       Checked (aCtx1, mp1) _ -> case restoreContext mp1 >>= compile of
         Errors es -> NotRestored (errorsOf es)
         Checked (aCtx2, mp2) _ ->
-          Restored (populationFindings file mp1 mp2 <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2)) <> metaFindings file aCtx1 aCtx2)
+          Restored
+            ( populationFindings file mp1 mp2
+                <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2))
+                <> metaFindings file aCtx1 aCtx2
+                <> boxOrderFindings file mp1
+            )
 
 -- | The meta-population of a script, together with FormalAmpersand, violates no invariant of FormalAmpersand.
 --   This validates the meatgrinder: a transformer that writes a wrong pair, or misses one, breaks a rule.
@@ -204,6 +209,30 @@ populationFindings file mp1 mp2 =
   where
     showKey :: RelKey -> Text
     showKey (r, s, t) = r <> "[" <> s <> "*" <> t <> "]"
+
+-- | Comparison 4: a box keeps the order of its items without their positions in a script,
+--   as a box that is made in an Atlas has none, and whatever order a database gives its pairs:
+--   the copy without positions lists the pairs of siObjs the other way round.
+--   The restore with and without those positions must agree.
+boxOrderFindings :: FilePath -> MetaPopulation -> [Finding]
+boxOrderFindings file mp = case (boxOrders <$> restoreContext mp, boxOrders <$> restoreContext withoutPositions) of
+  (Checked withPos _, Checked withoutPos _)
+    | withPos == withoutPos -> []
+    | otherwise -> [(file, "box order", "without positions the items of a box come in another order: " <> tshow withoutPos)]
+  _ -> [(file, "box order", "the meta-population without the positions of box items cannot be restored")]
+  where
+    withoutPositions =
+      Map.adjust reverse ("FormalAmpersand.siObjs", "FormalAmpersand.Box", "FormalAmpersand.BoxItem")
+        . Map.delete ("FormalAmpersand.origin", "FormalAmpersand.BoxItem", "FormalAmpersand.Origin")
+        $ mp
+    boxOrders :: P_Context -> [[Text]]
+    boxOrders ctx = concatMap (orders . ifc_Obj) (ctx_ifcs ctx)
+    orders :: P_BoxItem TermPrim -> [[Text]]
+    orders item = case item of
+      P_BoxItemTerm {obj_msub = Just P_Box {si_box = items}} -> map itemName items : concatMap orders items
+      _ -> []
+    itemName :: P_BoxItem TermPrim -> Text
+    itemName item = maybe "" text1ToText (obj_PlainName item)
 
 -- | The populations stay out of the round trip, in the context and in its patterns.
 withoutPopulations :: A_Context -> A_Context

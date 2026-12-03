@@ -354,7 +354,10 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     subInterface :: Text -> Guarded (P_SubIfc TermPrim)
     subInterface si = case (one "siHeader" "Box" "HTMLtemplateCall" si, one "references" "InterfaceRef" "Interface" si) of
       (Just header, _) -> do
-        items <- traverse boxItem (L.sortBy (\a b -> fromMaybe EQ (maybeOrdering (originOf "BoxItem" a) (originOf "BoxItem" b))) (image "siObjs" "Box" "BoxItem" si))
+        -- The items keep the order of their sequence numbers; a meta-population without them falls back on the positions.
+        let place a = (one "sequenceNr" "BoxItem" "SequenceNumber" a >>= readMaybe . T.unpack :: Maybe Int)
+            byPosition a b = fromMaybe EQ (maybeOrdering (originOf "BoxItem" a) (originOf "BoxItem" b))
+        items <- traverse boxItem (L.sortBy (\a b -> compare (place a) (place b) <> byPosition a b) (image "siObjs" "Box" "BoxItem" si))
         pure
           P_Box
             { pos = originOf "SubInterface" si,

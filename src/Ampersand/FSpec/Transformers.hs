@@ -1846,6 +1846,14 @@ tmpNewTransformerDefsFA fSpec =
             item <- siObjs bx
         ]
       ),
+      ( "FormalAmpersand.sequenceNr",
+        "FormalAmpersand.BoxItem",
+        "FormalAmpersand.SequenceNumber",
+        [ (dirtyId' item, PopInt nr)
+          | bx@Box {} <- instanceList fSpec,
+            (item, nr) <- zip (siObjs bx) [0 ..]
+        ]
+      ),
       ( "FormalAmpersand.isLink",
         "FormalAmpersand.InterfaceRef",
         "FormalAmpersand.InterfaceRef",
