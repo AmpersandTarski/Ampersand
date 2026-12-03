@@ -294,10 +294,23 @@ pUnrestrictedID :: AmpParser Text1
 pUnrestrictedID = pLowerCaseID <|> pUpperCaseID <|> pAnyKeyWord
 
 pName :: NameType -> AmpParser Name
-pName typ =
-  build
-    <$> many namespacePart
-    <*> localNamePart
+pName typ = do
+  ns <- many namespacePart
+  nm <- localNamePart
+  -- A dot puts a name in the name space of a context, and a context stands in no other context.
+  case ns of
+    outer : _
+      | typ == ContextName ->
+          fail
+            . T.unpack
+            $ "The name of a context holds no dot, because a dot would put this context in the context "
+            <> tshow outer
+            <> ", and a context stands in no other context. Write "
+            <> T.concat (tshow <$> ns <> [nm])
+            <> " LABEL "
+            <> tshow (T.intercalate "." (tshow <$> ns <> [nm]))
+            <> " to keep the text with its dots for the documentation."
+    _ -> pure (build ns nm)
   where
     build :: [NamePart] -> NamePart -> Name
     build ns nm = case try2Name typ (T.intercalate "." (map tshow (ns <> [nm]))) of

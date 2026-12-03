@@ -53,6 +53,7 @@ def tokens(text):
             j = i + 1
             while j < n and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
+            yield ("string", i, j + 1, text[i + 1 : j])
             i = j + 1
         elif c in "[]()":
             yield ("bracket", i, i + 1, c)
@@ -82,13 +83,13 @@ def convert(text):
         if kind == "word" and v == "CONTEXT" and line_start(text, s) == s - len(text[line_start(text, s):s]):
             name_tok = toks[k + 1] if k + 1 < len(toks) else None
             after = toks[k + 2] if k + 2 < len(toks) else None
-            if name_tok is None or name_tok[0] != "word":
+            if name_tok is None or name_tok[0] not in ("word", "string"):
                 k += 1
                 continue
             # Skip an inclusion statement: CONTEXT A [NAMED x] (, B)* INCLUDES ...
             m = k + 1
             is_inclusion = False
-            while m < len(toks) and toks[m][0] == "word" and toks[m][3] not in ELEMENT_KEYWORDS:
+            while m < len(toks) and toks[m][0] in ("word", "string") and toks[m][3] not in ELEMENT_KEYWORDS:
                 if toks[m][3] == "INCLUDES":
                     is_inclusion = True
                     break
@@ -96,7 +97,8 @@ def convert(text):
             if is_inclusion:
                 k = m + 1
                 continue
-            ctx_name = name_tok[3]
+            # A name in double quotes is the deprecated form; the name of the context is the identifier the compiler makes of it.
+            ctx_name = context_identifier(name_tok[3]) if name_tok[0] == "string" else name_tok[3]
             # Find the ENDCONTEXT of this block, and the interfaces inside it.
             m = k + 2
             interfaces = []
@@ -145,6 +147,12 @@ def convert(text):
                 k = (end_index or k) + 1
                 continue
             end_tok = toks[end_index]
+            # The use after ON names the context by its identifier, so the header gets that identifier too,
+            # with the quoted text as its label when the two differ.
+            if name_tok[0] == "string":
+                out.append(text[pos : name_tok[1]])
+                out.append(ctx_name if ctx_name == name_tok[3] else ctx_name + ' LABEL "' + name_tok[3] + '"')
+                pos = name_tok[2]
             # Cut the interfaces out of the block and put them after ENDCONTEXT.
             for ifc in interfaces:
                 begin = line_start(text, ifc["start"])
@@ -177,6 +185,16 @@ def convert(text):
         k += 1
     out.append(text[pos:])
     return "".join(out), moved
+
+
+def context_identifier(quoted):
+    """The identifier that the compiler makes of a context name in double quotes (try2Name in Ampersand.Basics.Name):
+    the letters and digits of the text, of which the first must be a letter. The name of a context is one part,
+    because a context stands in no other context, so a dot is left out like any other character."""
+    ident = "".join(c for c in quoted if c.isalnum())
+    if not ident or not ident[0].isalpha():
+        raise ValueError("cannot make an identifier of the context name " + '"' + quoted + '"')
+    return ident
 
 
 GAP = r'(?:\s|--[^\n]*)+'
