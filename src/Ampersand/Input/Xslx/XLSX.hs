@@ -26,7 +26,7 @@ import qualified RIO.Set as Set
 import qualified RIO.Text as T
 
 parseXlsxFile ::
-  (HasTrimXLSXOpts env) =>
+  (HasFSpecGenOpts env) =>
   Maybe FileKind ->
   FilePath ->
   RIO env (Guarded (P_Context, [XlsxIfcSheet]))
@@ -47,7 +47,7 @@ parseXlsxFile mFk file =
       [] -> fatal "Filename must not be empty."
       h : tl -> Text1 h (T.pack tl)
     xlsx2pContext ::
-      (HasTrimXLSXOpts env) =>
+      (HasFSpecGenOpts env) =>
       env ->
       Xlsx ->
       Guarded (P_Context, [XlsxIfcSheet])

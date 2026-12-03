@@ -23,7 +23,6 @@ import Ampersand.Core.ParseTree
 import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
 import Ampersand.Input.ADL1.Parser (pRule, pTerm)
 import Ampersand.Input.ADL1.ParsingLib (AmpParser, pEndOfFile, runParser)
-import Ampersand.Input.AtlasImport (parseJsonFile)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.KeyMap as KM
 import qualified RIO.ByteString as B
@@ -42,14 +41,17 @@ type RelKey = (Text, Text, Text)
 -- | The meta-population: the pairs of every relation of FormalAmpersand, each atom as text.
 type MetaPopulation = Map.Map RelKey [(Text, Text)]
 
--- | Read a script from a .json file: a meta-population, as @ampersand population --output-format JSON@
---   writes it, is restored with 'restoreContext'; any other JSON is read as the nested dump of an Atlas.
+-- | Read a script from a .json file that holds a meta-population, as @ampersand population --output-format JSON@
+--   writes it and @POST /population@ of @ampersand serve@ answers, and restore it with 'restoreContext'.
 parseJsonScript :: FilePath -> RIO env (Guarded P_Context)
 parseJsonScript fp = do
   contents <- B.readFile fp
-  case metaPopulationFromJSON (BL.fromStrict contents) of
-    Just gMp -> pure (gMp >>= restoreContext)
-    Nothing -> parseJsonFile fp
+  pure $ case metaPopulationFromJSON (BL.fromStrict contents) of
+    Just gMp -> gMp >>= restoreContext
+    Nothing ->
+      mkGenericParserError
+        (Origin (T.pack fp))
+        "This JSON is no meta-population. A .json script is an object with \"atoms\" and \"links\", as ampersand population --build-recipe Grind --output-format JSON writes it."
 
 -- | The meta-population in the JSON that @ampersand population --output-format JSON@ writes:
 --   an object with the atoms of every concept and the pairs of every relation.
