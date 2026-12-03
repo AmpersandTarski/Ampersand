@@ -20,6 +20,7 @@ import Ampersand.Misc.HasClasses (FSpecGenOpts (..), Recipe (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Output.Population2Xlsx (fSpec2PopulationXlsx)
 import Ampersand.Types.Config (HasRunner, extendWith)
+import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
 import qualified RIO.ByteString.Lazy as BL
 import RIO.Directory (createDirectoryIfMissing, getTemporaryDirectory, listDirectory, removeDirectoryRecursive)
 import RIO.FilePath (takeBaseName, takeExtension, (</>))
@@ -29,7 +30,6 @@ import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
 import RIO.Time (getCurrentTime)
-import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
 
 -- | The scripts whose meta-population makes the round trip through a spreadsheet.
 scriptFolder :: FilePath
@@ -120,7 +120,12 @@ number x
 --   so only a relation with pairs counts.
 differences :: Pairs -> Pairs -> [Text]
 differences w r =
-  [ nm <> ": " <> tshow (Set.size (ws Set.\\ rs)) <> " pairs are lost, " <> tshow (Set.size (rs Set.\\ ws)) <> " come back that were not written"
+  [ nm
+      <> ": "
+      <> tshow (Set.size (ws Set.\\ rs))
+      <> " pairs are lost, "
+      <> tshow (Set.size (rs Set.\\ ws))
+      <> " come back that were not written"
       <> maybe "" (\p -> ", for instance " <> tshow p) (listToMaybe (Set.toList (ws Set.\\ rs) <> Set.toList (rs Set.\\ ws)))
     | nm <- Set.toList (Map.keysSet w <> Map.keysSet r),
       let ws = Map.findWithDefault Set.empty nm w
