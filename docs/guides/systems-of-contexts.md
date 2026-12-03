@@ -131,9 +131,17 @@ The name Registry.Persn does not denote a concept.
       The context Registry has no concept Persn.
 ```
 
-Dots can also group the names of your own context.
-A permit system that keeps fees can call a relation `fees.amount` and a concept `fees.Payment`.
-These names belong to `Permits`, because no included context is called `fees`.
+A statement that declares a thing declares it in its own context,
+so the name that `RELATION`, `RULE`, `CONCEPT`, `IDENT`, `VIEW`, `PATTERN`, `ENFORCE` or `INTERFACE` declares holds no dot.
+The compiler refuses `RELATION Registry.phone[Registry.Person*Phone]` in the permit system
+and says to write `RELATION phone`.
+A prefix that is the name of the context itself refers to that context:
+`Permits.applicant` in the script of `Permits` is the relation `applicant`,
+and the compiler warns that the prefix is superfluous.
+
+Dots can also group the concepts of your own context.
+A permit system that keeps fees can call a concept `fees.Payment`.
+This name belongs to `Permits`, because no included context is called `fees`.
 So, `fees.Payment` is a concept of its own, unrelated to a concept `Payment`,
 and the database of the permits stores it in a table called `fees.Payment`.
 Such a group has no database and no rules of its own; it only keeps names together.

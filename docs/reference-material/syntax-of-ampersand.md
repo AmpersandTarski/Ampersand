@@ -321,6 +321,12 @@ The deployment can give a database another name than the script does; see [Compi
 - A name consists of parts separated by dots, such as `Registry.address` or `fees.Payment`.
   The compiler reads it from the left: if the first part is the name or the alias of a context that the context includes directly, the rest of the name denotes a thing of that context.
   Every other name belongs to the context in which it is written.
+- A statement that declares a thing declares it in its own context, so the name that `RELATION`, `RULE`, `CONCEPT`, `IDENT`, `VIEW`, `PATTERN`, `ENFORCE` or `INTERFACE` declares holds no dot.
+  The compiler refuses `RELATION Registry.phone[Registry.Person*Phone]` and says to write `RELATION phone`.
+  The name spaces `PrototypeContext` and `FormalAmpersand` of Ampersand itself are exempt.
+- A prefix that is the name of the context in which it stands refers to that context, and the compiler warns that it is superfluous:
+  `Permits.applicant` in the script of `Permits` is `applicant`.
+  An included context with the same name takes precedence.
 - A name of an included context carries a prefix. `Person` in the script of `Permits` would be a new concept of `Permits`.
 - A name with dots whose first part names no included context is a name of the context itself.
   `fees.Payment` in the script of `Permits` is a concept of `Permits`, which differs from a concept `Payment`, and it is stored in a table called `fees.Payment`.
