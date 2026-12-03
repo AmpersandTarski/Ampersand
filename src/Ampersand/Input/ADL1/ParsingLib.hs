@@ -41,6 +41,7 @@ module Ampersand.Input.ADL1.ParsingLib
     pCrudString,
     pDoubleQuotedString,
     pDoubleQuotedString1,
+    pDeclared,
     pName,
     pSingleWord,
     pUpperCaseID,
@@ -346,6 +347,43 @@ pName typ = do
       Left (Left _) -> fatal $ "An unrestrictedID should be a valid namepart, but it isn't: " <> tshow txt1 <> "\n   " <> tshow orig
       Left (Right np) -> np
       Right np -> np
+
+-- | A statement that declares a thing declares it in its own context, so the name it declares holds no dot.
+--   A dot separates the name of an included context from the name of a thing in that context,
+--   so it has a meaning only where a script refers to a thing.
+--   The name spaces of Ampersand itself are exempt, because its own scripts declare their things in them.
+pDeclared :: NameType -> Name -> AmpParser Name
+pDeclared typ nm = case nameSpaceOf nm of
+  outer : _
+    | not (isReservedNameSpace outer) ->
+        fail
+          . T.unpack
+          $ "The name "
+          <> fullName nm
+          <> " holds a dot, and "
+          <> article
+          <> T.toUpper what
+          <> " statement declares "
+          <> article
+          <> what
+          <> " in its own context. A dot refers to a thing of an included context. Write "
+          <> localNameOf nm
+          <> " to declare the "
+          <> what
+          <> " in this context."
+  _ -> pure nm
+  where
+    article = if T.take 1 what `elem` ["a", "e", "i", "o", "u"] then "an " else "a "
+    what = case typ of
+      ConceptName -> "concept"
+      EnforceName -> "enforce"
+      IdentName -> "ident"
+      InterfaceName -> "interface"
+      PatternName -> "pattern"
+      RelationName -> "relation"
+      RuleName -> "rule"
+      ViewName -> "view"
+      _ -> T.toLower (tshow typ)
 
 pAnyKeyWord :: AmpParser Text1
 pAnyKeyWord = case map pKey keywords of

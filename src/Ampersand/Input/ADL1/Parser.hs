@@ -133,11 +133,19 @@ pNameWithoutLabel typ
           pure nm
 
 pNameWithOptionalLabel :: NameType -> AmpParser (Name, Maybe Label)
-pNameWithOptionalLabel typ = properParser <|> deprecatedParser
+pNameWithOptionalLabel = pNameWithOptionalLabelChecked pure
+
+-- | The name and optional label of a statement that declares a thing.
+--   The name holds no dot ('pDeclared'); the check comes right after the name, before the label.
+pDeclaredNameWithOptionalLabel :: NameType -> AmpParser (Name, Maybe Label)
+pDeclaredNameWithOptionalLabel typ = pNameWithOptionalLabelChecked (pDeclared typ) typ
+
+pNameWithOptionalLabelChecked :: (Name -> AmpParser Name) -> NameType -> AmpParser (Name, Maybe Label)
+pNameWithOptionalLabelChecked check typ = properParser <|> deprecatedParser
   where
     properParser :: AmpParser (Name, Maybe Label)
     properParser = do
-      nm <- pName typ
+      nm <- pName typ >>= check
       mLab <- pMaybe pLabel
       return (nm, mLab)
     deprecatedParser :: AmpParser (Name, Maybe Label)
@@ -148,7 +156,7 @@ pNameWithOptionalLabel typ = properParser <|> deprecatedParser
         Left _ -> properParser <?> "A valid (unquoted!) " <> show typ
         Right (nm, lbl) -> do
           addParserWarning orig $ mkWarnText typ txt nm lbl
-          pure (nm, lbl)
+          (\nm' -> (nm', lbl)) <$> check nm
 
 -- | The warning for a name in double quotes. It suggests the name and label that the compiler made of the text,
 --   so that whoever follows the suggestion gets the name the compiler uses.
@@ -285,7 +293,7 @@ pInterfaceStatement = do
   orig <- currPos
   isTransactional <- pTransactional
   isAPI <- pInterfaceIsAPI
-  (nm, lbl) <- pNameWithOptionalLabel InterfaceName
+  (nm, lbl) <- pDeclaredNameWithOptionalLabel InterfaceName
   pUse orig isTransactional isAPI nm lbl <|> (: []) <$> pDeclaration orig isTransactional isAPI nm lbl
   where
     pUse orig isTransactional isAPI nm lbl = do
@@ -397,7 +405,7 @@ pPatternDef =
   rebuild
     <$> currPos
     <* (pKey . toText1Unsafe) "PATTERN"
-    <*> pNameWithOptionalLabel PatternName -- The name spaces of patterns and concepts are shared.
+    <*> pDeclaredNameWithOptionalLabel PatternName -- The name spaces of patterns and concepts are shared.
     <*> many pPatElem
     <*> currPos
     <* (pKey . toText1Unsafe) "ENDPATTERN"
@@ -472,7 +480,7 @@ pEnforce =
   build
     <$> currPos
     <* (pKey . toText1Unsafe) "ENFORCE"
-    <*> pMaybe (try (pNameWithOptionalLabelAndColon EnforceName)) -- `try`, because the name and the relation both start with an identifier.
+    <*> (pMaybe (try (pNameWithOptionalLabelAndColon EnforceName)) >>= traverse (pDeclaredL EnforceName)) -- `try`, because the name and the relation both start with an identifier.
     <*> (PNamedR <$> pNamedRel)
     <*> pIsThere ((pOperator . toText1Unsafe) "~")
     <*> pEnforceOperator
@@ -556,7 +564,7 @@ pRuleDef =
     <*> pMaybe pViolation
   where
     pNameLabelTerm :: AmpParser (Maybe (Name, Maybe Label), Term TermPrim)
-    pNameLabelTerm = try pNameAndLabel <|> pNoName
+    pNameLabelTerm = pNameAndLabel <|> pNoName
       where
         pNoName :: AmpParser (Maybe (Name, Maybe Label), Term TermPrim)
         pNoName = buildWithoutName <$> pRule
@@ -564,7 +572,8 @@ pRuleDef =
             buildWithoutName :: Term TermPrim -> (Maybe (Name, Maybe Label), Term TermPrim)
             buildWithoutName term = (Nothing, term)
         pNameAndLabel :: AmpParser (Maybe (Name, Maybe Label), Term TermPrim)
-        pNameAndLabel = buildWithName <$> pNameWithOptionalLabelAndColon RuleName <*> pRule
+        -- `try` takes back the name if no colon follows, because a rule without a name starts with an identifier too.
+        pNameAndLabel = buildWithName <$> (try (pNameWithOptionalLabelAndColon RuleName) >>= pDeclaredL RuleName) <*> pRule
           where
             buildWithName :: (Name, Maybe Label) -> Term TermPrim -> (Maybe (Name, Maybe Label), Term TermPrim)
             buildWithName (nm, lbl) term = (Just (nm, lbl), term)
@@ -700,7 +709,7 @@ pRelationNew :: AmpParser (Name, P_Sign, Maybe Label, PProps)
 pRelationNew =
   (,,,)
     <$ (pKey . toText1Unsafe) "RELATION"
-    <*> pNameWithoutLabel RelationName
+    <*> (pNameWithoutLabel RelationName >>= pDeclared RelationName)
     <*> pSign
     <*> optional pLabel
     <*> return Set.empty
@@ -781,7 +790,7 @@ pConceptDef =
   build
     <$> currPos
     <* (pKey . toText1Unsafe) "CONCEPT"
-    <*> pNameWithOptionalLabel ConceptName
+    <*> pDeclaredNameWithOptionalLabel ConceptName
     <*> pPCDDef2
     <*> many pMeaning
   where
@@ -838,7 +847,7 @@ pIdentDef =
   build
     <$> currPos
     <* (pKey . toText1Unsafe) "IDENT"
-    <*> pNameWithOptionalLabelAndColon IdentName
+    <*> (pDeclaredNameWithOptionalLabel IdentName <* pColon)
     <*> pConceptRef
     <*> pParens (pTerm `sepBy1` pComma)
   where
@@ -861,7 +870,7 @@ pViewDefImproved =
   mkViewDef
     <$> currPos
     <* (pKey . toText1Unsafe) "VIEW"
-    <*> pNameWithOptionalLabelAndColon ViewName
+    <*> (pDeclaredNameWithOptionalLabel ViewName <* pColon)
     <*> pConceptRef
     <*> pIsThere ((pKey . toText1Unsafe) "DEFAULT")
     <*> pBraces (pViewSegment Improved `sepBy` pComma)
@@ -923,7 +932,7 @@ pViewDefLegacy =
   build
     <$> currPos
     <* (pKey . toText1Unsafe) "VIEW"
-    <*> pNameWithOptionalLabelAndColon ViewName
+    <*> (pDeclaredNameWithOptionalLabel ViewName <* pColon)
     <*> pConceptRef
     <*> pParens (pViewSegment Legacy `sepBy` pComma)
   where
@@ -953,7 +962,7 @@ pInterface =
     <$> currPos
     <*> pTransactional
     <*> pInterfaceIsAPI
-    <*> pNameWithOptionalLabel InterfaceName
+    <*> pDeclaredNameWithOptionalLabel InterfaceName
     <*> pMaybe pRoles
     <*> (pColon *> pTerm) -- the term of the interface object
     <*> pMaybe pCruds -- The Crud-string (will later be tested, that it can contain only characters crud (upper/lower case)
@@ -1475,6 +1484,10 @@ pTex1AndColon = pUnrestrictedText1 <* pColon
 
 pUnrestrictedText1 :: AmpParser Text1
 pUnrestrictedText1 = (pSingleWord <|> pAnyKeyWord <|> pDoubleQuotedString1) <?> "identifier"
+
+-- | The name and label of a statement that declares a thing, after the check that the name holds no dot ('pDeclared').
+pDeclaredL :: NameType -> (Name, a) -> AmpParser (Name, a)
+pDeclaredL typ (nm, x) = (\nm' -> (nm', x)) <$> pDeclared typ nm
 
 pNameWithOptionalLabelAndColon ::
   NameType ->
