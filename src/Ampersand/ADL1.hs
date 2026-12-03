@@ -65,6 +65,7 @@ import Ampersand.Core.AbstractSyntaxTree
     Cruds (..),
     Default (..),
     DnfClause (..),
+    EnforceOperation (..),
     EnforceStorage (..),
     ExplObj (..),
     Expression (..),

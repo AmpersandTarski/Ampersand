@@ -320,18 +320,8 @@ chpDiagnosis env fSpec dd
                 <> (code . showA . formalExpression) r
             ruleName :: Rule -> Inlines
             ruleName r = case rrkind r of
-              Enforce -> case enforcedRel r of
-                Just d -> code ("ENFORCE " <> label d)
-                Nothing -> (str . l) (NL "ENFORCE-regel", EN "ENFORCE rule")
+              Enforce _ d -> code ("ENFORCE " <> label d)
               _ -> code (label r)
-            -- The relation an ENFORCE-generated rule maintains. Looked up in the
-            -- ENFORCE statement that generated the rule, because the term alone
-            -- cannot tell: the DelPair rule of `ENFORCE light := trigger` reads
-            -- `light |- trigger`, and both sides are relations.
-            enforcedRel :: Rule -> Maybe Relation
-            enforcedRel r =
-              enfRel
-                <$> L.find (any ((== rrnm r) . rrnm) . enfRules) (allEnforces fSpec)
             sourceLink :: Rule -> Inlines
             sourceLink r =
               link

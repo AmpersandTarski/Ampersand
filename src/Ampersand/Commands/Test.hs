@@ -10,6 +10,7 @@ where
 
 import Ampersand.Basics
 import Ampersand.Misc.HasClasses (HasTestOpts (..))
+import Ampersand.Test.Enforce.EnforceOperationTests (doAllEnforceOperationTests)
 import Ampersand.Test.Express.ExpressParserTest (expressParserTest)
 import Ampersand.Test.FormalAmpersand.RoundtripTests (doAllFormalAmpersandRoundtripTests)
 import Ampersand.Test.IFC.IFCBinderTest (ifcBinderTest)
@@ -30,6 +31,7 @@ import Ampersand.Types.Config (HasRunner)
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
 test = do
   storageLayoutTest
+  enforceOperationTest
   conjunctSoundnessTest
   parserRoundtripTest
   formalAmpersandRoundtripTest
@@ -145,6 +147,18 @@ storageLayoutTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. Tests of the storage layout."
       exitWith (SomeTestsFailed ["Test of the storage layout failed!"])
+
+-- | The rules of an ENFORCE statement say which relation they maintain and whether
+--   they add or remove pairs (issue #1762), for the set-based repair in the runtime.
+enforceOperationTest :: (HasRunner env) => RIO env ()
+enforceOperationTest = do
+  logInfo "Starting tests of the operation that the rules of ENFORCE statements record."
+  success <- doAllEnforceOperationTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. Tests of the rules of ENFORCE statements."
+      exitWith (SomeTestsFailed ["Test of the rules of ENFORCE statements failed!"])
 
 -- | The conjuncts of a rule have the violations of the rule itself (issue #1775):
 --   a rewrite law of the normaliser that changes the meaning of a term shows here.

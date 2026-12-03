@@ -25,7 +25,19 @@ data JsonRule = JsonRule
     rulJSONsrcConceptName :: !Text,
     rulJSONtgtConceptName :: !Text,
     rulJSONconjunctIds :: ![Text],
-    rulJSONpairView :: !(Maybe JsonPairView)
+    rulJSONpairView :: !(Maybe JsonPairView),
+    -- | Present for a rule that an ENFORCE statement generates (issue #1762): the relation
+    --   it maintains and whether its violations are pairs to add (@"insert"@) or to remove
+    --   (@"delete"@). A runtime can then repair all violations with one set-based statement
+    --   instead of one InsPair or DelPair per pair. The pair view stays, so a runtime that
+    --   does not know this field keeps repairing pair by pair.
+    rulJSONenforce :: !(Maybe JsonEnforce)
+  }
+  deriving (Generic, Show)
+
+data JsonEnforce = JsonEnforce
+  { enfJSONrelation :: !Text,
+    enfJSONoperation :: !Text
   }
   deriving (Generic, Show)
 
@@ -47,6 +59,9 @@ instance ToJSON Rulez where
   toJSON = amp2Jason
 
 instance ToJSON JsonRule where
+  toJSON = amp2Jason
+
+instance ToJSON JsonEnforce where
   toJSON = amp2Jason
 
 instance ToJSON JsonPairView where
@@ -74,7 +89,10 @@ instance JSON Rule JsonRule where
         rulJSONsrcConceptName = text1ToText . idWithoutType' . source . formalExpression $ rule,
         rulJSONtgtConceptName = text1ToText . idWithoutType' . target . formalExpression $ rule,
         rulJSONconjunctIds = maybe [] (map (text1ToText . rc_id) . NE.toList) . lookup rule . allConjsPerRule $ fSpec,
-        rulJSONpairView = fmap (fromAmpersand env fSpec) (rrviol rule)
+        rulJSONpairView = fmap (fromAmpersand env fSpec) (rrviol rule),
+        rulJSONenforce = case rrkind rule of
+          Enforce op rel -> Just (fromAmpersand env fSpec (op, rel))
+          _ -> Nothing
       }
     where
       showMeaning :: Text
@@ -83,6 +101,15 @@ instance JSON Rule JsonRule where
       showMessage = case filter (\x -> amLang x == defOutputLang fSpec) (rrmsg rule) of
         [] -> mempty
         h : _ -> markup2Markdown h
+
+instance JSON (EnforceOperation, Relation) JsonEnforce where
+  fromAmpersand _ _ (op, rel) =
+    JsonEnforce
+      { enfJSONrelation = fullName rel <> (tshow . sign) rel,
+        enfJSONoperation = case op of
+          EnforceInsert -> "insert"
+          EnforceDelete -> "delete"
+      }
 
 instance JSON (PairView Expression) JsonPairView where
   fromAmpersand env fSpec pv =
