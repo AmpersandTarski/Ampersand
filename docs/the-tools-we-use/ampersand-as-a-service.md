@@ -82,13 +82,18 @@ A warning appears in `diagnostics` with severity `warning` and leaves `ok` at `t
 | `GET /health` | none | `{"status":"ok"}` as long as the service runs. |
 | `POST /check` | `{"script": text}` | Whether the script parses and type-checks, with the diagnostics. |
 | `POST /translate` | `{"script": text, "term": text}` | Whether the term type-checks in the context of the script, with the diagnostics and the term itself. |
-| `POST /fspec` | `{"dump": text}` | Whether the dump is a valid Atlas population, with the diagnostics. |
-| `POST /import` | `{"dump": text}` | The Ampersand script that the Atlas population describes, in the field `adl`. |
+| `POST /fspec` | `{"dump": text}` | Whether the script that the dump describes parses and type-checks, with the diagnostics. |
+| `POST /import` | `{"dump": text}` | The Ampersand script that the dump describes, in the field `adl`. |
 | `POST /population` | `{"script": text, "name": text}` | The population of the script in terms of FormalAmpersand. The field `name` is optional. |
+| `POST /twin/open` | `{"script": text, "name": text}` | The key of a twin of the script and its population, as pairs per relation of FormalAmpersand. The field `name` is optional. |
+| `POST /twin/edit` | `{"key": text, "edits": [edit]}` | The key of the edited twin, the pairs that the edits add and remove, and the edited script. |
 
-A dump is the JSON text of an Atlas population, passed as one string.
-The Atlas is the part of RAP that shows a script as a population of FormalAmpersand,
-the metamodel of Ampersand.
+FormalAmpersand is the metamodel of Ampersand,
+and the population of a script in its terms describes the script as data:
+its relations, rules, interfaces and the rest are atoms, related by the relations of FormalAmpersand.
+The Atlas, the part of RAP that shows a script as such a population, edits the script through that data.
+A dump is the JSON text that `/population` answers, passed as one string.
+From a dump, `/fspec` and `/import` restore the script, everything except its atoms.
 
 ### /translate
 
@@ -116,18 +121,53 @@ A caller that passes `"name": "Library.adl"` gets `Library.adl` in those names i
 The service uses only the last part of the name,
 so a name cannot point outside the directory of the request.
 
+### /twin/open and /twin/edit
+
+A twin is a script that the service keeps between requests, so that an editor can change it step by step
+and get the compiler's verdict on every step.
+`/twin/open` type-checks the script and keeps it under a key that the service derives from its content,
+so the same script yields the same key.
+The answer holds that key and the population of the script, in the form that `/population` gives.
+Every relation of FormalAmpersand appears there with its pairs:
+
+```json
+{"relation": "FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]",
+ "links": [{"src": "...", "tgt": "owns"}]}
+```
+
+`/twin/edit` applies a list of edits to the twin with the given key, as one transaction,
+and type-checks the result once.
+When the result type-checks, the service keeps it as a new twin next to the old one.
+It answers the new key, the edited script (`adl`),
+and the pairs that the caller adds (`added`) and removes (`removed`) to keep its population equal to that of the twin.
+When it does not, the service answers `"ok": false` with the diagnostics, and the old twin stays as it was.
+So, a caller that shows the diagnostics while the user edits can offer to save only when `ok` is `true`.
+
+The service has one edit today: `{"op": "renameRelation", "relation": atom, "name": text}`.
+It names the relation by its atom in the population,
+which a caller finds as the source of the pair in `FormalAmpersand.name` whose target is the name of the relation,
+together with `FormalAmpersand.source` and `FormalAmpersand.target` when two relations share that name.
+The edit renames the relation in its declaration and everywhere it is used:
+in rules and their violations, identities, views, enforcements, interfaces, populations and purposes.
+A relation with the same name and another signature keeps its name.
+A rename to the name of a relation with the same signature is refused, because it would merge two relations.
+
+The service keeps 256 twins, and forgets the one that was asked for longest ago.
+A request with a key that the service no longer holds is answered with status 404,
+after which the caller opens the twin again with its script.
+
 ## What a caller can rely on
 
 The status code tells whether the service understood the request,
 and the field `ok` tells what the compiler found.
 A script with errors is therefore answered with status 200 and `"ok": false`.
 Status 400 means that the body is not the JSON object that the question expects,
-and status 404 that the path or the method is unknown.
+and status 404 that the path or the method is unknown, or that `/twin/edit` names a twin that the service does not hold.
 
 The diagnostics have two shapes.
 The questions `/check`, `/translate` and `/fspec` answer with structured diagnostics,
 as in the example above.
-The questions `/import` and `/population` answer with a list of strings,
+The questions `/import`, `/population`, `/twin/open` and `/twin/edit` answer with a list of strings,
 each holding one error message as the compiler prints it.
 
 The service keeps each script in a directory of its own under the temporary directory of the system, and removes that directory after the request.
