@@ -114,8 +114,9 @@ ROLE Vendor MAINTAINS allAccepted
 ROLE Client MAINTAINS dummy
 RULE dummy: orderedAt |- orderedAt
 
--- Interfaces
-INTERFACE Overview : "_SESSION"[SESSION]
+ENDCONTEXT
+
+INTERFACE Overview ON Delivery : "_SESSION"[SESSION]
  BOX[ "All clients" : V[SESSION*Client]
     , "All vendors" : V[SESSION*Vendor]
     , "All products" : V[SESSION*Product]
@@ -126,7 +127,7 @@ INTERFACE Overview : "_SESSION"[SESSION]
           ]
     ]
 
-INTERFACE Client FOR Client : I[Client]
+INTERFACE Client ON Delivery FOR Client : I[Client]
 BOX [ "Name" : clientName
     , "Street" : clientAddress
     , "City" : clientCity
@@ -139,7 +140,7 @@ BOX [ "Name" : clientName
     , "Received orders" : orderReceived~
     ]
 
-INTERFACE ClientInfo FOR Vendor : I[Client]
+INTERFACE ClientInfo ON Delivery FOR Vendor : I[Client]
 BOX [ "Name" : clientName
     , "Street" : clientAddress
     , "City" : clientCity
@@ -165,7 +166,7 @@ BOX [ "Name" : clientName
           ]
     ]
 
-INTERFACE Vendor FOR Vendor: I[Vendor]
+INTERFACE Vendor ON Delivery FOR Vendor : I[Vendor]
 BOX [ "Name" : vendorName
     , "Products" : sells
       BOX [ "Name" : productName
@@ -189,35 +190,33 @@ BOX [ "Name" : vendorName
 
     ]
 
-INTERFACE Product (productName, productPrice) FOR Vendor : I[Product]
+INTERFACE Product ON Delivery FOR Vendor : I[Product]
 BOX [ "Name" : productName
     , "Price" : productPrice
     , "Vendors" : sells~
     ]
 
-INTERFACE AcceptOrderByVendor (orderAccepted) FOR Vendor : I[Order] /\ -(orderAccepted;orderAccepted~)
+INTERFACE AcceptOrderByVendor ON Delivery FOR Vendor : I[Order] /\ -(orderAccepted;orderAccepted~)
 BOX [ "Client" : orderedBy
     , "Vendor" : orderedAt
     , "Product" : orderOf
     , "sign here to accept" : orderAccepted
     ]
 
-INTERFACE ViewOrderByVendor FOR Vendor : I[Order]
+INTERFACE ViewOrderByVendor ON Delivery FOR Vendor : I[Order]
 BOX [ "Client" : orderedBy
     , "Vendor" : orderedAt
     , "Products" : orderOf
     , "sign here to accept" : orderAccepted
     ]
 
-INTERFACE OrdersForClient (orderedBy, orderedAt, orderOf, orderReceived) FOR Client : I[Order]
+INTERFACE OrdersForClient ON Delivery FOR Client : I[Order]
 BOX [ "Client" : orderedBy
     , "Vendor" : orderedAt
     , "Product" : orderOf
     , "accepted by" : orderAccepted
     , "sign here when received" : orderReceived
     ]
-
-ENDCONTEXT
 ```
 
 ### Assignment
