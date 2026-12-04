@@ -2,7 +2,8 @@ name: Documentation hygiene
 
 # Keeps the published docs clean: no duplicate sidebar ids, no broken
 # sidebar references, and no internal scratch notes leaking into the
-# published tree. Runs on any change to the docs or the check script.
+# published tree, and every example script compiles with the released
+# compiler. Runs on any change to the docs or the check scripts.
 
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
       - "scripts/check-docs-sidebar.js"
       - "scripts/check-docs-links.js"
       - "scripts/check-proof-track.js"
+      - "scripts/check-docs-examples.js"
       - ".github/workflows/docs-hygiene.yml"
   push:
     branches:
@@ -23,6 +25,7 @@ on:
       - "scripts/check-docs-sidebar.js"
       - "scripts/check-docs-links.js"
       - "scripts/check-proof-track.js"
+      - "scripts/check-docs-examples.js"
       - ".github/workflows/docs-hygiene.yml"
 
 jobs:
@@ -39,3 +42,9 @@ jobs:
         run: node scripts/check-docs-links.js
       - name: Check proof track
         run: node scripts/check-proof-track.js
+      - name: Check that the example scripts compile
+        # The documentation branch is what the site publishes, so its examples
+        # must compile with the released compiler. On main, docs may describe
+        # syntax that is not yet released.
+        if: github.ref == 'refs/heads/documentation' || github.base_ref == 'documentation'
+        run: node scripts/check-docs-examples.js
