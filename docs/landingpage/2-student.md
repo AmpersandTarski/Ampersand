@@ -211,6 +211,6 @@ Check the common problems, search the existing issues, then file a new issue aga
 
 - Stuck on the language? Look it up in the [Syntax of Ampersand](../reference-material/syntax-of-ampersand) or the [frequently asked questions](../guides/frequently-asked-questions).
 - Found a bug or something unclear? [Open an issue on GitHub](https://github.com/AmpersandTarski/Ampersand/issues) with your own account.
-- Following the Open University course [IM0403, Rule-Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design)? Your tutor can help you directly, and Learning Unit 3 of the coursebook covers the required theory.
+- Following the Open University course Rule-Based Design (IM0403)? Your tutor can help you directly, and Learning Unit 3 of the coursebook covers the required theory.
 
 Ready? Begin with [the tutorial](../tutorial-rap4).

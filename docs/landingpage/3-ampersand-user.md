@@ -370,8 +370,6 @@ Planned work includes low-code Ampersand, schema-changing data migration, NoSQL 
 **Why can't Ampersand yet upgrade a production system without losing data?**
 It lacks schema-changing data migration today, so upgrades that must preserve production data have to be migrated manually for now. Plan your production upgrades with that limitation in mind. [Learn more →](../future-plans.md)
 
-**Is there a recording showing how to build an Atlas separately?**
-Yes — this page embeds a meeting recording that demonstrates building an Atlas separately. Watch it to see the workflow end to end. [Learn more →](../videos.md)
 
 
 ## Where to get help

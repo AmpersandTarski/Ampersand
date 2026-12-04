@@ -66,7 +66,7 @@ Work that is not (yet) peer-reviewed but documents the reasoning behind a featur
 
 ## Results  
 <!--  The main page in AmpersandTarski.github.io refers to this header, so please don't change it frivolously. -->
-The application [RAP](https://rap.cs.ou.nl) was built as an educational tool, and developed further into a tool in which anyone can build and run their own prototypes.
+The application [RAP](https://github.com/AmpersandTarski/RAP) was built as an educational tool, and developed further into a tool in which anyone can build and run their own prototypes.
 
 The project has contributed to the development of applications in relation algebra, which has lead to numerous publications in the [International Conference of Relation Algebraic Methods in Computer Science](https://ramics20.lis-lab.fr/).
 
@@ -74,6 +74,6 @@ Numerous students at the Open Universiteit have graduated in the context of Ampe
 
 TNO has built ten information systems in production with Ampersand, of which [SETU](https://setu.semantic-treehouse.nl) is an example.
 
-Several hundreds of students have completed the course [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design) at the Open Universiteit.
+Several hundreds of students have completed the course Rule-Based Design (IM0403) at the Open Universiteit.
 
 The Open Universiteit has published a book, Rule Based Design, as open educational content. This book has had 20.000 reads on Researchgate.

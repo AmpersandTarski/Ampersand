@@ -16,29 +16,17 @@ description: >-
 - The main branch is used only for code that is ready for release. @hanjoosten is currently the primary guardian of the release process.
 - The [Ampersand repository at Github](https://github.com/AmpersandTarski/Ampersand/) contains the authoritative source code of Ampersand.
 
-## Releasing at Github
+## Releasing at GitHub
 
-We release Ampersand in arbitrary time intervals. This is done by attaching a release label to the appropriate commit in the main branch.
+A release is a version number on `main`, a GitHub release, and the Docker images that the release workflow builds from it.
 
-## Pre-release steps (what to do)
+1. On a branch from `main`, set the new version in `package.yaml` and in `ampersand.cabal` (the line `version:`), following [semantic versioning](https://semver.org).
+2. In `ReleaseNotes.md`, move the entries under `## Unreleased` to a new heading `## vX.Y.Z`.
+3. Open a pull request to `main`. The repository merges it automatically when the required checks are green (`gh pr merge <number> --auto --merge`).
+4. Tag the merge commit on `main` with an annotated tag, `git tag -a vX.Y.Z -m "vX.Y.Z"`, and push the tag.
+5. Create the GitHub release from that tag, `gh release create vX.Y.Z --notes-file <the section of the release notes>`.
+   Only the release starts the workflow `release.yml`, which pushes the image [ampersandtarski/ampersand](https://hub.docker.com/r/ampersandtarski/ampersand) and attaches the binaries for Linux and Windows; a tag alone publishes nothing.
+   A pre-release also moves the Docker tag `latest`, so a release that must not be used is replaced by a newer one, not by a pre-release.
+6. Merge `main` into the branch `documentation` and push it; that rebuilds this documentation site.
 
-1. In `development` branch, modify the following files[1](releasing-ampersand-and-workflow-details.md#myfootnote1):
-   - `package.yaml` :
-     - Change the version number to the next release number.
-   - `ReleaseNotes.md` :
-     - Rename the "unreleased changes" section to the new version
-     - Add a new "unreleased changes" section for the next release.
-2. Push your modifications to GitHub. This will trigger automated testing.
-3. Ensure that the build is succesfully:
-   - [Check the build](https://github.com/AmpersandTarski/Ampersand/actions) (this could take up to an hour)
-4. Create a pull request to the [master from the compare with development](https://github.com/AmpersandTarski/Ampersand/compare/master...development)
-
-[2](releasing-ampersand-and-workflow-details.md#myfootnote2)
-
-![](assets/create-pull-request.PNG)
-
-Press the green button to create the pull request. We create a pull request so the release leaves a proper administrative trail in GitHub, and it triggers the actual release.
-
-Notes, tips and tricks:
-
-[1](releasing-ampersand-and-workflow-details.md): Looking for `package.yaml` and `ReleaseNotes.md`? Want to know where they are located? Look in Github for the commit of the previous release. It shows changes were made to these files. From there, open their current (!) version. Please make sure your Git is working in the development branch. [2](releasing-ampersand-and-workflow-details.md): This and most of the following actions are done from within the ampersand repository at github. [3](releasing-ampersand-and-workflow-details.md): At the bottom of the page in GitHub, you will find the buttons to merge this release. Please drop a note to describe new features.
+Before step 4, run the regression test of the [prototype framework](https://github.com/AmpersandTarski/prototype) against the new compiler, because a compiler that passes its own tests can still break the installer of every prototype.

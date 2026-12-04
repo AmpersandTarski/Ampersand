@@ -29,7 +29,7 @@ Ampersand can help you with information system development. It helps you to:
 * Develop incrementally, also when your data model changes, to support agile software development and to remain flexible while functional requirements are changing.
 * Make a domain analysis of your business problems to create a shared understanding. 
 * Automate making your database schema, to kick-start your application(s).
-* Experiment with rules to [_**simplify**_ business processes](https://player.ou.nl/wowzaportlets/#!production/P2w4YD0) until they represent your intention, to enhance compliance by design.
+* Experiment with rules to _**simplify**_ business processes until they represent your intention, to enhance compliance by design.
 * Generate documentation of your information system, to make the result more maintainable.
 * Ensure that every system invariant remains satisfied during its lifetime, to automate business policies. This comes without the burden of a formal proof.
 
@@ -108,7 +108,7 @@ Scientific foundations of Ampersand have been published in the International Con
 
 * Medications, a demonstrator built by TNO in Ampersand to showcase attestation on the internet. This example is undocumented.
 * [SETU standards](https://setu.nl/), a site to disclose standards for electronic messaging in the sector of flexible labour. This example is undocumented.
-* [RAP4](https://rap.cs.ou.nl), a tool for students to learn how to work with Ampersand. This project is documented in [https://github.com/AmpersandTarski/RAP](https://github.com/AmpersandTarski/RAP).
+* [RAP](https://github.com/AmpersandTarski/RAP), a tool for students to learn how to work with Ampersand.
 * Landeneisenregister, a registry by the Dutch Food Authority (NVWA) of the import requirements for living plants or plant material of over 200 countries. This registry was designed with and prototyped in Ampersand in 2026.
 * Indigo, a system to support the immigration process of the IND was designed with Ampersand in 2007.
 
@@ -124,17 +124,17 @@ This [essay](../why-ampersand/business-rules-in-ampersand.md) explains the corre
 ### How does it work?
 
 Ampersand is a way of designing information systems for enterprises, supported by a method, a tool, and a course.
-These are the things you do (click on the hyperlinks to watch video clips):
+These are the things you do:
 
-1. Communicate with the business solely [in their own _**language**_](https://player.ou.nl/wowzaportlets/#!production/xqW5z2v), which is a natural language.
+1. Communicate with the business solely in their own _**language**_, which is a natural language.
 2. Define a domain language (in Ampersand) to consolidate _**agreement of terms**_ among stakeholders, using it solely for technical purposes.
-3. [_**Formalize**_ the agreements](https://player.ou.nl/wowzaportlets/#!production/BDAXK2L) into rules that are relevant for the information system using Ampersand-script. 
-4. Generate a [working _**prototype**_](https://player.ou.nl/wowzaportlets/#!production/7qozHDH) of your information system for verification purposes.
-5. [Use this prototype](https://player.ou.nl/wowzaportlets/#!production/7qozHDH) to _**walk through**_ user stories, test user acceptance, elicit requirements, or otherwise gain more assurance that your design is what your audience wants.
+3. _**Formalize**_ the agreements into rules that are relevant for the information system using Ampersand-script. 
+4. Generate a working _**prototype**_ of your information system for verification purposes.
+5. Use this prototype to _**walk through**_ user stories, test user acceptance, elicit requirements, or otherwise gain more assurance that your design is what your audience wants.
 6. Use the documented ontology that Ampersand generates to _**validate**_ the agreed rules.
 
 ### Foundations
-The Open University of the Netherlands has a [course in Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design), in which students use Ampersand for this purpose.
+The Open University of the Netherlands has a course in Rule-Based Design (IM0403), in which students use Ampersand for this purpose.
 
 ### Licenses
 
@@ -189,7 +189,7 @@ You can start in your browser with the web-based RAP4 tool to write, compile and
 The introduction points you straight to the right starting place, whether you're simply curious, a student, a professional, a scientist or a software engineer, so you skip the parts that don't apply to you. [Learn more →](../intro.md)
 
 **Is there a video showing Ampersand in action?**
-Yes. A recorded session shows you how to build an Atlas step by step, so you can see the tool at work before trying it yourself. [Learn more →](../videos.md)
+Yes. Short videos on YouTube show how to set up Ampersand, how a project is organised, and how the Enrollment example works and how you change it. [Learn more →](../video-tutorials.md)
 
 ### What makes it different
 

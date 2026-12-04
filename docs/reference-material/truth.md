@@ -17,7 +17,7 @@ Let us introduce some language to talk about truth. Consider a fact "Joe Smith l
 
 ## Language that makes sense to the business
 
-Ampersand takes a pragmatic stance on truth: You model only things that make sense to the business. This [video clip](https://player.ou.nl/wowzaportlets/#!production/VDvSFqQ) illustrates the distinction between sensible and senseless statements. A sensible statement (we say: "It makes sense.") is a statement that can be true or false. Sentences that are not sensible (we can say: it is non-sense) are to be avoided. The Ampersand type system helps you to make sensible statements only.
+Ampersand takes a pragmatic stance on truth: You model only things that make sense to the business. A sensible statement (we say: "It makes sense.") is a statement that can be true or false. Sentences that are not sensible (we can say: it is non-sense) are to be avoided. The Ampersand type system helps you to make sensible statements only.
 
 ## Truth in context
 

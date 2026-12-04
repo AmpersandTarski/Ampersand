@@ -9,7 +9,7 @@ description: >-
 
 ## Purpose
 
-In many situations, you can avoid running the Ampersand compiler from the command line. For instance, by using a system such as [RAP](https://rap.cs.ou.nl). However, in situations that you run Ampersand from the command line, this page is the place to be.
+In many situations, you can avoid running the Ampersand compiler from the command line. For instance, by compiling and running your script in a Docker container, as [Deploying your prototype](./guides/deploying-your-prototype.md) describes. However, in situations that you run Ampersand from the command line, this page is the place to be.
 
 ## Prerequisites
 

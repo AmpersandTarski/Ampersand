@@ -151,15 +151,12 @@ module.exports = {
                 'ampersand/the-tools-we-use/openapi-generation',
                 'ampersand/the-tools-we-use/building/testing-with-docker-on-your-own-laptop',
                 'ampersand/the-tools-we-use/testing-infrastructure',
-                'ampersand/the-tools-we-use/deploying-rap3-with-azure/deploying-rap3-with-azure-on-windows-server',
                 'ampersand/the-tools-we-use/deploying-with-kubernetes',
                 'ampersand/the-tools-we-use/functionality-of-rap3/README',
                 'ampersand/the-tools-we-use/git',
                 'ampersand/the-tools-we-use/group-1/development-using-vs-code',
                 'ampersand/the-tools-we-use/making-docker-images',
                 'ampersand/the-tools-we-use/prototype-framework',
-                'ampersand/the-tools-we-use/rap3-student',
-                'ampersand/the-tools-we-use/rap3-tutor',
                 'ampersand/the-tools-we-use/releasing-ampersand-and-workflow-details',
                 'ampersand/the-tools-we-use/tools-used-in-the-ampersand-project'
             ]
@@ -183,11 +180,6 @@ module.exports = {
             label: 'Configuring your application',
             type: 'doc',
             id: 'ampersand/reference-material/configuring-your-application'
-        },
-        {
-            label: 'A list of all instructional videos',
-            type: 'doc',
-            id: 'ampersand/videos'
         },
         {
             label: 'Working with Docker',

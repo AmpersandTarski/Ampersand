@@ -11,14 +11,13 @@ description: >-
 
 | Tool                  | Purpose          | 
 |-----------------------|-----------------------------|
-| [Ampersand image](https://hub.docker.com/r/ampersandtarski/prototype-framework) | A docker-image in which we keep the  latest version of the Ampersand compiler in executable form. It resides in [docker-hub](https://hub.docker.com/r/ampersandtarski/ampersand/). 
-| Ampersand compiler    | An executable that is used to generate software, documentation, and analyses from Ampersand-scripts. It is embedded into the Ampersand image and into RAP3. There exist multiple instances, so we cannot hyperlink to it.     
+| [Ampersand image](https://hub.docker.com/r/ampersandtarski/ampersand) | A docker-image in which we keep the latest version of the Ampersand compiler in executable form. The image [prototype-framework](https://hub.docker.com/r/ampersandtarski/prototype-framework) builds on it and runs the generated application.
+| Ampersand compiler    | An executable that is used to generate software, documentation, and analyses from Ampersand-scripts. It is embedded into the Ampersand image, the prototype-framework image and RAP. There exist multiple instances, so we cannot hyperlink to it.     
 | [Ampersand repository](https://github.com/AmpersandTarski/Ampersand/) | A repositoryin which we keep Ampersand source codeand manage the issues wrt Ampersand. 
 | [Docker Hub](https://hub.docker.com/u/ampersandtarski/) | A repository in which  we keep [Ampersand images](../the-tools-we-use/making-docker-images.md)
-| [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design) | A course at the Open Universiteit.
+| Rule-Based Design (IM0403) | A course at the Open Universiteit.
 | [GitHub](https://github.com/AmpersandTarski/) | An organisation in which we keep all Ampersand git-repos.
-| [RAP3](http://ampersand.tarski.nl/RAP3/)   | A [web-based application, generated with Ampersand](functionality-of-rap3/) for the public at large to use Ampersand. This instance is also used as acceptation environment for [the RAP instance for students](http://rap.cs.ou.nl/RAP3) in the course [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design).
-| [RAP](http://rap.cs.ou.nl) | A [web-based application, generated with Ampersand](functionality-of-rap3/) that is used as production environment for students in the course [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design).
+| [RAP](https://github.com/AmpersandTarski/RAP) | A [web-based application, generated with Ampersand](functionality-of-rap3/), in which students of the course Rule-Based Design write, check and run Ampersand scripts. To run Ampersand without RAP, see [Deploying your prototype](../guides/deploying-your-prototype.md).
 
 
 ## Generic tools used in the Ampersand project
