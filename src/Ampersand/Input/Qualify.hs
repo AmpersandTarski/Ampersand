@@ -492,6 +492,19 @@ relabel sys labelOf k ctx = addWarnings (unused <> ownPrefixed) (checks $> runId
         *> traverse_ unknownConcept (L.nub [(nm, t) | (use, nm) <- uses, use `notElem` [ThingUse, InterfaceUse], Just t <- [targetOf nm]])
         *> traverse_ foreignInterface (L.nub [nm | (InterfaceUse, nm) <- uses, isJust (targetOf nm)])
         *> traverse_ foreignRepresent (L.nub [nm | (RepresentUse, nm) <- uses, isJust (targetOf nm)])
+        *> traverse_ noContext (L.nub [nm | (_, nm) <- uses, refersToNothing nm])
+    -- A dot separates the name of a context from the name of a thing in it (DC-3, DC-26),
+    -- so a prefix that names neither an included context nor the context itself refers to nothing.
+    refersToNothing nm = case nameSpaceOf nm of
+      h : _ -> not (isReservedName nm) && not (hasOwnPrefix nm) && isNothing (targetOf nm) && h `notElem` improper
+      [] -> False
+    noContext nm =
+      mkSystemError
+        (ctx_pos ctx)
+        [ "The name " <> fullName nm <> " refers to a context " <> T.intercalate "." (map namePartToText (take 1 (nameSpaceOf nm))) <> ", which " <> snd k <> " does not include.",
+          "  A dot separates the name of an included context from the name of a thing in that context.",
+          "  Write " <> fullName (withoutPrefix nm) <> " for a thing of " <> snd k <> ", or include the context you mean."
+        ]
     ambiguous nm =
       mkSystemError
         (ctx_pos ctx)

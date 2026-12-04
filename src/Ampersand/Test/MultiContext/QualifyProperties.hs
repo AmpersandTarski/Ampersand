@@ -283,13 +283,14 @@ joined sys check = case flattenSystem sys of
   Checked ctx _ -> check ctx
 
 prop_noInclusion :: P_Context -> Property
-prop_noInclusion ctx =
-  withoutOwnPrefixes "V" ctx ==>
-    joined (systemOf [("V", ctx)] []) $ \result ->
-      conjoin
-        [ namesOf result === namesOf ctx,
-          length (ctx_metas result) === length (ctx_metas ctx)
-        ]
+prop_noInclusion arbitraryCtx =
+  joined (systemOf [("V", ctx)] []) $ \result ->
+    conjoin
+      [ namesOf result === namesOf ctx,
+        length (ctx_metas result) === length (ctx_metas ctx)
+      ]
+  where
+    ctx = unprefixed arbitraryCtx
 
 -- | An arbitrary context can declare two views, rules or interfaces with the same name and no position.
 --   The compiler tells such declarations apart by their position, and gives up on them when it joins contexts.
@@ -304,34 +305,37 @@ withoutDoubles ctx =
 
 prop_included :: Alias -> P_Context -> Property
 prop_included (Alias a) arbitraryCtx =
-  withoutOwnPrefixes "J" ctx ==>
-    joined (systemOf [("V", emptied ctx), ("J", ctx)] [("V", "J", a)])
-      $ \result ->
-        Set.fromList (namesOf result) === Set.fromList (namesOf (qualifyContext [a] (withoutInterfaces ctx)))
+  joined (systemOf [("V", emptied ctx), ("J", ctx)] [("V", "J", a)])
+    $ \result ->
+      Set.fromList (namesOf result) === Set.fromList (namesOf (qualifyContext [a] (withoutInterfaces ctx)))
   where
-    ctx = withoutDoubles arbitraryCtx
+    ctx = withoutDoubles (unprefixed arbitraryCtx)
 
 -- | A name whose prefix is the name of its own context refers to a thing of that context.
 --   So giving every name of a context the name of that context as a prefix changes no name of the joined context.
 prop_ownPrefix :: P_Context -> Property
 prop_ownPrefix arbitraryCtx =
-  withoutOwnPrefixes "J" ctx ==>
-    joined (systemOf [("J", qualifyContext [own] ctx)] [])
-      $ \result -> namesOf result === namesOf ctx
+  joined (systemOf [("J", qualifyContext [own] ctx)] [])
+    $ \result -> namesOf result === namesOf ctx
   where
-    ctx = withoutDoubles arbitraryCtx
+    ctx = withoutDoubles (unprefixed arbitraryCtx)
     own = case try2Namepart "J" of
       Right np -> np
       _ -> fatal "J is a name part"
 
--- | No name of the context has the given name of the context as its first prefix.
---   An arbitrary context can have such a name, which then refers to the context itself ('prop_ownPrefix').
-withoutOwnPrefixes :: Text -> P_Context -> Bool
-withoutOwnPrefixes own ctx = and [take 1 (map namePartToText (nameSpaceOf nm)) /= [own] | nm <- namesOf ctx]
+-- | The context with every name without its prefix, except the names of the Ampersand system.
+--   An arbitrary context refers with a prefix to contexts that it does not include,
+--   and the compiler refuses such a reference (DC-27), so the properties of a system start from names without one.
+unprefixed :: P_Context -> P_Context
+unprefixed = runIdentity . traverseNames (const (Identity . plain))
+  where
+    plain nm
+      | isReservedName nm = nm
+      | otherwise = mkName (nameType nm) (localName nm NE.:| [])
 
 prop_diamond :: Alias -> Alias -> Alias -> P_Context -> Property
 prop_diamond (Alias b) (Alias c) (Alias d) arbitraryCtx =
-  let ctx = withoutDoubles arbitraryCtx
+  let ctx = withoutDoubles (unprefixed arbitraryCtx)
    in b
         /= c
         ==> joined
