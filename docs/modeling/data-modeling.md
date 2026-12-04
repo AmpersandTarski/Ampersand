@@ -56,20 +56,20 @@ Suppose we have a second table, which also has information
 
 | \[State\] | capital   | president |
 | :-------- | :-------- | :-------- |
-| Vermont   | Plymouth  | Coolidge  |
+| Vermont   | Montpelier | Coolidge  |
 | Hawaï     | Honolulu  | Obama     |
 | Kentucky  | Frankfort | Lincoln   |
-| New York  | New York  | Roosevelt |
+| New York  | Albany    | Roosevelt |
 | Georgia   | Atlanta   | Carter    |
 
 This table is similar with respect to the interpretation of a row: here too, each row represents a president. However, the presidents aren't numbered in this table, so we have to add these numbers.
 
 |     | \[State\] | capital   | president |
 | :-- | :-------- | :-------- | :-------- |
-| 3   | Vermont   | Plymouth  | Coolidge  |
+| 3   | Vermont   | Montpelier | Coolidge  |
 | 2   | Hawaii    | Honolulu  | Obama     |
 | 1   | Kentucky  | Frankfort | Lincoln   |
-| 5   | New York  | New York  | Roosevelt |
+| 5   | New York  | Albany    | Roosevelt |
 | 6   | Georgia   | Atlanta   | Carter    |
 
 Numbering rows has the advantage that it is easier to recognise a president.
@@ -95,8 +95,8 @@ POPULATION lastname[President*Surname] CONTAINS
 POPULATION capital[President*City] CONTAINS
   [ ("1", "Frankfort")
   , ("2", "Honolulu")
-  , ("3", "Plymouth")
-  , ("5", "New York")
+  , ("3", "Montpelier")
+  , ("5", "Albany")
   , ("6", "Atlanta")
   ]
 ```
@@ -109,8 +109,8 @@ There seems to be something funny about the relation `capital[President*City]`. 
 POPULATION capital[State*City] CONTAINS
   [ ("Kentucky", "Frankfort")
   , ("Hawaii", "Honolulu")
-  , ("Vermont", "Plymouth")
-  , ("New York", "New York")
+  , ("Vermont", "Montpelier")
+  , ("New York", "Albany")
   , ("Georgia", "Atlanta")
   ]
 ```
@@ -149,14 +149,14 @@ RELATION capital[State*City]
 MEANING "The capital of a state is registered in this relation."
 ```
 
-The meaning of a relation gives guidance to the reader in the way we should speak about the contents of the relation. For instance, if the pair $$(p,s)$$ is a pair from `RELATION birth[President*State]`, the reader should interpret that as "President $$p$$ was born in $$s$$."
+The meaning of a relation gives guidance to the reader in the way we should speak about the contents of the relation. For instance, if the pair $$(p,s)$$ is a pair from `RELATION state[President*State]`, the reader should interpret that as "President $$p$$ was born in $$s$$."
 
 ## Add multiplicity constraints
 
-For making a data model, you need to do one more thing: decide which relations must be constrained to unique elements. Consider for example the fact that anyone is born in at most one state. A duplicate state of birth therefore considered a mistake. President Van Buren cannot have been born both in New York and in Maine. We can impose that on a data model by stating that `RELATION birth[President*State]` must be univalent:
+For making a data model, you need to do one more thing: decide which relations must be constrained to unique elements. Consider for example the fact that anyone is born in at most one state. A duplicate state of birth therefore considered a mistake. President Van Buren cannot have been born both in New York and in Maine. We can impose that on a data model by stating that `RELATION state[President*State]` must be univalent:
 
 ```text
-RELATION birth[President*State] [UNI]
+RELATION state[President*State] [UNI]
 ```
 
 Two properties are relevant for the data model: univalent \(`UNI`\) and injective \(`INJ`\):
@@ -165,10 +165,12 @@ Two properties are relevant for the data model: univalent \(`UNI`\) and injectiv
 - Relation `r[A*B] [INJ]` means that there is at most one pair $$(a,b)$$ in the relation for every $$b$$ in B.
 - Relation `r[A*B] [UNI,INJ]` means the relation is both univalent and injective.
 
-We have to do this for every relation:
+We have to do this for every relation.
+The script `presidents.adl` puts the relations, their constraints and the populations of this section together,
+and adds an interface to see the result in a prototype:
 
-```text
-CONTEXT Presidents
+```ampersand title="presidents.adl"
+CONTEXT Presidents IN ENGLISH
 
 RELATION firstname[President*Name] [UNI]
 MEANING "The first name of a president is registered in this relation."
@@ -185,7 +187,33 @@ MEANING "The state in which a president was born is registered in this relation.
 RELATION capital[State*City] [UNI,INJ]
 MEANING "The capital of a state is registered in this relation."
 
+POPULATION firstname[President*Name] CONTAINS
+  [ ("1", "Abraham"), ("2", "Barack"), ("3", "Calvin"), ("4", "Dwight") ]
+POPULATION lastname[President*Surname] CONTAINS
+  [ ("1", "Lincoln"), ("2", "Obama"), ("3", "Coolidge"), ("4", "Eisenhower")
+  , ("5", "Roosevelt"), ("6", "Carter")
+  ]
+POPULATION birth[President*Date] CONTAINS
+  [ ("1", "February 12, 1809"), ("2", "August 4, 1961")
+  , ("3", "July 4, 1872"), ("4", "October 14, 1890")
+  ]
+POPULATION state[President*State] CONTAINS
+  [ ("1", "Kentucky"), ("2", "Hawaii"), ("3", "Vermont"), ("5", "New York"), ("6", "Georgia") ]
+POPULATION capital[State*City] CONTAINS
+  [ ("Kentucky", "Frankfort"), ("Hawaii", "Honolulu"), ("Vermont", "Montpelier")
+  , ("New York", "Albany"), ("Georgia", "Atlanta")
+  ]
+
 ENDCONTEXT
+
+INTERFACE Presidents ON Presidents : "_SESSION";V[SESSION*President] cRud BOX <TABLE>
+  [ "President" : I cRud
+  , "First name" : firstname cRUd
+  , "Last name" : lastname cRUd
+  , "Born" : birth cRUd
+  , "State" : state cRUd
+  , "Capital of that state" : state;capital cRud
+  ]
 ```
 
 Five decisions have been made here:
@@ -196,7 +224,9 @@ Five decisions have been made here:
 4. Only one state of birth will be registered, as a result of constraining the relation `state` to be univalent
 5. Every state has only one capital city and every city is capital to only one state, as a result of constraining the relation `capital` to be univalent and injective.
 
-Note that we can envelop the relation definition in a `CONTEXT` and compile it, as [Deploying your prototype](../guides/deploying-your-prototype.md) shows. Ampersand will produce the following data model: ![Data model for presidents](../assets/presidents-data-model.png)
+Run the script as a prototype, as [Deploying your prototype](../guides/deploying-your-prototype.md) shows with `presidents.adl` instead of `hello.adl`.
+The interface **Presidents** shows the six presidents in a table, and the column *Capital of that state* follows `state;capital` from a president to the capital of the state in which he was born; Eisenhower has none, because the data give no state for him.
+Ampersand will produce the following data model: ![Data model for presidents](../assets/presidents-data-model.png)
 
 ## Bonus
 
@@ -204,7 +234,15 @@ In [this video](https://youtu.be/ruO4UgjA11E) you sit in in a private lecture in
 
 ## Assignment
 
-1. Generate a functional specification from this script, open the generated document, and look up what your data model looks like. [Data-model pictures](../reference-material/data-model-pictures.md) explains how to read the drawings you find there, and how the logical data model differs from the object model and the technical data model.
+1. Generate a functional specification from this script, open the generated document, and look up what your data model looks like.
+   In the folder of `presidents.adl`, on macOS or Linux:
+
+   ```bash
+   docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" -v "$PWD":/work -w /work ampersandtarski/ampersand documentation presidents.adl --format docx --output-dir docs
+   ```
+
+   The folder `docs` then holds `presidents.docx` and, in `docs/images`, the drawings of the data model.
+   In PowerShell on Windows, leave out `-u "$(id -u):$(id -g)"` and write `"${PWD}:/work"`. [Data-model pictures](../reference-material/data-model-pictures.md) explains how to read the drawings you find there, and how the logical data model differs from the object model and the technical data model.
 2. Make a data analysis of a small problem of your own choosing; then generate a functional specification from that script.
 
 ## What have you learned?
