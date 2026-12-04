@@ -9,7 +9,8 @@ description: Examples of Ampersand programs and fragments
 This page is a collection of small examples, each about one construct of the language Ampersand.
 Every complete script on this page compiles with the current release of the compiler.
 To see a script work, save it in an empty folder and run it as [Deploying your prototype](./guides/deploying-your-prototype.md) shows, with the name of your file instead of `hello.adl`.
-What a section says you see, was seen in a prototype made that way.
+What a section with a complete script says you see, was seen in a prototype made that way.
+The Login example is older: its script uses templates that no longer exist.
 
 ## Example: Multiple files
 This example illustrates how an Ampersand specification can consist of multiple files.
@@ -74,8 +75,10 @@ POPULATION orderReceived[Order*Client] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE Clients ON DeliveryHub : "_SESSION";V[SESSION*Client] cRud BOX
-  [ "Name" : clientName cRud ]
+INTERFACE Clients ON DeliveryHub : "_SESSION";V[SESSION*Client] cRud BOX <TABLE>
+  [ "Client" : I cRud
+  , "Name" : clientName cRud
+  ]
 
 INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor : I[Client]
 BOX [ "Name" : clientName
@@ -91,7 +94,7 @@ BOX [ "Name" : clientName
     ]
 ```
 
-The interface `Clients` lists Peter, and from Peter the prototype offers the interface `ClientInfo`.
+The interface `Clients` lists the client `c1`, whose name is Peter, and the three dots next to `c1` lead to the interface `ClientInfo`.
 `ClientInfo` shows his name, street and city, and all three orders with their vendor and product.
 Order o3 is to be accepted by its provider, because no vendor accepted it yet.
 Order o2 is pending delivery, because the bakery accepted it and Peter did not receive it yet.
@@ -229,7 +232,7 @@ subbox remains empty. However, when logged in, the other subbox remains empty:
 
 To understand the structure of an interface (keyword: `INTERFACE`), this section introduces a small example of a user interface, which shows the name, status, e-mail and co-workers of a person called "J. Lovell".
 
-![Example of a user interface](./assets/InterfaceLovellRaw.jpg)
+![The interface Person for J. Lovell: name, e-mail and three co-workers](./assets/person-lovell.png)
 
 The specification of this user interface is the interface `Person` at the end of the script `staff.adl`:
 
@@ -258,8 +261,10 @@ POPULATION workswith[Person*Person] CONTAINS
 
 ENDCONTEXT
 
-INTERFACE People ON Staff : "_SESSION";V[SESSION*Person] cRud BOX
-  [ "Name" : personName cRud ]
+INTERFACE People ON Staff : "_SESSION";V[SESSION*Person] cRud BOX <TABLE>
+  [ "Person" : I cRud
+  , "Name" : personName cRud
+  ]
 
 INTERFACE Person ON Staff : I[Person]
 BOX
@@ -270,7 +275,7 @@ BOX
   ]
 ```
 
-The interface `People` lists the four persons, and from each of them the prototype offers the interface `Person`.
+The interface `People` lists the four persons, and the three dots next to a person lead to the interface `Person`.
 To understand the interface `Person`, take notice of:
 
 1. The name of this interface is `Person`. This name immediately follows the keyword `INTERFACE`.

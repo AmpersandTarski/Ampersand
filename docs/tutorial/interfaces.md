@@ -10,7 +10,7 @@ An interface stands outside the block `CONTEXT … ENDCONTEXT`, in the scripts o
 
 The following figure is an example of a user interface, which shows the name, status, e-mail and co-workers of a person called "J. Lovell".
 
-![Example of a user interface](../assets/InterfaceLovellRaw.jpg)
+![The interface Person for J. Lovell: name, e-mail and three co-workers](../assets/person-lovell.png)
 
 The specification of this user interface is given in the following interface definition.
 It belongs to the script `staff.adl` in [Example: Person](../examples.md#example-interface-structure), which declares the relations and the population, so you can run it as a prototype.
