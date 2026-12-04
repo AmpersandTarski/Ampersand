@@ -24,7 +24,7 @@ Ampersand rests on a small but powerful idea: a business rule is a statement in 
 
 ### Step 4 — Practice on your own
 
-Learning sticks when you build something. Study the [examples](../examples) of real Ampersand specifications to see idioms in context, then take on the [exercises](../exercises) to sharpen your skills. Try to specify a small system of your own — even a to-do list or a library — and run it as the [recipe for a prototype](../guides/deploying-your-prototype.md) shows.
+Learning sticks when you build something. Run the [examples](../examples.md), small complete scripts about one construct each, to see interfaces and rules at work, then take on the [exercises](../exercises) to sharpen your skills. Try to specify a small system of your own — even a to-do list or a library — and run it as the [recipe for a prototype](../guides/deploying-your-prototype.md) shows.
 
 ### Step 5 — Let two systems work together *(optional)*
 
@@ -187,7 +187,10 @@ Use an INCLUDE statement to pull all the definitions of another `.adl` file into
 ### Practice: examples & exercises
 
 **Is there a complete Delivery script with clients, vendors, products and orders I can compile and run?**
-Yes — the exercises page has a full Delivery context complete with populations, rules, and interfaces that you can run on a RAP server. It's a ready-made playground for experimenting. [Learn more →](../exercises.md)
+Yes — the exercises page has a full Delivery context complete with populations, rules, and interfaces that you can run as a prototype with the [recipe](../guides/deploying-your-prototype.md). It's a ready-made playground for experimenting. [Learn more →](../exercises.md)
+
+**Where can I see a rule at work in a prototype?**
+The examples page has two small scripts: a library in which the librarian sees a violation as work to do, and a family in which the computer keeps the grandparents up to date with `ENFORCE`. Each says what you see when you run it. [Learn more →](../examples.md#example-process-rule)
 
 **How do I practise adding PURPOSE and MEANING to a rule in Ampersand?**
 The Delivery exercise has you work out a rule's meaning by experimenting, then add a PURPOSE and MEANING that compile and run. It's hands-on practice with the annotations that make models readable. [Learn more →](../exercises.md)

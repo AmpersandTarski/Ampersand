@@ -86,7 +86,7 @@ A RULE takes an optional label, a term, optional meanings and messages, and an o
 An invariant always forbids or auto-resolves violations, an enforcement rule auto-resolves violations as they occur, and a process rule stays satisfied only once a user resolves the violation. Choosing the kind decides who does the work: the system or the user. [Learn more →](../reference-material/dictionary.md)
 
 **What does the ENFORCE statement do?**
-ENFORCE automatically keeps a relation's population equal (`:=`), a subset (`:<`), or a superset (`>:`) of a given term, so derived data maintains itself. Use it to compute relations instead of asking users to keep them in sync. [Learn more →](../reference-material/syntax-of-ampersand.md)
+ENFORCE automatically keeps a relation's population equal (`:=`), a subset (`:<`), or a superset (`>:`) of a given term, so derived data maintains itself. Use it to compute relations instead of asking users to keep them in sync. [Learn more →](../examples.md#example-enforce)
 
 **How do I write an automated rule that fixes the data itself?**
 Give the rule a `ROLE ExecEngine MAINTAINS` clause and a VIOLATION with EX/InsPair/DelAtom actions that repair the data, as in the Sequence example. The ExecEngine then restores the rule automatically whenever it is broken. [Learn more →](../conceptual/automated-rules.md)
