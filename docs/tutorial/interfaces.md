@@ -4,7 +4,7 @@
 
 Interfaces are meant to expose functionality and data from a [context](../reference-material/syntax-of-ampersand#the-context-statement), to let users or information systems interact with the system by creating, reading, updating, and deleting data.
 
-Note: The interface definition must be outside a pattern
+An interface stands outside the block `CONTEXT … ENDCONTEXT`, in the scripts on this site after `ENDCONTEXT`, and names the context it runs on after the word `ON`, as in `INTERFACE Person ON Staff`.
 
 ## Example
 
@@ -12,10 +12,11 @@ The following figure is an example of a user interface, which shows the name, st
 
 ![Example of a user interface](../assets/InterfaceLovellRaw.jpg)
 
-The specification of this user interface is given in the following interface definition:
+The specification of this user interface is given in the following interface definition.
+It belongs to the script `staff.adl` in [Example: Person](../examples.md#example-interface-structure), which declares the relations and the population, so you can run it as a prototype.
 
-```
-INTERFACE Person : I[Person]
+```text
+INTERFACE Person ON Staff : I[Person]
 BOX
   [ "Name"       : personName
   , "Status"     : personStatus
@@ -32,13 +33,13 @@ To understand this fragment, take notice of:
 4. The labels "Name", "Status", "Email", and "Works with" correspond to field names in the user interface.
 5. Each term at the right of a field name specifies which data is presented in the field. For this reason it is called the _field term_ for that field. Field name and field term are separated by a colon.
 6. Of all pairs `<"J. Lovell", x>` from the field term, the field displays the right atom `x`. A field term always works on one specific atom on the left, which is `"J. Lovell"` in this example.
-7. Field terms are subject to type checking. The following relations provide an example for getting a type-correct interface:
+7. Field terms are subject to type checking. The following relations of `staff.adl` give the field terms their types:
 
-   ```
-   RELATION personName :: Person * PersonName [UNI]
-   RELATION personStatus :: Person * PersonStatus [UNI]
-   RELATION personEmail :: Person * Email [UNI,TOT]
-   RELATION workswith :: Person * Person
+   ```text
+   RELATION personName[Person*PersonName] [UNI]
+   RELATION personStatus[Person*PersonStatus] [UNI]
+   RELATION personEmail[Person*Email] [UNI,TOT]
+   RELATION workswith[Person*Person]
    ```
 
    The source concepts of a field term must match the target concept of the interface term.
@@ -47,14 +48,40 @@ To understand this fragment, take notice of:
 
 ## Nesting
 
-You can create structure in an interface by nesting. Here is an example:
+You can create structure in an interface by nesting.
+The script `projects.adl` administers a project, Alfa board, with a project leader and a project member.
+Save it in an empty folder; the [Assignment](#assignment) at the end of this page runs it.
 
-![Example of a nested user interface](../assets/InterfaceAlphaBoardNested.jpg)
+```ampersand title="projects.adl"
+CONTEXT ProjectAdministration IN ENGLISH
 
-The specification of this interface is given in the following code fragment.
+RELATION projectName[Project*ProjectName] [UNI]
+RELATION pl[Project*Person] [UNI]
+MEANING "The current project leader of a project."
+RELATION member[Project*Person]
+MEANING "A person is a member of a project."
+RELATION project[Assignment*Project] [UNI,TOT]
+RELATION assignee[Assignment*Person] [UNI,TOT]
+MEANING "An assignment assigns a person to a project."
+RELATION personName[Person*PersonName] [UNI]
+RELATION personStatus[Person*PersonStatus] [UNI]
+RELATION personEmail[Person*Email] [UNI]
 
-```
-INTERFACE "Project"  : I[Project] BOX
+POPULATION projectName[Project*ProjectName] CONTAINS [ ("Alfa board", "Alfa board") ]
+POPULATION pl[Project*Person] CONTAINS [ ("Alfa board", "P. Leider") ]
+POPULATION member[Project*Person] CONTAINS [ ("Alfa board", "M. Lid") ]
+POPULATION project[Assignment*Project] CONTAINS
+  [ ("a1", "Alfa board"), ("a2", "Alfa board") ]
+POPULATION assignee[Assignment*Person] CONTAINS
+  [ ("a1", "P. Leider"), ("a2", "M. Lid") ]
+POPULATION personName[Person*PersonName] CONTAINS
+  [ ("P. Leider", "P. Leider"), ("M. Lid", "M. Lid") ]
+POPULATION personEmail[Person*Email] CONTAINS
+  [ ("P. Leider", "pleider@example.com"), ("M. Lid", "mlid@example.com") ]
+
+ENDCONTEXT
+
+INTERFACE Project ON ProjectAdministration : I[Project] BOX
   [ "Project"     : I[Project]
   , "Name"        : projectName
   , "Current PL"  : pl
@@ -71,18 +98,9 @@ INTERFACE "Project"  : I[Project] BOX
         ]
      ]
   ]
-```
 
-Notice the following features:\
-1\. The structure of an interface is hierarchical. It consists of boxes within a box. This is because a field term may be followed by a `BOX` with a list of subinterfaces. Without it, it is just a field term. 2. When a field term is followed by a `BOX`, every atom in the _codomain of the field term_ is displayed in a box of its own on the screen. That box behaves like an interface with the field term serving as interface term of that subinterface. 3. By this mechanism, the hierarchical structure of the entire interface translates directly to the hierarchical structure of the web-page in which it is displayed. 4. The source concept of a field term must match with the target concept of the field term outside the box. 5. The target concept of a field term that has a box, must match with the source concepts of each field inside that box.
-
-## Formatting
-
-Especially in more complicated interfaces, you will find it nice to adapt the layout of the fields in the user interface. For this purpose, you can refine the word `BOX` with `<FORM>`, `<TABLE>`, or `<TABS>`, as in the following code fragment. Note that these annotation have no meaning other than to change what the user interface looks like.
-
-```
-INTERFACE "Project"  : V[SESSION*Project]
-BOX<TABLE>
+INTERFACE Projects ON ProjectAdministration : V[SESSION*Project]
+BOX <TABLE>
   [ "Project"     : I[Project]
   , "Name"        : projectName
   , "Current PL"  : pl
@@ -104,14 +122,32 @@ BOX<TABLE>
   ]
 ```
 
-Notice the effect that these changes have on the user interface.
+The interface `Project` nests boxes, and this is what it shows for Alfa board:
 
-![Example of formatting by TABLE, FORM, or TABS](../assets/InterfaceAlphaBoardFormatted.jpg)
+![The interface Project for Alfa board: the box Administration holds a box of project leaders and a box of project members](../assets/project-nested.png)
 
-Notice the following features:\
-1\. The keyword `BOX <TABS>` turns the box into a layout with tabs.\
-2\. The keyword `BOX <TABLE>` turns the layout 90 degrees into columns.\
-3\. The keyword `BOX <FORM>` is default for any box. It does not change the effect of `BOX`.
+Notice the following features:
+
+1. The structure of an interface is hierarchical. It consists of boxes within a box. This is because a field term may be followed by a `BOX` with a list of subinterfaces. Without it, it is just a field term.
+2. When a field term is followed by a `BOX`, every atom in the _codomain of the field term_ is displayed in a box of its own on the screen. That box behaves like an interface with the field term serving as interface term of that subinterface.
+3. By this mechanism, the hierarchical structure of the entire interface translates directly to the hierarchical structure of the web-page in which it is displayed.
+4. The source concept of a field term must match with the target concept of the field term outside the box.
+5. The target concept of a field term that has a box, must match with the source concepts of each field inside that box.
+
+## Formatting
+
+Especially in more complicated interfaces, you will find it nice to adapt the layout of the fields in the user interface. For this purpose, you can refine the word `BOX` with `<FORM>`, `<TABLE>`, or `<TABS>`. Note that these annotations have no meaning other than to change what the user interface looks like.
+
+The interface `Projects` at the end of `projects.adl` has the same boxes as `Project`, with `BOX <TABLE>` and `BOX <TABS>` instead of plain `BOX`.
+Its interface term is `V[SESSION*Project]`, so it lists every project and appears in the menu of the prototype.
+
+![The interface Projects: a table of projects, in which Administration has the tabs Project leaders and Project members](../assets/projects-formatted.png)
+
+Notice the following features:
+
+1. The keyword `BOX <TABS>` turns the box into a layout with tabs.
+2. The keyword `BOX <TABLE>` turns the layout 90 degrees into columns.
+3. The keyword `BOX <FORM>` is default for any box. It does not change the effect of `BOX`.
 
 ## Layout and Widgets
 
@@ -128,7 +164,9 @@ For prototyping you rarely need more than `FORM`, `TABLE` and `TABS`. When you d
 
 ## Assignment
 
-Compile and run the script [Project Administration Example](https://github.com/AmpersandTarski/ampersand-models/tree/master/Examples/ProjectAdministration). Start by reproducing everything that is shown above. It is quite likely that you will be trying out your own ideas before you get to the end... Have fun!
+Run the script `projects.adl` as a prototype, with the steps of [Deploying your prototype](../guides/deploying-your-prototype.md) and `projects.adl` instead of `hello.adl`.
+The menu has **Projects**, which shows the table above; the three dots next to Alfa board lead to the interface **Project**.
+Start by reproducing everything that is shown above, and then change the boxes, for instance by making Project members a `BOX <TABLE>` in the interface `Project`. It is quite likely that you will be trying out your own ideas before you get to the end... Have fun!
 
 ## What have you learned?
 
