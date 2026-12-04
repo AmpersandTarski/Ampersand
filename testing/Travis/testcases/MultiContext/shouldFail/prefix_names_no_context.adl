@@ -1,0 +1,4 @@
+-- A dot names an included context, so fees.Payment, where Permits includes no context fees, refers to nothing.
+CONTEXT Permits
+RELATION paid[Permit*fees.Payment] [UNI]
+ENDCONTEXT
