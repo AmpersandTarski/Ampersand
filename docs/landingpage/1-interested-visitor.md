@@ -183,7 +183,7 @@ New to Ampersand and trying to decide whether it's worth a closer look? Here are
 Ampersand turns your business rules into a working information system, so you spend your time describing what should be true rather than coding how to enforce it. It's a low-code, rule-based environment for modelling, prototyping and generating software. [Learn more →](./1-interested-visitor.md)
 
 **How do I get started building an information system with Ampersand?**
-You can start in your browser with the web-based RAP4 tool to write, compile and run scripts with nothing to install. The tutorial walks you end to end through a complete Enrollment example. [Learn more →](../tutorial-rap4.md)
+With Docker on your own computer: one command compiles your script, and two more run it as a web application with its own database. A first prototype runs in about ten minutes. [Learn more →](../guides/deploying-your-prototype.md)
 
 **Where should I start reading, given my role or interest?**
 The introduction points you straight to the right starting place, whether you're simply curious, a student, a professional, a scientist or a software engineer, so you skip the parts that don't apply to you. [Learn more →](../intro.md)

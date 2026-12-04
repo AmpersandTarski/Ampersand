@@ -2,7 +2,7 @@
 
 - Ampersand is meant to develop information systems.
 - This tutorial will get you going with Ampersand. Consult your tutor with questions.
-- You have a [tool](#your-tool-rap4) to experiment with, supplemented by this video (in Dutch) to make your start even easier:
+- You have a [tool](#your-tool) to experiment with, supplemented by this video (in Dutch) to make your start even easier:
 
 <iframe width="100%" height="444" src="https://www.youtube.com/embed/ZISLjxJqkqw" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
@@ -11,7 +11,7 @@ This tutorial is meant for Business- or IT professionals who want to learn about
 ## Overview
 
 1. You will start by [looking at an information system called "Enrollment"](#example-system-enrollment) and learn what a simple specification looks like. 
-2. Then you will be introduced to the web-based version of Ampersand, [RAP 4](#your-tool-rap4), in which you can specify an information system and create a working web-based prototype. With RAP 4, you can make information systems of your own, enabling you to complete the course.
+2. Then you will [run that system on your own computer](#your-tool), with Docker. The same three commands turn any script of your own into a working web-based prototype, enabling you to complete the course.
 3. Next, we will have a look at [the conceptual model](#conceptual-model-enrollment) behind the Enrollment system. You will learn to interpret one rule based on the given concepts and relations. You will see some basics of relational algebra, just to grasp the flavour of formally defining rules.
 
 ## Example system: Enrollment
@@ -20,7 +20,7 @@ In this section, you will learn the basic structure of information systems accor
 
 We will study an information system called "Enrollment". The purpose of that system is to enroll students for modules. Students can enroll (or be enrolled) for any module that is part of the course they take.
 
-Try it out on an Ampersand implementation. Copy this example code, make a new script on an Ampersand system, compile it, and generate a prototype implementation from it. Run the prototype and then click on the icon "Overview" in the top-left of the screen. The application will start. Browse through the data and change things. Find out which courses, students, and modules there are and try to see what happens if you add or remove information from the system. You can use this assignment as a guide:
+Try it out on your own computer: the section [Your tool](#your-tool) below shows how to run the code of this section as a prototype, in about ten minutes. Then choose **Overview** in the main menu on the left. Browse through the data and change things. Find out which courses, students, and modules there are and try to see what happens if you add or remove information from the system. You can use this assignment as a guide:
 
 ### Assignment
 
@@ -34,14 +34,14 @@ Try it out on an Ampersand implementation. Copy this example code, make a new sc
   - This will trigger a message because this student does not take the course Business IT.
   - Click on the message to see details.
   - Look-up in the code below where this message is defined. It is the line that starts with `RULE`. You don't have to understand the syntax at this point.
-  - Click cancel.
+  - Close the message with its cross. The change was refused, so Peter is still not enrolled.
 - Use the trash can icon to remove the course `Business IT` from`Susan` in the tab Students.
-  - This also will trigger an error message because each student can only enroll for a module in courses he has registered in. Get rid of the message by going to the "List all interfaces" in the menu bar and navigate back to the overview.
+  - This also will trigger an error message because each student can only enroll for a module in courses he has registered in. Close the message with its cross; the course stays.
   - Look up in the code the definition of the `RELATION takes`. The keyword `[TOT]` is responsible for this message.
-- Note the four icons on the top-right of the screen and click on the second icon (nine dots).
-  - Click on 'Reinstall database'
-  - The Installer screen comes up. Click on the big red button and wait for it to turn green.
-  - Click on 'overview' and the initial data is back.
+- Bring back the initial data whenever you like:
+  - Click on **Prototype**, at the top left, to go to the home page.
+  - Click on the button **Installer** and wait until it reports that the application is installed.
+  - Choose **Overview** again and the initial data is back.
   - Have a look at the code below, to find where the initial data is defined.
 - Have a look at the code-part at the end called INTERFACE and compare it with the screen. Note which parts you recognize. The syntax of the code is discussed in the documentation.
 
@@ -99,7 +99,7 @@ ENDPATTERN
 
 ENDCONTEXT
 
-INTERFACE Overview ON Enrollment : "_SESSION"                  cRud
+INTERFACE Overview ON Enrollment : "_SESSION"[SESSION]         cRud
 BOX <TABS>
      [ Students : V[SESSION*Student]             cRuD
        BOX <TABLE>
@@ -122,51 +122,36 @@ BOX <TABS>
 
 ```
 
-## Your tool: RAP4
+## Your tool: Ampersand on your own computer {#your-tool}
 
-This section introduces the tool you will use during the course: RAP4. This tool stores Ampersand-scripts in which you can specify, analyze and build information systems. It runs on the internet, so all you need is a browser. [Click here if you are a student of the Open University](https://rap.cs.ou.nl) or [here if you are not](https://rap.tarski.nl) to start using it.
+This section runs the Enrollment system on your own computer.
+You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), started, and a terminal.
+The compiler, the database and the web application each run in a container that Docker downloads for you.
 
-RAP4 is under development. New releases can be done daily. If you find problems with the software, please notify your tutor. If the software is to blame, we will ask you to [make an issue in RAP's issue registration system](https://github.com/AmpersandTarski/RAP/issues). This way you can help improve Ampersand's tooling, for which the Ampersand team is very grateful.
+1. Make an empty folder `enrollment`, and save the code of the previous section in it as `enrollment.adl`.
+   The code starts with `CONTEXT` and ends with the closing bracket of the `INTERFACE`.
+2. Open a terminal in that folder and let the compiler check the script and write the Docker files:
 
-During the remainder of this course, you will compile and run your own scripts in this way, so it pays to familiarize yourself with RAP4.
+   ```bash
+   docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ampersandtarski/ampersand deploy enrollment.adl --output-dir deploy
+   ```
 
-### Login/Create account
+   In PowerShell on Windows, write `"${PWD}:/work"` instead of `"$PWD":/work`.
+3. Start the prototype and load the initial data:
 
-RAP4 keeps your work together under a student number. So click on the button 'login' on the left top of the screen.
+   ```bash
+   cd deploy
+   docker compose up -d --build
+   ./install.sh
+   ```
 
-![](<assets/login button.png>)
+4. Open [http://localhost:8080](http://localhost:8080) and choose **Overview** in the main menu on the left.
 
-Register with your own student number and e-mail. Create a password. Your student number is your account, but you can fill in a name. This name should not exist yet, so a green plus sign will appear. Click on it and your name is added to the database.
+The first time, Docker downloads its images, which takes a few minutes.
+The page [Deploying your prototype](./guides/deploying-your-prototype.md) explains each step, and what to do if a step fails.
 
-![](<assets/Register button.png>)
-
-Notes:
-
-- About the user interface: Each time you change fields (e.g. using Tab), the form is updated. But you will not see what is the next active field. You may have to click again to ensure that your cursor is in the right field.
-- This application has no connection with the OU database, so be careful to fill in the right number on this and future occasions.
-
-  This login-screen is also the screen to logout later.
-
-- When RAP4 is updated, probably your account will be reset. You need to register again. We will inform you in the unlikely event that this happens during a course.
-
-![](<assets/insecure password.png>)
-
-### Use the system
-
-After logging in, you will see your login name or student number in the RAP4 window.
-
-![](assets/afbeelding.png)
-
-In the menu bar you will find:
-
-- A horn symbol. Just ignore that for now, because it contains debug settings.
-- a 3x3 grid, which contains some Ampersand extensions.
-- a plus (+) symbol. That is important, because it lets you create a new Ampersand script.
-- a person-like symbol. It lets you switch on/off some role dependent functionalities. If you have more than one role, just try it out and watch functionalities appear and disappear from the menu bar. As a student you typically have just one role (User) so this button is not very relevant for you.
-
-Notes:
-
-- After a period of not using RAP4, you will be logged out automatically. In the current system, you may get errors or weird behaviour. Please navigate back to the login screen to check whether you are still logged in.
+If you find a problem in the software, please [make an issue](https://github.com/AmpersandTarski/Ampersand/issues).
+This way you can help improve Ampersand's tooling, for which the Ampersand team is very grateful.
 
 ## Conceptual Model: Enrollment
 
@@ -185,7 +170,7 @@ We have three ingredients:
 Before we discuss these three main ingredients, we will discuss the other keywords you see in the code.
 
 - INTERFACE is not crucial for the conceptual model, but still crucial for the web application. It uses the conceptual model to define the tabs and fields displayed. We will come back to this later.
-- The text after MEANING and PURPOSE is printed in the documentation that RAP4 can generate.
+- The text after MEANING and PURPOSE is printed in the documentation that Ampersand can generate.
 - MESSAGE and VIOLATION are used to display messages on screen to the user about rule violations.
 - POPULATION provides the web application with actual data to test the rules with. Adding data to the system can also be done with an excel sheet. The data specifies elements that populate the concepts and whether or not these elements are connected to each other in a specific relation.
 
@@ -243,7 +228,7 @@ Try to reason about the answers to the following questions based on the conceptu
 
 ### What's next?
 
-This concludes your first steps to get acquainted with Ampersand script and RAP4.
+This concludes your first steps to get acquainted with Ampersand script and with running it on your own computer.
 The Open University Coursebook contains all theoretical background you need to start understanding and creating your own model.
 The documentation site you are reading now offers more practical and up to date information about the language Ampersand.
 For the syntax and meaning of Ampersand constructs, consult the reference-material.
@@ -254,32 +239,35 @@ For the rest... have a look around and feel free to ask questions.
 
 ### Open your editor, copy a correct script into it, and have some fun...
 
-When you click on the blue plus-sign on the top-right side in the menu bar in your screen, you can make a new script. Clicking this opens an editor screen in which you can type your very first Ampersand script.
-
-![](<assets/Script editor new script.png>)
+Any text editor will do. [Visual Studio Code](https://code.visualstudio.com/) with the extension [Ampersand Language Support](https://marketplace.visualstudio.com/items?itemName=AmpersandTarski.language-ampersand) colours the keywords of Ampersand.
 
 ### Assignment
 
-- Copy the code for the system enrollment from [this page](#example-system-enrollment) or take it from the OU course-site. The code starts with `CONTEXT` and ends with `ENDCONTEXT`. Paste the script in the RAP4 editor (On rap.cs.ou.nl only: you now have to click on the big blue button "beware to save your work before leaving the editer field!"). The script is now saved in RAP4.
-- Next, click on the blue Compile button. When RAP4 is finished compiling your script, the compiler message should read "The script of Enrollment contains no type errors" and two blue buttons should be visible below that. Please make it a habit to read the Compiler message carefully each time you compile a script
+- Open the file `enrollment.adl` that you made in the section [Your tool](#your-tool).
+  Run the command of step 2 again.
+  When the compiler is done, it lists the files that it generated; if the script has a mistake, it names the line and the column instead.
+  Please make it a habit to read the messages of the compiler carefully each time you compile a script.
+- Run the commands of step 3, open [http://localhost:8080](http://localhost:8080), choose **Overview**, and have a look around.
+- Generate documentation of your script:
 
-![](<assets/Finished processing your model.png>)
+  ```bash
+  docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ampersandtarski/ampersand documentation enrollment.adl --format docx --output-dir docs
+  ```
 
-- Generate a Prototype: Click the blue button "Prototype" and when RAP4 has finished loading you will see a new link "Launch Prototype". Click the link.
-- Now you see the information system you have just compiled from the code. You are already familiar with the look and feel. Click the Overview button in the top-left of the screen and have a look around.
-- Try to generate documentation: Click on the button Diagnosis. When RAP4 is done, a link will be added below the button. Click on the button Func. spec + pictures and again a link will be added. These two functions create pdf-files with information about the code that has been compiled. During the course you can have a better look there.
+  The folder `docs` now holds a functional design, `enrollment.docx`, and a spreadsheet with a diagnosis of the script.
+  During the course you can have a better look there.
 
 During the remainder of this course you will compile and run your own scripts in this way, so it pays to familiarize yourself with it.
 
-You are now going to change some code and view the results in RAP4. Navigate back to your script editor (wherever you are, you can always go back to it via "MyScripts" in the menu bar).
+You are now going to change some code and view the results in your prototype.
 
-- If you want to save the original script, go to MyScripts, create a new script and copy the same code in there.
+- If you want to keep the original script, copy `enrollment.adl` to another name first.
 - Let's add the possibility to register teachers in this system:
   - Define a new concept with the keyword CONCEPT: `CONCEPT Teacher`with a short description. Note that concept names start with an Uppercase and that all quotes need to be double quotes.
   - Define the relation between Module and Teacher with the keyword RELATION: `RELATION providedBy[Module*Teacher]` `MEANING "A module is provided by a teacher"` Note that relation names start with lowercase.
   - You can define an initial set of teachers and relate them to a module following the examples already available in the script. But you can also add the data later using the prototype. (Adding initial data in the script is a lot of work. There is another method, using spreadsheets. This is another topic in this tutorial.)
   - Add an interface for the teachers in the third tab, the one for Modules. Below the codelines for "Modules" and above the line for "Course": `, "Teacher" : providedBy CRUD`
-  - Save, compile, create protype, launch prototype, reinstall database and see the result in the third tab called "Modules". Note that you need to reinstall the database because the old database is still there, but the database structure has changed in the application.
+  - Save the script, run the commands of step 2 and step 3 again, and see the result in the third tab called "Modules". `install.sh` replaces the database, because the structure of the database has changed with your script.
   - Note that we have not defined any rules about teachers, so anything you fill in, is OK for this system.
 - Try to understand what you see in the script by making other changes, compile and inspect the changes; learn by doing. Try for instance to create a new course with modules and teachers. Demonstrate your changes to your peers and discuss the results.
 
@@ -291,14 +279,12 @@ After finishing your assignment, you have learned:
 - to recognize details in the source code of your specification and relate them to the information system "Enrollment" that you have been playing with;
 - that you can formalize a rule of the business in Ampersand.
 - that business rule constrain data in a database.
-- where to find the Repository for Ampersand Projects (RAP4)
-- to register yourself in RAP4
-- how to use RAP4 to write, save and compile code.
+- how to compile a script and run it as a prototype on your own computer.
 - the first basic keywords of Ampersand script and their effect on the prototype.
 
 ### Want to learn more?
 
-1. How can I create my own information system in RAP4? Go to [Your tool: RAP4](#your-tool-rap4).
+1. How can I create my own information system? Go to [Your tool](#your-tool).
 2. What is the conceptual model behind an Ampersand model? Go to [Conceptual Model: Enrollment](#conceptual-model-enrollment).
 3. How can I upload [bulk data](./reference-material/syntax-of-ampersand#population-in-spreadsheets) from spreadsheets into my application?
 
@@ -310,8 +296,3 @@ You now have a working prototype and the basics of the language. Good next steps
 - Look up any statement you need in the [Syntax of Ampersand](./reference-material/syntax-of-ampersand.md) — keep it open as your companion.
 - Sharpen your skills with the [exercises](./exercises.md), or browse the [examples](./examples.md) for inspiration.
 - Lost the overview? Return to the [student learning path](./landingpage/2-student.md).
-
-### Disclaimer
-
-RAP4 is under development. You can expect to find teething problems (kinderziektes) in the software. Please notify us by [making an issue in our issue registration system](https://github.com/AmpersandTarski/RAP/issues). This way you can help improve Ampersand's tooling, for which the Ampersand-team is very grateful.
-

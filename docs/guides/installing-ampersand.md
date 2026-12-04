@@ -1,6 +1,6 @@
 # Installing Ampersand
 
-Ampersand is great for rapid prototyping. We advise you to use Ampersand on the web because it works without installing anything. But sometimes you want to run your prototypes on your own computer\(s\). For different purposes there are different ways of doing that. This chapter shows you how.
+Ampersand is great for rapid prototyping. The compiler and the prototypes it generates run in Docker, so Docker is the only thing you install. For different purposes there are different ways of doing that. This chapter shows you how.
 
 ## How to edit Ampersand scripts
 
@@ -11,19 +11,19 @@ Search for the [vscode extension](https://marketplace.visualstudio.com/items?ite
 ## How to use Ampersand on your own laptop
 
 Using Ampersand offline does not require you to install Ampersand.
-Ampersand runs in Docker so you can use it independently and on almost any platform. [Here is an explanation of how to do this \(don't mind the title of that page\)](deploying-your-prototype.md). It can be summarized as follows:
+Ampersand runs in Docker, so you can use it on almost any platform. [Deploying your prototype](deploying-your-prototype.md) explains it step by step. In short:
 
-1. Make sure Docker runs on your laptop or install it if it doesn't.
-2. Copy the files `Dockerfile` and `docker-compose.yml` and adapt them for your own Ampersand prototype. [Read this](deploying-your-prototype.md) if you don't know where to find them.
-3. Run your `.adl`-file on the Docker platform.
+1. Make sure Docker runs on your laptop, or install [Docker Desktop](https://docs.docker.com/get-started/get-docker/).
+2. In the folder of your script, run `docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ampersandtarski/ampersand deploy myscript.adl --output-dir deploy`. The compiler checks the script and writes the Docker files into `deploy`.
+3. In `deploy`, run `docker compose up -d --build` and `./install.sh`, and open `http://localhost:8080`.
 
 ### How to compile Ampersand programs manually
 
 To run an Ampersand program, DIY-engineers will need a webserver that can run javascript, PHP7, the PHP composer, and a \(My\)SQL or MariaDB database server. For generating functional specifications, you might use LaTeX, Markdown, Word .docx and other formats. This chapter gives an overview of the Ampersand production line for whoever needs to circumvent the automated process.
 
-### How to install your own copy of RAP4 on a server of your own choosing
+### How to install your own copy of RAP on a server of your own choosing
 
-RAP4 is an Ampersand repository, in which multiple users can store and use their Ampersand scripts. Consult [the tools we use at Ampersand](../the-tools-we-use/tools-used-in-the-ampersand-project.md). This is work in progress.
+RAP is an Ampersand repository, in which multiple users can store and use their Ampersand scripts. Its [documentation](../../rap/README.md) describes how to deploy it.
 
 ### How to change Ampersand itself
 

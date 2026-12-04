@@ -43,7 +43,7 @@ Ampersand turns your business rules into a working information system, so you go
 No — you can start from scratch. A little familiarity with information systems helps, but the tutorial explains every idea step by step, so you'll never be left guessing. [Learn more →](./2-student.md)
 
 **What learning path should I follow as a student new to Ampersand?**
-Start with the RAP4 tutorial, keep the syntax reference at hand, get the relation-algebra idea behind rules, then cement it all by practising with examples and exercises. This route takes you from zero to confident modeller in a sensible order. [Learn more →](./2-student.md)
+Start with the tutorial, keep the syntax reference at hand, get the relation-algebra idea behind rules, then cement it all by practising with examples and exercises. This route takes you from zero to confident modeller in a sensible order. [Learn more →](./2-student.md)
 
 **Where should I start reading the Ampersand documentation based on my role or interest?**
 The introduction points you to exactly the right starting page — whether you're curious, a student, a professional, a scientist, or a software engineer — so you don't waste time wandering. [Learn more →](../intro.md)
@@ -53,14 +53,14 @@ Modelling pays off when you want to study a domain, design an application, spot 
 
 ### Following the tutorial
 
-**How do I get started building an information system with Ampersand using RAP4?**
-RAP4 is a web-based tool where you write, compile, and run scripts right in your browser — nothing to install. The tutorial walks you end to end through the Enrollment example, so you learn by building something real. [Learn more →](../tutorial-rap4.md)
+**How do I get started building an information system with Ampersand?**
+Install Docker, and three commands turn a script into a running prototype on your own computer. The tutorial walks you end to end through the Enrollment example, so you learn by building something real. [Learn more →](../tutorial-rap4.md)
 
 **What are the basic ingredients of an Ampersand conceptual model?**
 Every model is built from CONCEPTs, RELATIONs, and RULEs, then enriched with interfaces, populations, and meanings. Once you recognise these few building blocks, the whole language clicks into place. [Learn more →](../tutorial-rap4.md)
 
 **How can I extend the Enrollment example, for instance to register teachers?**
-Add a CONCEPT Teacher, a RELATION providedBy, and an interface line, then recompile, regenerate the prototype, and reinstall the database. It's a satisfying way to see your own changes go live. [Learn more →](../tutorial-rap4.md)
+Add a CONCEPT Teacher, a RELATION providedBy, and an interface line, then run the commands that compile and start the prototype again; they also reinstall the database. It's a satisfying way to see your own changes go live. [Learn more →](../tutorial-rap4.md)
 
 **Are there videos that walk me through setting up the Ampersand environment?**
 Yes — the Quick Start Guide videos cover setup and build, folder structure, and local configuration, so you can watch and follow along. You'll just need Git and Docker ready first. [Learn more →](../video-tutorials.md)
