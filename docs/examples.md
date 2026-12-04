@@ -6,8 +6,10 @@ description: Examples of Ampersand programs and fragments
 
 # Examples
 
-This page is a collection of examples, meant for learning and explaining the language Ampersand.
-TODO: refactor this documentation to match the latest syntax.
+This page is a collection of small examples, each about one construct of the language Ampersand.
+Every complete script on this page compiles with the current release of the compiler.
+To see a script work, save it in an empty folder and run it as [Deploying your prototype](./guides/deploying-your-prototype.md) shows, with the name of your file instead of `hello.adl`.
+What a section says you see, was seen in a prototype made that way.
 
 ## Example: Multiple files
 This example illustrates how an Ampersand specification can consist of multiple files.
@@ -42,8 +44,39 @@ This example illustrates the structure of [interfaces in Ampersand](reference-ma
 ### A Client interface
 
 Suppose we have a delivery-hub that distributes orders over vendors and registers the subsequent deliveries. Let us define an interface for clients, to allow clients to change their name and address and display their orders.
+The script `deliveryhub.adl` has one client, Peter, with three orders.
 
-```text
+```ampersand title="deliveryhub.adl"
+CONTEXT DeliveryHub IN ENGLISH
+
+RELATION clientName[Client*Name] [UNI]
+RELATION clientAddress[Client*Street] [UNI]
+RELATION clientCity[Client*City] [UNI]
+RELATION orderedBy[Order*Client] [UNI,TOT]
+RELATION orderedAt[Order*Vendor] [UNI]
+RELATION orderOf[Order*Product]
+RELATION orderAccepted[Order*Vendor] [UNI]
+RELATION orderReceived[Order*Client] [UNI]
+
+POPULATION clientName[Client*Name] CONTAINS [ ("c1", "Peter") ]
+POPULATION clientAddress[Client*Street] CONTAINS [ ("c1", "Main Street 1") ]
+POPULATION clientCity[Client*City] CONTAINS [ ("c1", "Utrecht") ]
+POPULATION orderedBy[Order*Client] CONTAINS
+  [ ("o1", "c1"), ("o2", "c1"), ("o3", "c1") ]
+POPULATION orderedAt[Order*Vendor] CONTAINS
+  [ ("o1", "Bakery"), ("o2", "Bakery"), ("o3", "Grocer") ]
+POPULATION orderOf[Order*Product] CONTAINS
+  [ ("o1", "bread"), ("o2", "cake"), ("o3", "apples") ]
+POPULATION orderAccepted[Order*Vendor] CONTAINS
+  [ ("o1", "Bakery"), ("o2", "Bakery") ]
+POPULATION orderReceived[Order*Client] CONTAINS
+  [ ("o1", "c1") ]
+
+ENDCONTEXT
+
+INTERFACE Clients ON DeliveryHub : "_SESSION";V[SESSION*Client] cRud BOX
+  [ "Name" : clientName cRud ]
+
 INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor : I[Client]
 BOX [ "Name" : clientName
     , "Street" : clientAddress
@@ -58,9 +91,15 @@ BOX [ "Name" : clientName
     ]
 ```
 
+The interface `Clients` lists Peter, and from Peter the prototype offers the interface `ClientInfo`.
+`ClientInfo` shows his name, street and city, and all three orders with their vendor and product.
+Order o3 is to be accepted by its provider, because no vendor accepted it yet.
+Order o2 is pending delivery, because the bakery accepted it and Peter did not receive it yet.
+Order o1 is received.
+
 ### Structure
 
-The interface has a **header**, which is the first line in this example:
+The interface `ClientInfo` has a **header**, which is its first line:
 
 ```text
 INTERFACE ClientInfo ON DeliveryHub FOR Client, Vendor : I[Client]
@@ -70,7 +109,7 @@ The word `ClientInfo` is the **name** of this interface. This name identifies th
 
 The part `ON DeliveryHub` puts the interface on the back-end of the context `DeliveryHub`, and the interface is shown only to users with roles `Client` or `Vendor`. That is indicated by the restriction `FOR Client, Vendor`. Without that restriction, the interface is available for every user in any role.
 
-The term to the right of the colon \(`:`\) symbol is called the **interface term**. An interface is called from an atom which must be in the domain of this term. Let, for example, `Peter` be a `Client`. As `Peter` is an element of the domain of `I[Client]`, the interface can be called from that atom.
+The term to the right of the colon \(`:`\) symbol is called the **interface term**. An interface is called from an atom which must be in the domain of this term. For example, `c1`, whose name is Peter, is a `Client`. As `c1` is an element of the domain of `I[Client]`, the interface can be called from that atom.
 
 The same term, `I[Client]`, is also used as **box term** for the box that follows the header. For every element in the codomain of the box term, a container \(in HTML: `<div>`\) will be drawn on the user screen. That box serves as a subinterface, which is called with precisely one atom. With `I[Client]` as box term, the codomain will contain just one atom, which is precisely the atom from which the interface was called.
 
@@ -186,16 +225,43 @@ subbox remains empty. However, when logged in, the other subbox remains empty:
 
 ![without hiding](./assets/ssh5.png)
 
-## Example {#example-interface-structure}
+## Example: Person {#example-interface-structure}
 
 To understand the structure of an interface (keyword: `INTERFACE`), this section introduces a small example of a user interface, which shows the name, status, e-mail and co-workers of a person called "J. Lovell".
 
 ![Example of a user interface](./assets/InterfaceLovellRaw.jpg)
 
-The specification of this user interface is given in the following interface definition:
+The specification of this user interface is the interface `Person` at the end of the script `staff.adl`:
 
-```
-INTERFACE Person : I[Person]
+```ampersand title="staff.adl"
+CONTEXT Staff IN ENGLISH
+
+RELATION personName[Person*PersonName] [UNI]
+RELATION personStatus[Person*PersonStatus] [UNI]
+RELATION personEmail[Person*Email] [UNI,TOT]
+RELATION workswith[Person*Person]
+
+POPULATION personName[Person*PersonName] CONTAINS
+  [ ("J. Lovell", "J. Lovell"), ("F. Haise", "F. Haise")
+  , ("J. Swigert", "J. Swigert"), ("K. Mattingly", "K. Mattingly")
+  ]
+POPULATION personStatus[Person*PersonStatus] CONTAINS
+  [ ("F. Haise", "active") ]
+POPULATION personEmail[Person*Email] CONTAINS
+  [ ("J. Lovell", "j.lovell@example.com")
+  , ("F. Haise", "f.haise@example.com")
+  , ("J. Swigert", "j.swigert@example.com")
+  , ("K. Mattingly", "k.mattingly@example.com")
+  ]
+POPULATION workswith[Person*Person] CONTAINS
+  [ ("J. Lovell", "F. Haise"), ("J. Lovell", "J. Swigert"), ("J. Lovell", "K. Mattingly") ]
+
+ENDCONTEXT
+
+INTERFACE People ON Staff : "_SESSION";V[SESSION*Person] cRud BOX
+  [ "Name" : personName cRud ]
+
+INTERFACE Person ON Staff : I[Person]
 BOX
   [ "Name"       : personName
   , "Status"     : personStatus
@@ -204,7 +270,8 @@ BOX
   ]
 ```
 
-To understand this fragment, take notice of:
+The interface `People` lists the four persons, and from each of them the prototype offers the interface `Person`.
+To understand the interface `Person`, take notice of:
 
 1. The name of this interface is `Person`. This name immediately follows the keyword `INTERFACE`.
 2. The term following the colon, `I[Person]`, is the interface term of this interface.
@@ -212,23 +279,17 @@ To understand this fragment, take notice of:
 4. The labels "Name", "Status", "Email", and "Works with" correspond to field names in the user interface.
 5. Each term at the right of a field name specifies which data is presented in the field. For this reason it is called the _field term_ for that field. Field name and field term are separated by a colon.
 6. Of all pairs `<"J. Lovell", x>` from the field term, the field displays the right atom `x`. A field term always works on one specific atom on the left, which is `"J. Lovell"` in this example.
-7. Field terms are subject to type checking. The following relations provide an example for getting a type-correct interface:
-
-   ```
-   RELATION personName[Person*PersonName] [UNI]
-   RELATION personStatus[Person*PersonStatus] [UNI]
-   RELATION personEmail[Person*Email] [UNI,TOT]
-   RELATION workswith[Person*Person]
-   ```
-
-   The source concepts of a field term must match the target concept of the interface term.
+7. Field terms are subject to type checking. The relations of the script give every field term its type: the source concept of each, `Person`, matches the target concept of the interface term.
 
 8. Looking at the screenshot, we can tell that `"J. Lovell"` has one personName (which is `"J. Lovell"`), it has no personStatus, one personEmail and three persons to work with in `RELATION workswith`.
 
-## Example of an interface {#interface-introductory-example}
+## Example: tabs {#interface-introductory-example}
+
+The interface `Overview` of the [tutorial](./tutorial-rap4.md#your-tool) shows students, courses and modules on three tabs.
+The script `enrollment.adl` in the section [Your tool](./tutorial-rap4.md#your-tool) of the tutorial declares the relations and the population that this interface needs, and the tutorial runs it step by step.
 
 ```text
-INTERFACE Overview : "_SESSION"                  cRud
+INTERFACE Overview ON Enrollment : "_SESSION"[SESSION]         cRud
 BOX <TABS>
      [ Students : V[SESSION*Student]             cRuD
        BOX <TABLE>
@@ -250,9 +311,9 @@ BOX <TABS>
      ]
 ```
 
-This example specifies three tabs. One shows students, one shows courses and one shows modules. This is what it looks like when run in a browser:
+This interface specifies three tabs. One shows students, one shows courses and one shows modules. This is what it looks like when run in a browser:
 
-![Screenshot of the resulting user interface](./assets/screenshot.png)
+![The interface Overview of the tutorial, with the tab Students open](./assets/enrollment-overview.png)
 
 Notice the following features:
 
@@ -261,3 +322,88 @@ Notice the following features:
 3. By this mechanism, the hierarchical structure of the entire interface translates directly to the hierarchical structure of the web-page in which it is displayed.
 4. The source concept of a field term must match with the target concept of the field term outside the box.
 5. The target concept of a field term that has a box, must match with the source concepts of each field inside that box.
+
+## Example: a rule that people maintain {#example-process-rule}
+
+A rule that the database satisfies at all times is an invariant, and the prototype refuses every change that would violate it.
+A rule that a role maintains may be violated for a while; the prototype shows its violations to that role as work to do.
+In the script `library.adl`, the librarian sees to it that whoever borrows a book has a library card.
+
+```ampersand title="library.adl"
+CONTEXT Library IN ENGLISH
+
+RELATION borrowedBy[Book*Person] [UNI]
+MEANING "A book is borrowed by a person."
+RELATION card[Person*Card] [UNI]
+MEANING "A person has a library card."
+
+RULE hasCard : borrowedBy |- borrowedBy;card;card~
+MEANING "Whoever borrows a book has a library card."
+VIOLATION (SRC I, TXT " is borrowed by ", TGT I, TXT ", who has no library card.")
+ROLE Librarian MAINTAINS hasCard
+
+POPULATION card[Person*Card] CONTAINS [ ("Ann", "card-17") ]
+POPULATION borrowedBy[Book*Person] CONTAINS
+  [ ("Emma", "Ann"), ("Dune", "Bob") ]
+
+ENDCONTEXT
+
+INTERFACE Loans ON Library FOR Librarian : "_SESSION";V[SESSION*Book] cRud BOX <TABLE>
+  [ "Book" : I cRud
+  , "Borrowed by" : borrowedBy cRUd
+  ]
+
+INTERFACE Cards ON Library : "_SESSION";V[SESSION*Person] cRud BOX <TABLE>
+  [ "Person" : I cRud
+  , "Card" : card cRUd
+  ]
+```
+
+The term `borrowedBy;card;card~` pairs a book with its borrower if the borrower has a card,
+so the rule `hasCard` says that every loan is a loan to someone with a card.
+The statement `ROLE Librarian MAINTAINS hasCard` gives the rule to the librarian,
+and `VIOLATION` turns each violation into a sentence for that role.
+The interface `Loans` is `FOR Librarian`, which makes Librarian a role that a user of the prototype can take.
+A role that only maintains a rule is not offered yet ([Ampersand#1792](https://github.com/AmpersandTarski/Ampersand/issues/1792)).
+
+In the prototype, the menu behind the three dots at the top right has **Roles**, where you choose **Librarian**.
+The page `http://localhost:8080/signals` then lists one violation of the rule `hasCard`, and opened it reads:
+
+![The page signals with the violation of hasCard: Dune is borrowed by Bob, who has no library card.](./assets/library-signals.png)
+
+When Bob gets a card in the interface **Cards**, the violation disappears.
+
+## Example: a rule that the computer maintains {#example-enforce}
+
+Some rules are kept by the computer.
+`ENFORCE` makes the prototype change a relation itself, so that the rule holds after every change a user makes.
+In the script `family.adl`, the grandparents follow from the parents.
+
+```ampersand title="family.adl"
+CONTEXT Family IN ENGLISH
+
+RELATION parent[Person*Person]
+MEANING "A person is a parent of a person."
+RELATION grandparent[Person*Person]
+MEANING "A person is a grandparent of a person."
+
+ENFORCE grandparent := parent;parent
+
+POPULATION parent[Person*Person] CONTAINS
+  [ ("Ann", "Bob"), ("Bob", "Carl") ]
+
+ENDCONTEXT
+
+INTERFACE Family ON Family : "_SESSION";V[SESSION*Person] cRud BOX <TABLE>
+  [ "Person" : I cRud
+  , "Parent of" : parent CRUd
+  , "Grandparent of" : grandparent cRud
+  ]
+```
+
+The statement `ENFORCE grandparent := parent;parent` keeps `grandparent` equal to the composition `parent;parent`: a parent of a parent is a grandparent.
+The population has no grandparents, yet after the installation the interface `Family` shows Ann as grandparent of Carl.
+Add Dirk as a child of Carl, and Bob becomes grandparent of Dirk; remove Dirk, and that pair is gone as well.
+The interface lets a user change `parent` and only read `grandparent` (`cRud`), because the computer maintains it.
+With `>:` instead of `:=`, the computer keeps `grandparent` a superset of `parent;parent`, so it only adds pairs;
+[the ENFORCE statement](./reference-material/syntax-of-ampersand.md#the-enforce-statement) lists the variants.

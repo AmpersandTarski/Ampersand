@@ -14,8 +14,10 @@ The definition of an interface specifies which data is presented to which users.
 
 ## Example
 
+The interface `Overview` belongs to the script `enrollment.adl` of the [tutorial](../tutorial-rap4.md#your-tool), which declares the relations and the population it needs.
+
 ```text
-INTERFACE Overview : "_SESSION"                  cRud
+INTERFACE Overview ON Enrollment : "_SESSION"[SESSION]         cRud
 BOX <TABS>
      [ Students : V[SESSION*Student]             cRuD
        BOX <TABLE>
@@ -39,7 +41,7 @@ BOX <TABS>
 
 This example specifies three tabs. One shows students, one shows courses and one shows modules. This is what it looks like when run in a browser:
 
-![Screenshot of the resulting user interface](../assets/screenshot.png)
+![The interface Overview of the tutorial, with the tab Students open](../assets/enrollment-overview.png)
 
 ## Syntax and Meaning {#syntax-of-interface-statements}
 
