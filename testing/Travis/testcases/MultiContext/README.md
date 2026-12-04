@@ -61,6 +61,7 @@ under the name of the included context or its alias as a prefix.
 | `shouldFail/misspelled_relation.adl`, `shouldFail/unknown_alias.adl` | A relation that the included context does not have; a prefix that names no included context. |
 | `shouldFail/name_without_prefix.adl` | A name of the included context is available with its prefix only. |
 | `shouldFail/declaration_with_prefix.adl`, `shouldFail/rule_declared_with_prefix.adl` | A statement that declares a relation or a rule declares it in its own context, so its name holds no dot. |
+| `shouldFail/prefix_names_no_context.adl` | A prefix that names neither an included context nor the context itself refers to nothing, so `fees.Payment` in a context without an included `fees` is an error. |
 | `shouldFail/represent_of_included_concept.adl` | Only the context that declares a concept states its representation. |
 | `shouldFail/type_error_across_contexts.adl` | `Address` and `Reg.Address` are different concepts. |
 

@@ -116,8 +116,8 @@ so `CONTEXT "Ver. 2 model"` is the context `Ver2model` with the label `"Ver. 2 m
 *Impact in production:* a script with a dot in the name of a context no longer compiles, and the message says what to write.
 
 **A statement that declares a thing declares it in its own context, so the name it declares holds no dot.
-A prefix that is the name of the context itself refers to that context.**
-*DC-27 · decided · 2026-12-03*
+A prefix that is the name of the context itself refers to that context, and any other prefix that names no included context is an error.**
+*DC-27 · decided · 2026-12-03, extended 2026-12-04*
 
 `RELATION`, `RULE`, `CONCEPT`, `IDENT`, `VIEW`, `PATTERN`, `ENFORCE` and `INTERFACE` declare a name of one part;
 the parser refuses `RELATION Reg.phone[Reg.Person*Phone]` and says to write `RELATION phone`.
@@ -125,6 +125,8 @@ The name spaces `PrototypeContext` and `FormalAmpersand` are exempt.
 In a reference, a prefix that is the name of the context in which it stands refers to that context,
 with a warning that the prefix is superfluous: `Reg.extra;foo~` in the context `Reg` is `extra;foo~`.
 An included context with the same name as the including one takes precedence (DC-3).
+A prefix that names neither an included context nor the context itself refers to nothing, so the compiler refuses it:
+`fees.Payment` in a context that includes no context `fees` is an error, also where a signature uses it as a concept.
 
 *Considerations:*
 
@@ -140,11 +142,17 @@ An included context with the same name as the including one takes precedence (DC
    It now declares the added things without a prefix and gives them the prefix after parsing.
 6. Rejected: a check after parsing that refuses only a prefix that names an included context.
    It would keep `RELATION sales.extra` as a name of its own with a dot, and the dot would mean two things.
+7. Ampersand declares a concept by using it, so `fees.Payment` in a signature declares a concept with a dot.
+   Rejected: keeping such a name as a group of names of the own context, stored in a table `fees.Payment`;
+   the dot would then mean a reference in one name and a group in another.
+   Stef chose on 4 December 2026 that a dot means a reference only, which is consideration 4 of DC-26.
 
 *Impact on the specification:* none; the rule is in the parser (`pDeclared` in `Ampersand.Input.ADL1.ParsingLib`)
-and the reading of the own prefix in `withoutOwnPrefix` in `Ampersand.Input.Qualify`.
+and the reading of the own prefix in `withoutOwnPrefix` in `Ampersand.Input.Qualify`;
+the refusal of a prefix that names no context is `refersToNothing` in `relabel` in the same module.
 
-*Impact in production:* a script that declares a name with a dot outside the name spaces of Ampersand no longer compiles, and the message says what to write.
+*Impact in production:* a script that declares a name with a dot outside the name spaces of Ampersand,
+or that uses a prefix that names no included context, no longer compiles, and the message says what to write.
 No script in this repository did.
 `ampersand export` writes a system of contexts as one context with prefixed declarations, which the compiler does not read back.
 
