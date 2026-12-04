@@ -25,7 +25,7 @@ This is where most of your work happens. Capture your domain as concepts, relati
 
 ### Stage 3 — Install Ampersand
 
-To turn your model into a running prototype you need the compiler. Follow [Installing Ampersand](../guides/installing-ampersand). You can use the web-based RAP environment (no installation) or install the compiler locally — the guide covers both.
+To turn your model into a running prototype you need the compiler. Follow [Installing Ampersand](../guides/installing-ampersand). The compiler runs in Docker, so Docker is the only thing you install; the guide also covers a compiler on your own machine.
 
 ### Stage 4 — Generate and run your prototype
 
@@ -166,28 +166,22 @@ Each exit code has a meaning: 0 success, 10 invalid script, 20 inconsistent popu
 ### Deploying & operating your application
 
 **How do I deploy and run my prototype with Docker?**
-Put a Dockerfile, a docker-compose.yml, and your `.adl` file in a working directory, run `docker-compose up -d`, then browse to localhost. You go from script to running web app with one command. [Learn more →](../guides/deploying-your-prototype.md)
+Let the compiler image write the Docker files with `ampersand deploy`, then run `docker compose up -d --build` and `./install.sh`, and open `http://localhost:8080`. The same commands work for a system of several contexts. [Learn more →](../guides/deploying-your-prototype.md)
 
-**How do I deploy my own web application on my laptop?**
-Clone the project-template, swap in your `.adl` script, set passwords in `.env`, then run `docker compose build`, create the proxy network, and `docker compose up -d`. The template handles the wiring so you focus on your model. [Learn more →](../docker/2-modelling-environment.md)
-
-**Which services does `docker-compose up` start locally?**
-An Apache webserver on port 80, a phpMyAdmin dashboard on port 8080, and a MariaDB database that stays unexposed on the host. You get a full local stack, including a way to inspect the database. [Learn more →](../docker/README.md)
-
-**Which image provides the prototype's database?**
-Use the `prototype-db` image at `docker.pkg.github.com/ampersandtarski/prototype-db/prototype-db`. It is preconfigured for the prototype framework so you do not set up a database by hand. [Learn more →](../docker/5-prototype-database.md)
+**Which services does `docker compose up` start locally?**
+The compose file that `ampersand deploy` generates starts your application on port 8080 and a MariaDB database that is not exposed on the host. `.env.example` lists the ports, database names and passwords you can change. [Learn more →](../the-command-line-tool.md#deploy)
 
 **How do I redeploy after editing my script?**
-Run `docker-compose up -d --build` to rebuild and restart the container. Your changes go live in a single step. [Learn more →](../guides/deploying-your-prototype.md)
+Run the `ampersand deploy` command again in the folder of your script, then `docker compose up -d --build` and `./install.sh` in the folder `deploy`. `install.sh` replaces the database with the population of your script. [Learn more →](../guides/deploying-your-prototype.md)
 
 **My deployed app looks empty or shows a database error — what did I miss?**
-Press the red install button in the application to create and populate the database. This one step is the usual fix for a blank-looking first deploy. [Learn more →](../docker/2-modelling-environment.md)
+Run `./install.sh` in the folder `deploy`, or choose **Installer** on the home page of the application and then **Reinstall** under *With default population*. That creates the tables and loads the population of your script. [Learn more →](../guides/deploying-your-prototype.md)
 
-**Why does Docker say "network proxy not found" or fail to bind a port?**
-Create the proxy network once with `docker network create proxy`, and make sure ports 80/443 are free of any other web server. Both are quick, one-time fixes. [Learn more →](../docker/2-modelling-environment.md)
+**Why does Docker say that a port is already allocated?**
+Another program uses port 8080. Copy `deploy/.env.example` to `deploy/.env`, choose a free port there, and start the application again. [Learn more →](../guides/deploying-your-prototype.md#in-trouble)
 
 **My deployed prototype is not reachable in the browser — what should I check?**
-Confirm the firewall allows port 80, verify the port mapping in `docker-compose.yml`, and use a recent browser like Firefox or Chrome. These three checks resolve most connectivity issues. [Learn more →](../guides/deploying-your-prototype.md)
+Check with `docker compose ps` in the folder `deploy` that the application and the database run, and open the port that `compose.yaml` maps, 8080 unless you changed it. [Learn more →](../guides/deploying-your-prototype.md)
 
 **How do I install and run the RAP environment with Docker on Windows?**
 Install Docker Desktop, download the RAP repo as a ZIP, run `docker-compose up -d` (creating the proxy network if needed), and open localhost. You get the full modelling environment on Windows without a manual build. [Learn more →](../docker/README.md)
@@ -367,8 +361,8 @@ No one owns the project; the repositories are GPLv3-licensed and authors keep th
 **What is on the roadmap?**
 Planned work includes low-code Ampersand, schema-changing data migration, NoSQL storage, OpenAPI documentation, OWL/RDFS input, GraphQL, and Kleene operators. It is worth knowing what is coming before you commit to a workaround today. [Learn more →](../future-plans.md)
 
-**Why can't Ampersand yet upgrade a production system without losing data?**
-It lacks schema-changing data migration today, so upgrades that must preserve production data have to be migrated manually for now. Plan your production upgrades with that limitation in mind. [Learn more →](../future-plans.md)
+**Can Ampersand upgrade a production system without losing data?**
+Yes, with a migration context that you write: it includes the existing and the desired system, copies the data, and lets a new rule that the old data violates hold step by step while users repair the data. The compiler does not yet generate that context for you. [Learn more →](../guides/systems-of-contexts.md#migrating-data-to-a-new-version)
 
 
 

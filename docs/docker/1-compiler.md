@@ -7,32 +7,20 @@ description: >-
 
 # Compiler
 
-To run the Ampersand compiler from any computer that runs docker, use a Docker image from our Ampersand repository on Docker hub, and make a shortcut tag to save typing:
+To run the Ampersand compiler on any computer that runs Docker, use the image [ampersandtarski/ampersand](https://hub.docker.com/r/ampersandtarski/ampersand) on Docker Hub.
+In the folder of your script, on macOS or Linux:
 
 ```bash
-docker pull ampersandtarski/ampersand
-docker tag ampersandtarski/ampersand ampersand
+docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" -v "$PWD":/work -w /work ampersandtarski/ampersand check myscript.adl
 ```
 
-Different tags are available, e.g.:
+In PowerShell on Windows, leave out `-u "$(id -u):$(id -g)"` and write `-v "${PWD}:/work"`.
+Any command of [the command-line tool](../the-command-line-tool.md) can take the place of `check`.
+The image exists for `linux/amd64`; `--platform linux/amd64` lets a Mac with an Apple chip run it too.
 
-* :latest -> development branch\
-  It contains the most recent developments that have passed the automated test sets.
-* :stable -> master branche\
-  This contains the latest stable release of ampersand. Use it for the lowest risk.
-* :\[branch] -> specific branch\
-  This allows you to pick a version yourself
-* :v3.17 -> specific tags/releases\
-  To use a specific previous version.
+The tags of the image:
 
-```bash
-docker run -it -v "$(pwd)":/usr/local/project ampersand [OPTIONS] FILE
-```
+* `latest` is the most recent release.
+* `v6`, `v6.4` and `v6.4.0` name a release by its major, minor or full version number, so `v6` follows every release of version 6.
 
-This alternative presumes you have `docker` installed on your computer and it can be found (i.e. the path is set correctly).
-
-If you experience problems downloading from `docker.pkg.github.com`, you may first have to log in with an appropriate token. Generate a token [on github](https://github.com/settings/tokens) and be sure to switch on all repo-rights and the `read:packages`-right. With that token log in:
-
-```
-docker login -u <GITHUB USERNAME> -p <TOKEN> docker.pkg.github.com
-```
+To run the script as a prototype, see [Deploying your prototype](../guides/deploying-your-prototype.md).

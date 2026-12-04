@@ -12,7 +12,7 @@ You do not need any prior knowledge of Ampersand. A little familiarity with info
 
 ### Step 1 — Do the tutorial *(about 1–2 hours)*
 
-Start with the [tutorial](../tutorial-rap4). You will look at a small information system called *Enrollment*, build and run it yourself in the web-based tool **RAP4**, and meet the first keywords of the language. By the end you will have a working prototype and a feel for what Ampersand does. This is the best place to begin — everything else builds on it.
+Start with the [tutorial](../tutorial-rap4). You will look at a small information system called *Enrollment*, build and run it yourself on your own computer with Docker, and meet the first keywords of the language. By the end you will have a working prototype and a feel for what Ampersand does. This is the best place to begin — everything else builds on it.
 
 ### Step 2 — Keep the syntax reference at hand *(ongoing)*
 
@@ -24,7 +24,7 @@ Ampersand rests on a small but powerful idea: a business rule is a statement in 
 
 ### Step 4 — Practice on your own
 
-Learning sticks when you build something. Study the [examples](../examples) of real Ampersand specifications to see idioms in context, then take on the [exercises](../exercises) to sharpen your skills. Try to specify a small system of your own — even a to-do list or a library — and run it in RAP4.
+Learning sticks when you build something. Study the [examples](../examples) of real Ampersand specifications to see idioms in context, then take on the [exercises](../exercises) to sharpen your skills. Try to specify a small system of your own — even a to-do list or a library — and run it as the [recipe for a prototype](../guides/deploying-your-prototype.md) shows.
 
 ### Step 5 — Let two systems work together *(optional)*
 
@@ -176,13 +176,10 @@ One folder for your scripts, one editor window on that folder, and an assistant'
 Pull the `ampersandtarski/ampersand` Docker image and run it with `docker run`, mounting your project directory. You get the compiler with zero local installation. [Learn more →](../docker/1-compiler.md)
 
 **How do I deploy and run my Ampersand prototype using Docker?**
-Put a Dockerfile, a docker-compose.yml, and your `.adl` file in a working directory, run `docker-compose up -d`, then browse to localhost. In a few commands your prototype is live. [Learn more →](../guides/deploying-your-prototype.md)
-
-**How do I install and run the RAP environment with Docker on Windows?**
-Install Docker Desktop, download the RAP repo as a ZIP, run `docker-compose up -d` (creating the proxy network if needed), and open localhost in your browser. That gets the full modelling environment running on Windows. [Learn more →](../docker/README.md)
+Let the compiler image write the Docker files with `ampersand deploy`, then run `docker compose up -d --build` and `./install.sh`, and open `http://localhost:8080`. Docker is the only thing you install. [Learn more →](../guides/deploying-your-prototype.md)
 
 **My deployed application looks empty or shows a database error — what did I miss?**
-Press the red install button in the application to create and populate the database. It's the one step that's easy to forget, and it fixes the "empty app" surprise instantly. [Learn more →](../docker/2-modelling-environment.md)
+Run `./install.sh` in the folder `deploy`, or choose **Installer** on the home page of the application and then **Reinstall** under *With default population*. That creates the tables and loads the population of your script. [Learn more →](../guides/deploying-your-prototype.md)
 
 **How do I split an Ampersand specification across multiple files?**
 Use an INCLUDE statement to pull all the definitions of another `.adl` file into your context. This keeps large models tidy and easy to navigate. [Learn more →](../examples.md)

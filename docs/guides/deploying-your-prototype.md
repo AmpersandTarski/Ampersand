@@ -9,7 +9,7 @@ description: >-
 This page takes you from an empty folder to a running prototype on your own computer.
 Docker is the only thing you install.
 The Ampersand compiler, the database and the web application each run in a container that Docker downloads for you,
-so the steps are the same on Windows, macOS and Linux.
+so the steps are nearly the same on Windows, macOS and Linux; where they differ, this page says so.
 
 If you have never used Docker, [this video](https://youtu.be/XqHTJfTVnoQ) (8 minutes) shows what it does to bring up an Ampersand program as a web application on your own machine.
 
@@ -56,8 +56,10 @@ Open a terminal in the folder `hello` and run the compiler from its Docker image
 On macOS and Linux:
 
 ```bash
-docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ampersandtarski/ampersand deploy hello.adl --output-dir deploy
+docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" -v "$PWD":/work -w /work ampersandtarski/ampersand deploy hello.adl --output-dir deploy
 ```
+
+The option `-u` makes the files yours instead of the root user's, so you can edit them afterwards.
 
 On Windows, in PowerShell:
 
@@ -91,7 +93,8 @@ Add a fruit to Bob, change Ann's name, and reload the page: the changes are in t
 
 ## Change the script and run again
 
-Edit `hello.adl`, and run the commands of step 2 and step 3 again.
+Go back to the folder `hello` with `cd ..`, edit `hello.adl`, run the command of step 2 there, and then the commands of step 3.
+The compiler overwrites the folder `deploy`.
 `install.sh` replaces the database with the population of the script, so changes you made in the browser are gone.
 
 To stop the prototype, run `docker compose down` in the folder `deploy`; `docker compose down -v` also removes the database.

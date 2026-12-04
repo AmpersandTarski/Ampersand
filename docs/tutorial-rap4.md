@@ -26,21 +26,21 @@ Try it out on your own computer: the section [Your tool](#your-tool) below shows
 
 - Who are the three students and what are the courses they take?
 - Is there a module `HRM`?
-  - Add, in the tab Course, the module HRM to the Management course. The system sees that the subject is unknown, and provides a green plus-sign to add it.
-  - Each change will be saved automatically.
+  - Add, in the tab Course, the module HRM to the Management course: type `HRM` in the search field of **Add Module**. The system sees that the module is unknown, and offers a blue plus button next to the search field to add it.
+  - Each change is saved at once; a green message **updated** confirms it.
   - Note that this change is also visible in the tab Modules.
 - Now enroll student `John` for the module `Business Rules`. You can do this either in the tab Students or the tab Modules. We will later see why this is the case.
 - Now enroll student `Peter` for the module `Business Rules`.
-  - This will trigger a message because this student does not take the course Business IT.
-  - Click on the message to see details.
+  - This will trigger a red message because this student does not take the course Business IT. Its second line names the student, the module and the course.
   - Look-up in the code below where this message is defined. It is the line that starts with `RULE`. You don't have to understand the syntax at this point.
   - Close the message with its cross. The change was refused, so Peter is still not enrolled.
-- Use the trash can icon to remove the course `Business IT` from`Susan` in the tab Students.
-  - This also will trigger an error message because each student can only enroll for a module in courses he has registered in. Close the message with its cross; the course stays.
-  - Look up in the code the definition of the `RELATION takes`. The keyword `[TOT]` is responsible for this message.
+  - Reload the page before you make the next change. The page of this version of the prototype keeps offering the refused change until you reload it, and then refuses every next change with the same message.
+- Try to remove the course `Business IT` from `Susan` in the tab Students.
+  - The modules in the tab Course have a red minus sign to remove them, but Susan's course has none. The trash can at the end of the row would remove Susan herself.
+  - Look up in the code the definition of the `RELATION takes`. The keyword `[TOT]` says that every student takes a course, so the prototype offers no way to remove the last course of a student.
 - Bring back the initial data whenever you like:
   - Click on **Prototype**, at the top left, to go to the home page.
-  - Click on the button **Installer** and wait until it reports that the application is installed.
+  - Click on the button **Installer**, and then on **Reinstall** under *With default population*. The button turns green when the application is installed.
   - Choose **Overview** again and the initial data is back.
   - Have a look at the code below, to find where the initial data is defined.
 - Have a look at the code-part at the end called INTERFACE and compare it with the screen. Note which parts you recognize. The syntax of the code is discussed in the documentation.
@@ -133,10 +133,10 @@ The compiler, the database and the web application each run in a container that 
 2. Open a terminal in that folder and let the compiler check the script and write the Docker files:
 
    ```bash
-   docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ampersandtarski/ampersand deploy enrollment.adl --output-dir deploy
+   docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" -v "$PWD":/work -w /work ampersandtarski/ampersand deploy enrollment.adl --output-dir deploy
    ```
 
-   In PowerShell on Windows, write `"${PWD}:/work"` instead of `"$PWD":/work`.
+   In PowerShell on Windows, leave out `-u "$(id -u):$(id -g)"` and write `"${PWD}:/work"` instead of `"$PWD":/work`.
 3. Start the prototype and load the initial data:
 
    ```bash
@@ -244,14 +244,14 @@ Any text editor will do. [Visual Studio Code](https://code.visualstudio.com/) wi
 ### Assignment
 
 - Open the file `enrollment.adl` that you made in the section [Your tool](#your-tool).
-  Run the command of step 2 again.
+  In the folder `enrollment`, not in `deploy`, run the command of step 2 again.
   When the compiler is done, it lists the files that it generated; if the script has a mistake, it names the line and the column instead.
   Please make it a habit to read the messages of the compiler carefully each time you compile a script.
 - Run the commands of step 3, open [http://localhost:8080](http://localhost:8080), choose **Overview**, and have a look around.
 - Generate documentation of your script:
 
   ```bash
-  docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ampersandtarski/ampersand documentation enrollment.adl --format docx --output-dir docs
+  docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" -v "$PWD":/work -w /work ampersandtarski/ampersand documentation enrollment.adl --format docx --output-dir docs
   ```
 
   The folder `docs` now holds a functional design, `enrollment.docx`, and a spreadsheet with a diagnosis of the script.
@@ -267,7 +267,7 @@ You are now going to change some code and view the results in your prototype.
   - Define the relation between Module and Teacher with the keyword RELATION: `RELATION providedBy[Module*Teacher]` `MEANING "A module is provided by a teacher"` Note that relation names start with lowercase.
   - You can define an initial set of teachers and relate them to a module following the examples already available in the script. But you can also add the data later using the prototype. (Adding initial data in the script is a lot of work. There is another method, using spreadsheets. This is another topic in this tutorial.)
   - Add an interface for the teachers in the third tab, the one for Modules. Below the codelines for "Modules" and above the line for "Course": `, "Teacher" : providedBy CRUD`
-  - Save the script, run the commands of step 2 and step 3 again, and see the result in the third tab called "Modules". `install.sh` replaces the database, because the structure of the database has changed with your script.
+  - Save the script, run the command of step 2 again in the folder `enrollment` and the commands of step 3 in the folder `deploy`, and see the result in the third tab called "Modules". `install.sh` replaces the database, because the structure of the database has changed with your script.
   - Note that we have not defined any rules about teachers, so anything you fill in, is OK for this system.
 - Try to understand what you see in the script by making other changes, compile and inspect the changes; learn by doing. Try for instance to create a new course with modules and teachers. Demonstrate your changes to your peers and discuss the results.
 

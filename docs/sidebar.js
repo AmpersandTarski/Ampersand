@@ -188,8 +188,6 @@ module.exports = {
                 'ampersand/docker/README',
                 'ampersand/docker/compiler',
                 'ampersand/docker/modelling-environment',
-                'ampersand/docker/prototype-database',
-                'ampersand/docker/prototype-multi-stage-build',
             ]
         },
         {
