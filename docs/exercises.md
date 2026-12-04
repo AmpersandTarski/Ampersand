@@ -8,7 +8,7 @@ This chapter contains material to help you mature your skills in Ampersand. They
 
 There may be exercises in another language than English, usually for a good reason.
 
-The [VOG \(Verklaring Omtrent Gedrag\)](#VOG). This exercise requires you to read pieces of Dutch legislation, so this exercise is in Dutch.
+The [VOG \(Verklaring Omtrent Gedrag\)](#vog-in-dutch). This exercise requires you to read pieces of Dutch legislation, so this exercise is in Dutch.
 
 ## Delivery
 
@@ -235,7 +235,7 @@ In this assignment you will practice the analysis of a legal procedure by using 
 
 In deze opdracht oefent u met het analyseren van wet- en regelgeving. Dit is een typerend voorbeeld voor de manier waarop Ampersand in de praktijk kan worden gebruikt. Het resultaat van deze opdracht is een conceptuele analyse van het proces van aanvragen en verstrekken van de Verklaring Omtrent Gedrag \(VOG\).
 
-De Verklaring Omtrent Gedrag - ten onrechte door sommigen "verklaring van goed gedrag" genoemd - is het onderwerp van deze casus. Wat de VOG voor burgers betekent beantwoordt overheidsdienst "Justis" in haar [voorlichting op internet](https://www.justis.nl/producten/vog/faq/faq-over-vog-np/). De formele regels hierover staan in de wet en regelgeving, zoals ontsloten op wetten.nl. [Paragraaf 1 van de Beleidsregels VOG-NP-RP 2013](http://wetten.overheid.nl/jci1.3:c:BWBR0032949&paragraaf=1) leidt dit onderwerp in:
+De Verklaring Omtrent Gedrag - ten onrechte door sommigen "verklaring van goed gedrag" genoemd - is het onderwerp van deze casus. Wat de VOG voor burgers betekent beantwoordt overheidsdienst "Justis" in haar [voorlichting op internet](https://www.justis.nl/producten/verklaring-omtrent-het-gedrag). De formele regels hierover staan in de wet en regelgeving, zoals ontsloten op wetten.nl. [Paragraaf 1 van de Beleidsregels VOG-NP-RP 2013](http://wetten.overheid.nl/jci1.3:c:BWBR0032949&paragraaf=1) leidt dit onderwerp in:
 
 > Het Centraal Orgaan Verklaring Omtrent het Gedrag \(COVOG\) geeft op grond van de [Wet justitiële en strafvorderlijke gegevens](http://wetten.overheid.nl/jci1.3:c:BWBR0014194&g=2017-04-25&z=2017-04-25) \(Wjsg\) namens de Minister van Veiligheid en Justitie verklaringen omtrent het gedrag \(VOG\) af aan natuurlijke personen \(VOG-NP\) en rechtspersonen \(VOG-RP\).
 >

@@ -51,7 +51,7 @@ The architecture is explained in more detail in [this chapter](./reference-mater
 ![](./assets/migration_system_deployed.png)
 
    The overarching challenge is to preserve the business semantics of data amidst schema changes, under the condition of zero downtime.
-   We plan to do this as a [project](https://github.com/orgs/AmpersandTarski/projects/12?pane=info) in the A-team.
+   We plan to do this as a project in the A-team.
    By solving this problem we can increase the frequency of releases in the software process.
 
 ## NoSQL storage

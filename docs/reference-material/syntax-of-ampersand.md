@@ -1079,7 +1079,7 @@ even though `DEFAULT` is perfectly valid. The cure is to close the view with `EN
 #### Semantics
 
 - The **default view** of a concept is applied automatically: in interface fields, in box headers, in `LINKTO` links, and in dropdown selections. Adding a default view therefore removes ugly ids everywhere at once, without touching any `INTERFACE`.
-- A **named \(non-default\) view** is used only where it is referenced explicitly, e.g. as `someTerm <ViewName>` in an interface field, or as the view of an [object/value dropdown](#OBJECTDROPDOWN).
+- A **named \(non-default\) view** is used only where it is referenced explicitly, e.g. as `someTerm <ViewName>` in an interface field, or as the view of an [`FILTEREDDROPDOWN`](#filtereddropdown).
 - A view is applied per atom. If a segment's relation is not populated for a given atom, that segment contributes nothing, so make sure the relation you use as a label is populated \(ideally `[UNI]` and `[TOT]`\) for the atoms that will be shown.
 
 #### Examples
@@ -1357,7 +1357,7 @@ When running an application in your browser, you are watching one user interface
 Further examples:
 
 - a [client interface](../examples#interfaces-example-client) to allow clients of a web shop to change their name and address and show them status information of their orders;
-- a [login interface](../examples#interfaces-example-login) to demonstrate how to get different interface structures under varying conditions.
+- a [login interface](../examples.md#interfaces-example-login) to demonstrate how to get different interface structures under varying conditions.
 
 ### CRUD annotations
 
@@ -1435,7 +1435,7 @@ Motivations for CRUD-functionality are found in the [GitHub discussions on CRUD]
 
 #### Layout of user interfaces
 Ampersand lets you define the structure of your interface.
-It lets you place items and offers three built-in layout options, [colums](./#column-layout), [rows](./#row-layout) and [tabs](./#tabular-layout), which you can mix freely.
+It lets you place items and offers three built-in layout options, [columns](./interfaces.md#table-layout), [rows](./interfaces.md#row-layout) and [tabs](./interfaces.md#tabs-layout), which you can mix freely.
 Ampersand is meant for back-end design. It offers no features for front-end design. For that purpose we advise you use contemporary front-end tools for web-based applications. Your Ampersand application is [designed to be adaptable](./architecture-of-an-ampersand-application), especially for this purpose.
 
 ## Interface templates
@@ -1491,7 +1491,7 @@ BOX<FORM>
      ]
 ```
 
-This interface shows three rows in the user interface, **Students**, **Course** and **Modules**. The first column shows students in each of its rows. Each student is shown in the column layout. The second row shows courses in two columns, **Course** and **Modules**. Please read about [templates](#layout-of-interfaces) if you are curious which other ways of displaying information there are besides `BOX <FORM>`. Please read the [explanation of CRUD annotations](./interfaces.md#CRUD) if you are curious about the CRUD annotations. This is what the user will see on the screen.
+This interface shows three rows in the user interface, **Students**, **Course** and **Modules**. The first column shows students in each of its rows. Each student is shown in the column layout. The second row shows courses in two columns, **Course** and **Modules**. Please read about [templates](#layout-of-user-interfaces) if you are curious which other ways of displaying information there are besides `BOX <FORM>`. Please read the [explanation of CRUD annotations](./interfaces.md#CRUD) if you are curious about the CRUD annotations. This is what the user will see on the screen.
 
 ![Row-oriented layout of a user interface with columns in each row](<../assets/ROWS layout example.png>)
 
@@ -1542,7 +1542,7 @@ BOX <TABS>
      ]
 ```
 
-This interface shows three columns in the user interface, **Students**, **Course** and **Modules**. The first column is not readable, because the [CRUD annotation](#CRUD) blocks this column for reading. It would have shown students in each row, because the target of `V[SESSION*Student]`is `Student`. The second column shows courses in two columns, **Course** and **Modules**. The third column shows modules in three columns. This is what the user will see on the screen.
+This interface shows three columns in the user interface, **Students**, **Course** and **Modules**. The first column is not readable, because the [CRUD annotation](#crud-annotations) blocks this column for reading. It would have shown students in each row, because the target of `V[SESSION*Student]`is `Student`. The second column shows courses in two columns, **Course** and **Modules**. The third column shows modules in three columns. This is what the user will see on the screen.
 
 ![Column-oriented layout of a user interface with columns in each row](<../assets/COLS layout example.png>)
 
@@ -1642,7 +1642,7 @@ If these options are not enough, you can [enhance your application with your own
 
 ### Your own templates and widgets \(HTML and CSS\)
 
-You don't have to put up with the [Ampersand built-in layout options](#layout-of-interfaces) if they don't suit your purpose. You can change most anything by including your own code snippets. \(to be documented...\).
+You don't have to put up with the [Ampersand built-in layout options](#layout-of-user-interfaces) if they don't suit your purpose. You can change most anything by including your own code snippets. \(to be documented...\).
 
 ### Atomic templates (i.e. interface leaves)
 
@@ -1923,7 +1923,7 @@ RULE <label> <term> <meaning>* <message>* <violation>?
 The [RULE syntax](#the-rule-statement) is the same as for ordinary rules.
 However, the violations are specified differently.
 We will define the specifics by examples.
-Most of the examples are taken from the demo script [Project Administration Example](https://github.com/AmpersandTarski/ampersand-models/tree/master/examples/ProjectAdministration). You can compile and run this script, and reproduce several of the examples that follow.
+Most of the examples are taken from the demo script [Project Administration Example](https://github.com/AmpersandTarski/ampersand-models/tree/master/Examples/ProjectAdministration). You can compile and run this script, and reproduce several of the examples that follow.
 
 #### Example \(`InsPair` and `DelPair`\)
 

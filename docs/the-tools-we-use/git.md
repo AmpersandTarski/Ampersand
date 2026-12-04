@@ -25,7 +25,6 @@ We maintain and use the following repositories at Github:
 | [Prototype](https://github.com/AmpersandTarski/Prototype)                                   | contains JavaScript source code of the prototype front-end and back-end generators and runtime code.                               |
 | [AmpersandTarski.github.io](https://github.com/AmpersandTarski/AmpersandTarski.github.io)   | contains the source code of the documentation and the code to deploy it.   |
 | [RAP](https://github.com/AmpersandTarski/RAP)                                               | contains the source code of RAP, a tool that lets you analyse Ampersand models, generate functional specifications and make prototypes of information systems. It is the primary tool for students of the Open University of the Netherlands in the course Rule Based Design.                                                |
-| [MirrorMe](https://github.com/AmpersandTarski/MirrorMe)                                     | contains the source code for an argument assistance system. It is based on defeasible reasoning along the lines of Toulmin and Hohfeld. |
 | [webFiles](https://github.com/AmpersandTarski/webFiles)                                     | contains all kind of consolidated documents that are related to Ampersand in some way. They are stored here to ensure that we have stable URLs to these documents, so we can hyperlink to them wherever appropriate |
 
 ## Getting started with Git
@@ -36,7 +35,7 @@ Understanding the basics of Git is essential for anyone working on Ampersand. Fo
 
 - If you want write access to the Ampersand repo, create yourself an account at [GitHub](https://www.github.com), if you don't have one already. You don't need that if you just want to read.
   - Ask one of the administrators of Ampersand to add you as member to the team, stating that you want/need write access to the Ampersand repo or any other repo in the project.
-- If you need a local copy on your own computer, install [Git for Windows](http://msysgit.github.io/) or [Git for MacOS](https://nl.atlassian.com/git/tutorials/install-git#mac-os-x) to stay abreast with the latest version.
+- If you need a local copy on your own computer, install [Git for Windows](http://msysgit.github.io/) or [Git for MacOS](https://git-scm.com/downloads) to stay abreast with the latest version.
 - When installing for Windows:
   - Accept all defaults, except:
   - 4th screen check "Windows Explorer integration" / "Simple context menu" / "Git Bash here"

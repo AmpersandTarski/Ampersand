@@ -20,8 +20,8 @@ Ampersand rests on relation algebra: business rules are formal constraints whose
 
 ## Publications and results
 
-- [Which research papers have been produced?](../research#Publications) — the full list of publications by the Ampersand team, from 2000 to today.
-- [Which research results have been produced?](../research#Results) — RAP, graduations, the *Rule Based Design* course and book, and systems built in production.
+- [Which research papers have been produced?](../research.md#publications) — the full list of publications by the Ampersand team, from 2000 to today.
+- [Which research results have been produced?](../research.md#results) — RAP, graduations, the *Rule Based Design* course and book, and systems built in production.
 - [Unpublished research](../research#unpublished-research) — working notes not yet peer-reviewed, such as [making ExecEngine oscillation risk visible](../ongoing-research/making-oscillation-risk-visible.md).
 
 ## Machine-checked results
@@ -34,7 +34,7 @@ Some of Ampersand's claims about its own machinery are proved, several of them w
 
 ## Background and direction
 
-- [What is the purpose of Ampersand?](./1-interested-visitor.md#whyAmpersand)
+- [What is the purpose of Ampersand?](./1-interested-visitor.md)
 - [How is the Ampersand project being run?](./1-interested-visitor.md#Governance)
 - [What are the plans for the future?](../future-plans.md)
 

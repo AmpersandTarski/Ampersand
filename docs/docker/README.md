@@ -5,7 +5,7 @@ description: >-
   examples, and the bigger picture behind it.
 ---
 
-# Ampersand and [Docker](https://docs.docker.com/get-started/overview/#images)
+# Ampersand and [Docker](https://docs.docker.com/get-started/docker-overview/)
 Ampersand uses the following container images:
 1. **[debian:bookworm-slim](https://hub.docker.com/_/debian)**  
    This image is the base of the stage that compiles the Ampersand compiler. Stack installs the Haskell compiler (GHC) in it.
@@ -87,5 +87,5 @@ Run: `docker-compose up -d` to deploy the following services:
 * Go to “localhost” on your browser and RAP should be running there as it does on the course server
   * If that doesn’t work then to back to docker and stop and restart rap4 but enter “2020” as the port and go on the browser to “localhost:2020”
 
-RAP's GitHub site has more technical install instructions at [https://github.com/AmpersandTarski/RAP/blob/master/README.md](https://github.com/AmpersandTarski/RAP/blob/master/README.md)
+RAP's GitHub site has more technical install instructions at [https://github.com/AmpersandTarski/RAP/blob/main/docs/README.md](https://github.com/AmpersandTarski/RAP/blob/main/docs/README.md)
 

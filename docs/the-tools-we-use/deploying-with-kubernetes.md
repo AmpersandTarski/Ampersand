@@ -206,7 +206,7 @@ replicaset.apps/rap3-668d94bb95       1         1         1       3d
 
 \(I got even more information with the command `kubectl get all --output=wide`.\)
 
-So we see three pods \(containers\) running. Each of the pods is wrapped in a service of its own and exposed internally on the local network of this cluster. \(In Kubernetes, [nodes](https://kubernetes.io/docs/admin/node), [pods](https://kubernetes.io/docs/user-guide/pods) and [services](https://kubernetes.io/docs/user-guide/services) all have their own IPs. In many cases, the node IPs, pod IPs, and some service IPs on a cluster will not be routable, so they will not be reachable from a machine outside the cluster, such as your desktop machine.\)
+So we see three pods \(containers\) running. Each of the pods is wrapped in a service of its own and exposed internally on the local network of this cluster. \(In Kubernetes, [nodes](https://kubernetes.io/docs/concepts/architecture/nodes/), [pods](https://kubernetes.io/docs/concepts/workloads/pods/) and [services](https://kubernetes.io/docs/concepts/services-networking/service/) all have their own IPs. In many cases, the node IPs, pod IPs, and some service IPs on a cluster will not be routable, so they will not be reachable from a machine outside the cluster, such as your desktop machine.\)
 
 To access these services from a browser, we now  need to expose these services to localhost. I did this by exposing both services from the minikube platform:
 

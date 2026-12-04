@@ -103,11 +103,11 @@ Also, Relation Algebra is closely related to Relation*al* Algebra, which facilit
 For users of Ampersand, getting to work with relations, concepts and interfaces is easy.
 However, for specifying your own rules you must learn to use the operators of relation algebra.
 
-Scientific foundations of Ampersand have been published in the International Conference on Relation Algebraic Methods in Computer Science ([RAMiCS](http://www.ramics-conference.org/)) from 2011 onwards.
+Scientific foundations of Ampersand have been published in the International Conference on Relation Algebraic Methods in Computer Science ([RAMiCS](https://dblp.org/db/conf/RelMiCS/index.html)) from 2011 onwards.
 ## Some examples of information systems built in Ampersand
 
 * Medications, a demonstrator built by TNO in Ampersand to showcase attestation on the internet. This example is undocumented.
-* [SETU standards](https://setu.t4smm.nl/), a site to disclose standards for electronic messaging in the sector of flexible labour. This example is undocumented.
+* [SETU standards](https://setu.nl/), a site to disclose standards for electronic messaging in the sector of flexible labour. This example is undocumented.
 * [RAP4](https://rap.cs.ou.nl), a tool for students to learn how to work with Ampersand. This project is documented in [https://github.com/AmpersandTarski/RAP](https://github.com/AmpersandTarski/RAP).
 * Landeneisenregister, a registry by the Dutch Food Authority (NVWA) of the import requirements for living plants or plant material of over 200 countries. This registry was designed with and prototyped in Ampersand in 2026.
 * Indigo, a system to support the immigration process of the IND was designed with Ampersand in 2007.

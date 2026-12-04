@@ -12,7 +12,7 @@ description: >-
 We use a [docker-platform](https://en.wikipedia.org/wiki/Docker\_\(software\)) to run your Ampersand program on virtually any computer. So go ahead and [install docker](https://docs.docker.com/install/) if you don't already have it. You provide (once) a recipe for building (Dockerfile) and a description of the configuration (docker-compose.yml). We'll provide examples for you to adapt.
 
 1. Your Ampersand prototype will run in a [container](https://www.docker.com/resources/what-container), which is a virtual machine.
-2.  The container is started and stopped by `docker-compose`, which uses a[ docker-image](https://docs.docker.com/get-started/#images-and-containers) that is built with your Dockerfile and deployed with your docker-compose.yml file.
+2.  The container is started and stopped by `docker-compose`, which uses a[ docker-image](https://docs.docker.com/get-started/docker-overview/) that is built with your Dockerfile and deployed with your docker-compose.yml file.
 3. [Run](https://docs.docker.com/engine/reference/run/) your image from your [command-line](https://en.wikipedia.org/wiki/Command-line\_interface), using the command `docker-compose up -d`. You can verify that it runs with `docker ps`.
 4. Access your application through your browser at [http://localhost](http://localhost). The prototype is served on port 80 by default; if you mapped a different port in `docker-compose.yml`, use that port instead (e.g. `http://localhost:8080`).
 

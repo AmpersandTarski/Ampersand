@@ -65,7 +65,7 @@ With `<use>` such a line also uses the interface it declares.
 The third line uses an interface that is declared in a statement of its own.
 A use puts the interface on the back-end of the context after `ON`.
 `FROM` names the file in which that context stands, which has to contain it; leave it out if the context stands in the same file.
-`FOR` names the roles for which the interface is meant, as described in [roles](./syntax-of-ampersand.md#the-role-statement); without `FOR`, the interface is for every role.
+`FOR` names the roles for which the interface is meant, as described in [roles](./syntax-of-ampersand.md#role-hierarchies); without `FOR`, the interface is for every role.
 
 ```
 CONTEXT Garden
@@ -112,7 +112,7 @@ A sub-interface may be defined on the spot (by `<boxKey> <box>`) or it may link 
                  | LINKTO ( INTERFACE | API ) <name>
 ```
 
-The boxKey is meant to tell the front-end application what the interface looks like. The compiler uses templates to adapt an interface to specific needs regarding its HTML structure. Please read the [documentation of templates](./syntax-of-ampersand#layout-of-interfaces) for details.
+The boxKey is meant to tell the front-end application what the interface looks like. The compiler uses templates to adapt an interface to specific needs regarding its HTML structure. Please read the [documentation of templates](./syntax-of-ampersand#layout-of-user-interfaces) for details.
 
 ```
 <boxKey> ::= BOX '<' <htmlname> '>'
@@ -196,7 +196,7 @@ BOX <FORM>
      ]
 ```
 
-This interface shows three rows in the user interface, **Students**, **Course** and **Modules**. The first column shows students in each of its rows. Each student is shown in the column layout. The second row shows courses in two columns, **Course** and **Modules**. Please read about [templates](./syntax-of-ampersand#layout-of-interfaces) if you are curious which other ways of displaying information there are besides `BOX <FORM>`. Please read the [explanation of CRUD annotations](#CRUD) if you are curious about the CRUD annotations. This is what the user will see on the screen.
+This interface shows three rows in the user interface, **Students**, **Course** and **Modules**. The first column shows students in each of its rows. Each student is shown in the column layout. The second row shows courses in two columns, **Course** and **Modules**. Please read about [templates](./syntax-of-ampersand#layout-of-user-interfaces) if you are curious which other ways of displaying information there are besides `BOX <FORM>`. Please read the [explanation of CRUD annotations](#CRUD) if you are curious about the CRUD annotations. This is what the user will see on the screen.
 
 ![Row-oriented layout of a user interface with columns in each row](<../assets/ROWS layout example.png>)
 
@@ -239,7 +239,7 @@ We have discussed the `FORM`, `TABLE`, and `TABS` layout options. Please note th
 
 ### Your own layout and your own widgets \(HTML and CSS\)
 
-You don't have to put up with the [Ampersand built-in layout options](./syntax-of-ampersand#layout-of-interfaces) if they don't suit your purpose. You can change most anything by writing your own HTML templates: a **custom BOX template** controls the layout of a box, while a **custom VIEW template** controls how a single atom is displayed. You drop the template file in your project's `templates/` folder and reference it from your script (`BOX<yourtemplate>` or a `HTML TEMPLATE` clause in a `VIEW`). See [Creating Custom BOX Templates](../../prototype/guides/creating-custom-box-templates) and [Creating Custom VIEW Templates](../../prototype/guides/creating-custom-view-templates).
+You don't have to put up with the [Ampersand built-in layout options](./syntax-of-ampersand#layout-of-user-interfaces) if they don't suit your purpose. You can change most anything by writing your own HTML templates: a **custom BOX template** controls the layout of a box, while a **custom VIEW template** controls how a single atom is displayed. You drop the template file in your project's `templates/` folder and reference it from your script (`BOX<yourtemplate>` or a `HTML TEMPLATE` clause in a `VIEW`). See [Creating Custom BOX Templates](../../prototype/guides/creating-custom-box-templates) and [Creating Custom VIEW Templates](../../prototype/guides/creating-custom-view-templates).
 
 ## Transactional interfaces {#transactional-interfaces}
 

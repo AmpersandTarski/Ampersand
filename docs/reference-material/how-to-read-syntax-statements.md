@@ -52,7 +52,7 @@ Keywords in Ampersand are always written in CAPITALS.
 
 - Keywords for the main structure of the code
   - [`CONTEXT`, `ENDCONTEXT`](./syntax-of-ampersand#the-context-statement)
-  - [`IN`, `ENGLISH`, `DUTCH`](./syntax-of-ampersand#language-support)
+  - [`IN`, `ENGLISH`, `DUTCH`](./syntax-of-ampersand#the-context-statement)
   - [`INCLUDE`](./syntax-of-ampersand#the-include-statement)
   - [`INCLUDES`](./syntax-of-ampersand#systems-of-contexts)
   - [`PATTERN`, `ENDPATTERN`](./syntax-of-ampersand#the-pattern-statement)

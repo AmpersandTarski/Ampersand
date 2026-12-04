@@ -9,7 +9,7 @@ description: >-
 
 ## The magic
 
-To get a docker container I took the file [Dockerfile](https://github.com/AmpersandTarski/Ampersand/blob/feature/dockerize/docker/Dockerfile) and built an image called "myampersand", using the following command:
+To get a docker container I took the file [Dockerfile](https://github.com/AmpersandTarski/Ampersand/blob/main/Dockerfile) and built an image called "myampersand", using the following command:
 
 ```text
 docker build -t myampersand ~/Ampersand/
@@ -51,7 +51,7 @@ The resulting docker image sits in the docker repository on you laptop \(placed 
 
 If you want a slightly different image \(for reasons of your own\), you may want to repeat this process yourself. For that purpose, let us walk through the different steps described in Dockerfile.
 
-Let us discuss the steps one-by-one. \(Please check the [Dockerfile](https://github.com/AmpersandTarski/Ampersand/blob/feature/dockerize/docker/Dockerfile), just in case it is inconsistent with this documentation.\) All of these steps happen automatically, as they are in the docker file.
+Let us discuss the steps one-by-one. \(Please check the [Dockerfile](https://github.com/AmpersandTarski/Ampersand/blob/main/Dockerfile), just in case it is inconsistent with this documentation.\) All of these steps happen automatically, as they are in the docker file.
 
 The first statement states that the compiler is built on a well-defined Haskell image.
 

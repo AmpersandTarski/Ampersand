@@ -11,7 +11,7 @@ description: >-
 
 | Tool                  | Purpose          | 
 |-----------------------|-----------------------------|
-| [Ampersand image](https://hub.docker.com/r/ampersandtarski/ampersand-prototype/) | A docker-image in which we keep the  latest version of the Ampersand compiler in executable form. It resides in [docker-hub](https://hub.docker.com/r/ampersandtarski/ampersand/). 
+| [Ampersand image](https://hub.docker.com/r/ampersandtarski/prototype-framework) | A docker-image in which we keep the  latest version of the Ampersand compiler in executable form. It resides in [docker-hub](https://hub.docker.com/r/ampersandtarski/ampersand/). 
 | Ampersand compiler    | An executable that is used to generate software, documentation, and analyses from Ampersand-scripts. It is embedded into the Ampersand image and into RAP3. There exist multiple instances, so we cannot hyperlink to it.     
 | [Ampersand repository](https://github.com/AmpersandTarski/Ampersand/) | A repositoryin which we keep Ampersand source codeand manage the issues wrt Ampersand. 
 | [Docker Hub](https://hub.docker.com/u/ampersandtarski/) | A repository in which  we keep [Ampersand images](../the-tools-we-use/making-docker-images.md)

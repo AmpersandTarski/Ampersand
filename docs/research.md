@@ -14,7 +14,7 @@ The following list gives an overview of publications by members of the Ampersand
 
 In 2018 we published a paper that positions Ampersand as a reactive programming language:
 
-Stef Joosten, [Relation Algebra as programming language using the Ampersand compiler](https://www.sciencedirect.com/science/article/pii/S2352220817301499?via%3Dihub), Journal of Logical and Algebraic Methods in Programming, Volume 100, 2018, Pages 113-129, ISSN 2352-2208, https://doi.org/10.1016/j.jlamp.2018.04.002.
+Stef Joosten, [Relation Algebra as programming language using the Ampersand compiler](https://doi.org/10.1016/j.jlamp.2018.04.002), Journal of Logical and Algebraic Methods in Programming, Volume 100, 2018, Pages 113-129, ISSN 2352-2208, https://doi.org/10.1016/j.jlamp.2018.04.002.
 
 The following paper illustrates how to use Ampersand as a programming language.
 
@@ -23,7 +23,7 @@ in: P. Höfner et al. (Eds.), RAMiCS 2017, International Conference on Relationa
 
 The following blog posts some research results into Amperspiegel, which is an extensible language building on the Ampersand foundation.
 
-Sebastiaan Joosten, [Rule Based Information Systems Design](http://sjcjoosten.nl/1-research/information-systems/), blog posted on 27 Nov 2017.
+Sebastiaan Joosten, [Rule Based Information Systems Design](https://web.archive.org/web/20220225001344/http://sjcjoosten.nl/1-research/information-systems/), blog posted on 27 Nov 2017.
 
 In 2015, we experimented with domain analysis, to obtain a different perspective on the Ampersand type system.
 
@@ -52,7 +52,7 @@ Joosten, R., Joosten, S. (2008). [Automating Identity Management and Access Cont
 
 Stef Joosten, [Deriving Functional Specifations from Business Requirements with Ampersand](https://www.researchgate.net/publication/255609348_Deriving_Functional_Specifications_from_Business_Requirements_with_Ampersand), unpublished, nov 2007.
 
-Stef Joosten, Rieks Joosten en Sebastiaan Joosten, [Ampersand: foutvrije specificaties voor B&I-vraagstukken](http://sjcjoosten.nl/publications/Informatie2007Ampersand.pdf). Informatie, juli/aug 2007, Elsevier, pp 42-50.
+Stef Joosten, Rieks Joosten en Sebastiaan Joosten, [Ampersand: foutvrije specificaties voor B&I-vraagstukken](https://web.archive.org/web/20240704084442/http://sjcjoosten.nl/publications/Informatie2007Ampersand.pdf). Informatie, juli/aug 2007, Elsevier, pp 42-50.
 
 Stef Joosten and Rieks Joosten, [Specifying business processes by means of rules](https://www.researchgate.net/publication/236340044_Specifying_business_processes_by_means_of_rules), Proceedings of the European Business Rules Conference EBRC 2005, June 2005.
 

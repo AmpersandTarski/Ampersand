@@ -78,7 +78,7 @@ In this example, the outermost box contains seven **box items** and the innermos
 
 ---
 
-# Example: Login {#interfaces-example-login}
+## Example: Login {#interfaces-example-login}
 
 :::caution Outdated example
 This Login example is shown for illustration only and is scheduled to be redone. Its code still uses the deprecated interface templates `<HROWS>`, `<HCOLS>`, `<ROWS>` and `<ROWSNL>`. In current Ampersand these are replaced by `BOX <FORM ...>` (was `ROWS`/`HROWS`) and `BOX <TABLE ...>` (was `COLS`/`HCOLS`); see the [interface templates reference](reference-material/syntax-of-ampersand#interface-templates).

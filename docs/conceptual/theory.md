@@ -37,9 +37,9 @@ database management systems refer to as integrity rules. The purpose of
 integrity rules is to keep the constraints they represent satisfied.
 
 
-An [information system](#information-systems-sctinformation-systems) is a combination of dataset, schema, and functionality. Each is defined in a separate section.
+An [information system](#information-systems) is a combination of dataset, schema, and functionality. Each is defined in a separate section.
 
-## Datasets {#sct:Datasets}
+## Datasets {#datasets}
 
 A dataset $\mathscr{D}$ describes a set of structured data, which is
 typically stored persistently in a database of some kind. The notation
@@ -121,7 +121,7 @@ database. This allows for static typing, which has well established
 advantages for the software engineering
 process [@HanenbergKRTS14; @Petersen2014].
 
-## Schemas {#sct:Schemas}
+## Schemas {#schemas}
 To design an information system, a developer defines a schema in which
 she defines concepts, relations, and rules. Together, the concepts,
 relations, and rules capture the semantics of an information
@@ -194,7 +194,7 @@ explicitly.
 As a result, if an atom is an instance of concept $A$ and $A\preceq B$,
 this atom has all properties that atoms of type $B$ have.
 
-## Information Systems {#sct:Information Systems}
+## Information Systems {#information-systems}
 
 This section defines the notion of information system.
 As before, a suffix disambiguates the elements of this definition when needed.
@@ -265,7 +265,7 @@ The system contains a dedicated role for the enforcement engine, so
 every rule has at least one role in the relation $\text{\it maint}$,
 means that all roles together are keeping all rules satisfied.
 
-## Example {#sct:Example existing IS}
+## Example {#example-existing-is}
 
 Having defined an information system in mathematical terms, let us
 discuss a small example. It is written in the language Ampersand to make

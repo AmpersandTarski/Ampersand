@@ -11,7 +11,7 @@ The compiler writes a file `generics/openapi.json` when it generates a backend f
 development build. That file is an [OpenAPI](https://www.openapis.org/) 3.0 description
 of the REST API that the prototype framework serves for your context. For a production
 build (`--production`) the file is omitted by default, so the prototype publishes nothing
-(see [The `--[no-]openapi` flag](#the---no-openapi-flag) below).
+(see [The `--[no-]openapi` flag](#the---no-production-and---no-openapi-flags) below).
 
 ## What OpenAPI is, and why we generate it
 
