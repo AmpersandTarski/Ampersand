@@ -139,14 +139,14 @@ A prefix that is the name of the context itself refers to that context:
 `Permits.applicant` in the script of `Permits` is the relation `applicant`,
 and the compiler warns that the prefix is superfluous.
 
-Dots can also group the concepts of your own context.
-A permit system that keeps fees can call a concept `fees.Payment`.
-This name belongs to `Permits`, because no included context is called `fees`.
-So, `fees.Payment` is a concept of its own, unrelated to a concept `Payment`,
-and the database of the permits stores it in a table called `fees.Payment`.
-Such a group has no database and no rules of its own; it only keeps names together.
-A concept cannot be grouped under the name of an included context:
-`Registry.Fee` denotes a concept of the register, and the compiler reports that the register has none.
+A dot has this meaning only, so a prefix that names neither an included context nor the context itself refers to nothing.
+`fees.Payment` in the permit system, which includes no context called `fees`, is an error:
+
+```text
+The name fees.Payment refers to a context fees, which Permits does not include.
+      A dot separates the name of an included context from the name of a thing in that context.
+      Write Payment for a thing of Permits, or include the context you mean.
+```
 
 A few names never get a prefix.
 The names of roles stay as they are in every context.

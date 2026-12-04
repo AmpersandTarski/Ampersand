@@ -318,9 +318,9 @@ The deployment can give a database another name than the script does; see [Compi
 #### Names
 
 - The name of a context identifies the context. Everything between `CONTEXT Foo` and `ENDCONTEXT` belongs to the context `Foo`, and a file can contain several contexts and several fragments of one context.
-- A name consists of parts separated by dots, such as `Registry.address` or `fees.Payment`.
+- A name consists of parts separated by dots, such as `Registry.address` or `Registry.Person`.
   The compiler reads it from the left: if the first part is the name or the alias of a context that the context includes directly, the rest of the name denotes a thing of that context.
-  Every other name belongs to the context in which it is written.
+  A name without a dot belongs to the context in which it is written.
 - A statement that declares a thing declares it in its own context, so the name that `RELATION`, `RULE`, `CONCEPT`, `IDENT`, `VIEW`, `PATTERN`, `ENFORCE` or `INTERFACE` declares holds no dot.
   The compiler refuses `RELATION Registry.phone[Registry.Person*Phone]` and says to write `RELATION phone`.
   The name spaces `PrototypeContext` and `FormalAmpersand` of Ampersand itself are exempt.
@@ -328,9 +328,8 @@ The deployment can give a database another name than the script does; see [Compi
   `Permits.applicant` in the script of `Permits` is `applicant`.
   An included context with the same name takes precedence.
 - A name of an included context carries a prefix. `Person` in the script of `Permits` would be a new concept of `Permits`.
-- A name with dots whose first part names no included context is a name of the context itself.
-  `fees.Payment` in the script of `Permits` is a concept of `Permits`, which differs from a concept `Payment`, and it is stored in a table called `fees.Payment`.
-  Its first part groups names; it has no database and no rules of its own.
+- A name whose first part names neither an included context nor the context itself refers to nothing, and the compiler refuses it.
+  `fees.Payment` in the script of `Permits`, which includes no context `fees`, is an error.
 - A concept name behind a prefix has to exist in the included context, because Ampersand declares a concept by using it:
   `Registry.Persn` would otherwise become a new concept.
 - Without an alias, the prefix is the name of the included context. With an alias, both the alias and the name can be used.
