@@ -201,6 +201,12 @@ such as `scripts/interfaces-outside-contexts.py` for v6.0.0,
 and that script runs on every Ampersand file of this repository, `memorybank/` included.
 For v6.0.0 it rewrote 360 interfaces in 139 scripts (commit 9059d9037),
 and a second commit (a714573e4) still had to rewrite two scripts in `memorybank/`.
+The scripts inside the documentation count as Ampersand files too: the example scripts in
+`docs/exercises.md` and `docs/guides/installing-ampersand.md` are rewritten and compiled
+along with `testing/Travis/testcases/Misc/Hello.adl`.
+The rewrite for v6.0.0 left both Markdown examples uncompilable until commit 06b36171b on
+3 December 2026, after Stef wrote: "Vervang ook de syntax in de voorbeeldscripts in
+exercises.md en installing-ampersand.md en het Hello World-script."
 Asked to convert the Ampersand files elsewhere on the disk, a session leaves a project
 that is pinned to a compiler version as it is, and converts a project that is not pinned
 or that follows `latest`; a worktree of the compiler on an older branch may be removed.
