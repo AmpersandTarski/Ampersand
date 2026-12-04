@@ -171,6 +171,10 @@ het prototype-framework raken moet die repo daar doen", and later that day
   (`../../prototype/...`, `../../../rap/...`) and external links to avoid false
   positives, so a green run never blocks a good PR. Link cross-repo and README targets
   with the `.md` extension so Docusaurus resolves them to the right route.
+- `scripts/check-docs-examples.js` (run in CI on the branch `documentation`) compiles
+  every code block that starts with `CONTEXT` with the released compiler image.
+  Blocks that include each other get `title="<file>.adl"` in the fence; a fragment or
+  a grammar rule gets `no-check`. Run it before pushing documentation changes.
 
 ## Language design
 

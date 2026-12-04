@@ -29,7 +29,7 @@ The example has a population register and a permit system.
 The register is a script of its own, `registry.adl`.
 It knows nothing of permits.
 
-```text
+```text title="registry.adl"
 CONTEXT Registry IN ENGLISH
 
 RELATION name[Person*Name] [UNI,TOT]
@@ -55,7 +55,7 @@ INTERFACE Persons ON Registry : "_SESSION";V[SESSION*Person] cRud BOX
 The permit system is a second script, `permits.adl`.
 Every permit has an applicant, and an applicant is a person in the register.
 
-```text
+```text title="permits.adl"
 CONTEXT Permits INCLUDES Registry FROM "registry.adl"
 
 CONTEXT Permits IN ENGLISH
@@ -158,7 +158,7 @@ The concept `SESSION` and the names that start with `PrototypeContext.` or `Form
 
 A context can include several contexts, and an included context can include others.
 
-```text
+```text no-check
 CONTEXT Permits INCLUDES Registry FROM "registry.adl", Towns FROM "towns.adl"
 ```
 
@@ -188,7 +188,7 @@ Sometimes two included contexts carry the same name.
 The usual case is a migration: the existing system and the desired system are two versions of one context.
 The prefix would then not tell which one you mean, so the compiler asks for an alias.
 
-```text
+```text no-check
 CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
                            Kurk FROM "desired.adl" AS new
 ```
@@ -312,14 +312,14 @@ where it would have been a column in the table of that concept.
 The word `NAMED` names the database of a context.
 Contexts with the same database name land on one database.
 
-```text
+```text no-check
 CONTEXT School INCLUDES Library FROM "library.adl" NAMED School
 ```
 
 The library lands on the database `School`, where the school already is.
 You can also name the database after the included context, or give both contexts a name of your own.
 
-```text
+```text no-check
 CONTEXT School NAMED Library INCLUDES Library FROM "library.adl"
 CONTEXT School NAMED Campus INCLUDES Library FROM "library.adl" NAMED Campus
 ```
@@ -436,9 +436,17 @@ Suppose a system `Kurk` is in production, with a relation `r[A*B]`.
 The new version requires that every `A` is paired with a `B`.
 The data in production does not satisfy that: some atoms of `A` are paired with nothing.
 
-The desired system simply states its rule.
+The existing system, in the file `existing.adl`, has the relation and no rule about it.
 
-```text
+```text title="existing.adl"
+CONTEXT Kurk IN ENGLISH
+RELATION r[A*B] [UNI]
+ENDCONTEXT
+```
+
+The desired system, in the file `desired.adl`, simply states its rule.
+
+```text title="desired.adl"
 CONTEXT Kurk IN ENGLISH
 RELATION r[A*B] [UNI]
 RULE totalR : I[A] |- r;r~
@@ -447,7 +455,7 @@ ENDCONTEXT
 
 The migration is a third context, which includes the existing system and the desired system.
 
-```text
+```text title="migration.adl"
 CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
                            Kurk FROM "desired.adl" AS new
 CONTEXT Migration IN ENGLISH

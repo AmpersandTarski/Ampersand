@@ -111,7 +111,7 @@ The model is specified between the keywords CONTEXT and ENDCONTEXT. A context ha
 The name of a context is an identifier that starts with an upper-case letter, and a `LABEL` gives it a text with spaces and punctuation for the documentation, as in `CONTEXT Permits LABEL "Building permits, 2nd edition"`.
 Unlike other names, the name of a context holds no dot, because a dot puts a name in the name space of a context, and a context stands in no other context.
 
-```text
+```text no-check
 CONTEXT MyModel
 INCLUDE*
 
@@ -215,7 +215,7 @@ The guide [Several information systems that use each other](../guides/systems-of
 
 #### Syntax and meaning
 
-```text
+```text no-check
 CONTEXT <context> INCLUDES <context>
 CONTEXT <context>, <context> INCLUDES <context> FROM <filename> AS <alias>, <context>
 CONTEXT <context> NAMED <database> INCLUDES <context> NAMED <database>
@@ -234,7 +234,7 @@ The script of `A` refers to a thing of `B` by putting the name of `B`, or the al
 
 Consider a register of persons, in a file `registry.adl`:
 
-```text
+```text title="registry.adl"
 CONTEXT Registry
   RELATION name[Person*Name] [UNI,TOT]
   RELATION address[Person*Address] [UNI]
@@ -243,7 +243,7 @@ ENDCONTEXT
 
 A system for permits uses the persons of that register, and it has an address of its own: the site to which a permit applies.
 
-```text
+```text title="permits.adl"
 CONTEXT Permits INCLUDES Registry FROM "registry.adl"
 
 CONTEXT Permits
@@ -275,7 +275,7 @@ Two contexts that belong together, such as a system and a module of it, are bett
 every term then reads one database, and a relation between the two becomes a column in the table of the concept it belongs to.
 The word `NAMED` names the database of a context, and contexts with the same database name land on one database.
 
-```text
+```text no-check
 CONTEXT Permits INCLUDES Registry FROM "registry.adl" NAMED Permits
 CONTEXT Permits NAMED Registry INCLUDES Registry FROM "registry.adl"
 CONTEXT Permits NAMED Kaart INCLUDES Registry FROM "registry.adl" NAMED Kaart
@@ -337,7 +337,7 @@ The deployment can give a database another name than the script does; see [Compi
 - A prefix names a context that is included directly. If `Registry` includes `Towns`, then `Permits` sees the towns: they are the target of a relation of the register. To refer to `Towns.Town` itself, `Permits` states that it includes `Towns`. That adds no database.
 - If a context includes two contexts with the same name, the compiler demands an alias for each. A migration is the usual case: the existing and the desired system are two versions of one context.
 
-```text
+```text no-check
 CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
                            Kurk FROM "desired.adl" AS new
 ```
@@ -396,7 +396,7 @@ An including context can assign that rule to one of its roles, and in that conte
 A data migration uses this.
 Suppose that the desired system has a rule `totalR` that the existing system does not have, so that data of the existing system violates it.
 
-```text
+```text no-check
 CONTEXT Migration INCLUDES Kurk FROM "existing.adl" AS old,
                            Kurk FROM "desired.adl" AS new
 CONTEXT Migration
@@ -1871,7 +1871,7 @@ Where `<language>` can be `ENGLISH` or `DUTCH`.
 
 The first example is a context declaration in which the language `ENGLISH` is specified.
 
-```text
+```text no-check
 CONTEXT Foo IN ENGLISH
 ...
 ENDCONTEXT
@@ -2168,7 +2168,7 @@ CONTEXT CurrentDate
 
 ENDCONTEXT
 
-INTERFACE Overview ON CurrentDate : "_SESSION" cRud
+INTERFACE Overview ON CurrentDate : "_SESSION"[SESSION] cRud
 BOX [ date : sessionToday cRuD ]
 
 ```

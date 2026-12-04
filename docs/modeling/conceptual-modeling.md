@@ -61,6 +61,9 @@ The following Ampersand code represents eight facts in the domain of enrollment:
 ```Ampersand
 CONTEXT Enrollment IN ENGLISH
 
+RELATION takes[Student*Course]
+RELATION isPartOf[Module*Course]
+
 POPULATION takes[Student*Course] CONTAINS
 [ ("Peter", "Management")
 ; ("Susan", "Business IT")

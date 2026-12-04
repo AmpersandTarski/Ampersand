@@ -29,7 +29,7 @@ The world is full of contradictions. Examples:
 
 ## [Syntax](https://github.com/AmpersandTarski/Ampersand/blob/main/src/Ampersand/Input/ADL1/Parser.hs) and meaning
 
-```text
+```text no-check
 CONTEXT <name> <language>? <markup>? <context element>* ENDCONTEXT
 ```
 

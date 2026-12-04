@@ -13,7 +13,7 @@ TODO: refactor this documentation to match the latest syntax.
 This example illustrates how an Ampersand specification can consist of multiple files.
 
 In this example, we have two files. File `foo.adl` contains the following text:
-```Ampersand
+```Ampersand title="foo.adl"
 CONTEXT MultifileDemo
 INCLUDE "bar.adl"
 RELATION r[A*B]
@@ -21,7 +21,7 @@ RULE r |- s
 ENDCONTEXT
 ```
 and file `bar.adl` contains:
-```Ampersand
+```Ampersand title="bar.adl"
 CONTEXT MultifileDemo
 RELATION s[A*B]
 ENDCONTEXT
