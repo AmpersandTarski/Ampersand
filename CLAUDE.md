@@ -171,6 +171,15 @@ het prototype-framework raken moet die repo daar doen", and later that day
   (`../../prototype/...`, `../../../rap/...`) and external links to avoid false
   positives, so a green run never blocks a good PR. Link cross-repo and README targets
   with the `.md` extension so Docusaurus resolves them to the right route.
+- Broken links on the published site, cross-repo and external ones included, are measured
+  by the link tester `scripts/check-links.py` of the repository `AmpersandTarski.github.io`
+  (PR #15 there, merged on 4 December 2026), which reports every broken link with its source.
+  A session that repairs the site runs it before and after, instead of searching link by link.
+  Stef on 4 December 2026, while a session repaired the site: "Misschien is het handig om een
+  broken-links-tester te schrijven. Of heb je die al? Gewoon een programmaatje wat alle links
+  ophaalt uit broncode dan wel een website, en die daarna met curl toetst of hij gebroken is,
+  en alle broken links overzichtelijk rapporteert met bronvermelding, zodat je geen tokens
+  hoeft te verspillen aan dat soort onderzoek".
 - `scripts/check-docs-examples.js` (run in CI on the branch `documentation`) compiles
   every code block that starts with `CONTEXT` with the released compiler image.
   Blocks that include each other get `title="<file>.adl"` in the fence; a fragment or
