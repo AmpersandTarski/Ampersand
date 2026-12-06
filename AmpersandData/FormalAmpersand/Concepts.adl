@@ -85,6 +85,11 @@ ENDPATTERN
 PATTERN FormalAmpersand.ComputeClosures LABEL "Compute Closures"
     RELATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] [ASY]
     MEANING "s isa g  means that each element of concept  s  is defined to be an element of concept  g  as well."
+    -- isa follows the classifications, so that an edit of a CLASSIFY in the Atlas reaches isaStar and the type rules.
+    -- The meatgrinder computes isa the same way (FormalAmpersand.isa in src/Ampersand/FSpec/Transformers.hs).
+    ENFORCE FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] :=
+        FormalAmpersand.genspc[FormalAmpersand.IsE*FormalAmpersand.Concept]~;FormalAmpersand.gengen[FormalAmpersand.IsE*FormalAmpersand.Concept]
+     \/ FormalAmpersand.genspc[FormalAmpersand.Isa*FormalAmpersand.Concept]~;FormalAmpersand.gengen[FormalAmpersand.Isa*FormalAmpersand.Concept]
     RELATION FormalAmpersand.isaStar[FormalAmpersand.Concept*FormalAmpersand.Concept] -- Transitive, reflexive closure of isa, aka isa*
     MEANING "s isaStar g  means that  s  is  g  or  each element of concept s  is an element of concept  g  as well."
     RELATION FormalAmpersand.isaPlus[FormalAmpersand.Concept*FormalAmpersand.Concept] -- Transitive closure of isa, aka isa+

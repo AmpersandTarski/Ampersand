@@ -1,0 +1,5 @@
+name = "compositionType"
+defaultTargets = ["CompositionType"]
+
+[[lean_lib]]
+name = "CompositionType"

@@ -100,6 +100,37 @@ PATTERN FormalAmpersand.TermDefinitions LABEL "Term definitions"
 
 ENDPATTERN
 
+PATTERN FormalAmpersand.TypeChecking LABEL "Type checking"
+    -- Each rule here is a process rule: a specification in the making may hold a type error for a while.
+    -- Every rule reports the error that term2Expr in src/Ampersand/ADL1/P2A_Converters.hs reports for the same term.
+
+    -- The compiler accepts r;s when the target of r and the source of s have a meet (meetPlain in
+    -- src/Ampersand/Core/AbstractSyntaxTree.hs): a common specialisation, or else a least common
+    -- generalisation that is not MULTITABLE (issue #1716). The equivalence of this rule with the
+    -- compiler's meet is proved in proofs/compositionType, for an isa-order in which a pair with a
+    -- common generalisation has a least one.
+    ROLE FormalAmpersand.Designer MAINTAINS FormalAmpersand.CompositionOfRelationsMatches
+    RULE FormalAmpersand.CompositionOfRelationsMatches LABEL "the target and source in a composition of two relations match" :
+      I[FormalAmpersand.BinaryTerm]
+        /\ FormalAmpersand.operator[FormalAmpersand.BinaryTerm*FormalAmpersand.Operator];"Composition"[FormalAmpersand.Operator];FormalAmpersand.operator[FormalAmpersand.BinaryTerm*FormalAmpersand.Operator]~
+        /\ FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];I[FormalAmpersand.BindedRelation];FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term]~
+        /\ FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];I[FormalAmpersand.BindedRelation];FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term]~
+      |- ( FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept];FormalAmpersand.isaStar~
+           /\ FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept];FormalAmpersand.isaStar~ );V[FormalAmpersand.Concept*FormalAmpersand.BinaryTerm]
+         \/ ( ( FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept];FormalAmpersand.isaStar
+                /\ FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept];FormalAmpersand.isaStar )
+              - ( FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept];FormalAmpersand.isaStar
+                  /\ FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept];FormalAmpersand.isaStar );(FormalAmpersand.isaStar - FormalAmpersand.isaStar~) )
+           ;(I[FormalAmpersand.Concept] - FormalAmpersand.ttype;"MULTITABLE"[FormalAmpersand.TType];FormalAmpersand.ttype~);V[FormalAmpersand.Concept*FormalAmpersand.BinaryTerm]
+    MEANING "In a composition r;s of two relations, the target of r and the source of s have a common specialisation, or a least common generalisation that is not MULTITABLE."
+    VIOLATION ( TXT "Cannot match the signatures on the left and right of the composition ", SRC I
+              , TXT ". The target of ", SRC FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term]
+              , TXT ", which is ", SRC FormalAmpersand.first[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept]
+              , TXT ", should be equal to (or share a concept with) the source of ", SRC FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term]
+              , TXT ", which is ", SRC FormalAmpersand.second[FormalAmpersand.BinaryTerm*FormalAmpersand.Term];FormalAmpersand.bind;FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept]
+              , TXT "." )
+ENDPATTERN
+
 RELATION FormalAmpersand.showADL[FormalAmpersand.Term*FormalAmpersand.ShowADL] [UNI]  -- TODO should be TOT also, but this is TODO for ObjectDefs
 REPRESENT FormalAmpersand.ShowADL TYPE BIGALPHANUMERIC
 --HJI20161004: This execEngine rule doesn't work, because of the ';'-characters that may be in the ShowADL term
