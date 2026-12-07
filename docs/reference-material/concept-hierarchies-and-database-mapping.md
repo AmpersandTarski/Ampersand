@@ -60,7 +60,7 @@ AB    (A and B are synonyms)
 C
 ```
 
-## Connected Components as Join-Semilattices
+## Connected components with one root
 
 ### Finding concept hierarchies
 
@@ -72,15 +72,15 @@ The compiler does this by enforcing:
 D → A and D → B imply there is a concept C such that A → C and B → C
 
 Violation of this rule yields a type error.
-This ensures each WCC is a join-semilattice, which the Ampersand programmer perceives as a concept hierarchy. 
+This ensures each WCC has one root, which the Ampersand programmer perceives as a concept hierarchy.
 
-### Join-Semilattice Properties
+### Properties of a concept hierarchy
 
 Each connected component has these mathematical properties:
 
 1. **Partial order**: The subset relation `⊆` creates a partial order on concepts
-2. **Joins exist**: Any two concepts in the component have a least upper bound (join)
-3. **Unique maximal element**: Each component has exactly one most general concept (the root)
+2. **Unique maximal element**: Each component has exactly one most general concept (the root)
+3. **Common generalisations exist**: Any two concepts in the component have a generalisation in common, because the root generalises both
 
 **Example component:**
 ```
@@ -99,6 +99,45 @@ In this component:
 - `join(Minivan, Motorcycle) = Vehicle`  
 - `Vehicle` is the unique root
 - `ORF` (stands for Open Roof Vehicle) is both a `Van` and a `Cabrio`, but that's all right because in the end it is a vehicle, so we still have a valid concept hierarchy.
+
+### The join of two concepts, and when it is ambiguous
+
+The join of two concepts is the smallest concept that generalises both.
+The type checker uses it wherever two concepts come together in a term:
+it is the source of `p \/ q` when the sources of `p` and `q` differ,
+and it decides whether two concepts without a declared common specialisation can share an atom
+(see [MULTITABLE](#storing-specialisations-in-tables-of-their-own-multitable)).
+
+One root guarantees that two concepts have a generalisation in common.
+It does not guarantee a smallest one.
+A concept may have several generalisations, so two concepts can have two smallest common generalisations, neither below the other:
+
+```ampersand
+CLASSIFY Document, Claim ISA Artefact
+CLASSIFY Document, Claim ISA Publicatie
+CLASSIFY Artefact, Publicatie ISA Ding
+```
+
+This hierarchy has one root, `Ding`, and it is a valid concept hierarchy.
+`Document` and `Claim` have no join in it: `Artefact` and `Publicatie` both generalise them, and neither is a specialisation of the other.
+A term that needs their join is ambiguous, and the compiler says so.
+With `RELATION r[Tekst*Document]` and `RELATION s[Claim*Naam]`, the term `r;s` gets this message:
+
+```text
+Ambiguity in the composition r;s.
+  The target of r is Document and the source of s is Claim.
+  An atom can be a Document and a Claim within a concept that generalises both.
+  There are two such concepts, and neither is a specialisation of the other: Artefact and Publicatie.
+  Choose one by naming it in the term:
+      r;I[Artefact];s    or    r;I[Publicatie];s
+  To settle it for every term, relate the two, for instance: CLASSIFY Artefact ISA Publicatie
+```
+
+The message names the two ways to remove the ambiguity.
+Naming a candidate in the term settles it for that term; for a union that is `I[Publicatie];p \/ I[Publicatie];q`.
+A `CLASSIFY` statement that puts one candidate below the other settles it for every term.
+The ambiguity does not depend on `REPRESENT ... TYPE MULTITABLE`, and it does not depend on the names of the concepts.
+A term whose two concepts have a declared common specialisation, such as `CLASSIFY DocClaim IS Document /\ Claim`, comes together in that specialisation and needs no join.
 
 ## Database Table Mapping
 
@@ -235,5 +274,5 @@ Ampersand's concept-to-table mapping follows these steps:
 2. **Find SCCs** to identify concept synonyms
 3. **Condense SCCs** to create a DAG
 4. **Find WCCs** in the DAG
-5. **Verify join-semilattice properties** by checking the constraint of a unique root concept per WCC.
+5. **Verify that every WCC has one root** by checking the constraint of a unique root concept per WCC.
 6. **Generate one database table** per WCC
