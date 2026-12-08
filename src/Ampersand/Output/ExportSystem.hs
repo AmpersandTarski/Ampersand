@@ -19,7 +19,7 @@ where
 import Ampersand.Basics
 import Ampersand.Core.ParseTree
 import Ampersand.Core.ShowPStruct (showP)
-import Ampersand.Input.Qualify (traverseNamesWith)
+import Ampersand.Input.Qualify (classifyKey, enforceKey, populationKey, purposeKey, roleRuleKey, traverseNamesWith)
 import RIO.Char (isDigit)
 import RIO.FilePath (dropExtension, takeExtension, takeFileName, (<.>))
 import qualified RIO.List as L
@@ -168,17 +168,19 @@ exportScripts outFile pCtx
             ctx_risas = if o == "" then ctx_risas pCtx else [],
             ctx_reprs = concatMap representations (ctx_reprs pCtx),
             ctx_vs = mine (ownerOfName . vd_nm) (ctx_vs pCtx),
-            ctx_gs = mine (\g -> placed (ownerOfConcept (specific g)) none {ctx_gs = [g]}) (ctx_gs pCtx),
+            ctx_gs = mineIn (\g -> everyWriter (classifyKey g) (ownerOfConcept (specific g)) none {ctx_gs = [g]}) (ctx_gs pCtx),
             ctx_ifcs = mine (ownerOfName . ifc_Name) (ctx_ifcs pCtx),
-            ctx_ps = mine (\p -> placed (ownerOfObject (pexObj p)) none {ctx_ps = [p]}) (ctx_ps pCtx),
-            ctx_pops = mine (\p -> placed (ownerOfPopulation p) none {ctx_pops = [p]}) (ctx_pops pCtx),
+            ctx_ps = mineIn (\p -> everyWriter (purposeKey p) (ownerOfObject (pexObj p)) none {ctx_ps = [p]}) (ctx_ps pCtx),
+            ctx_pops = mine (\p -> placed (statedBy (populationKey p) (ownerOfPopulation p)) none {ctx_pops = [p]}) (ctx_pops pCtx),
             ctx_metas = if o == "" then filter (not . isSystemMeta) metas else [],
-            ctx_enfs = mine (\e -> placed (ownerOfTermPrim (penfRel e)) none {ctx_enfs = [e]}) (ctx_enfs pCtx)
+            ctx_enfs = mine (\e -> placed (statedBy (enforceKey e) (ownerOfTermPrim (penfRel e))) none {ctx_enfs = [e]}) (ctx_enfs pCtx)
           }
       where
         mine :: (a -> Text) -> [a] -> [a]
         mine ownerOf = filter ((== o) . ownerOf)
-        roleRules rr = case NE.nonEmpty (NE.filter ((== o) . ownerOfRoleRule rr) (mRules rr)) of
+        mineIn :: (a -> [Text]) -> [a] -> [a]
+        mineIn ownersOf = filter ((o `elem`) . ownersOf)
+        roleRules rr = case NE.nonEmpty (NE.filter ((o `elem`) . ownersOfRoleRule rr) (mRules rr)) of
           Just rules -> [rr {mRules = rules}]
           Nothing -> []
         -- Only the context that declares a concept states how it is represented.
@@ -188,10 +190,22 @@ exportScripts outFile pCtx
     contextNameOf t = case try2Name ContextName t of
       Right (nm, _) -> nm
       Left msg -> fatal ("The name of a context cannot be written: " <> msg)
-    -- A statement that declares nothing, such as a population or a classification, goes to the context
-    -- of the thing it is about, if that context can name everything the statement mentions.
-    -- Otherwise it was written in a context that includes that one, such as @CLASSIFY old.A ISA new.A@
-    -- in a migration context, and it goes to the first context that can name everything in it.
+    -- A statement that declares nothing, such as a population or a classification, goes to the context that wrote it,
+    -- which the compiler records ('statedStatements'). If several contexts wrote a statement about the same thing,
+    -- the joined context has merged them, and the statement goes to the context of the thing it is about.
+    -- In both cases the context has to be able to name everything that the statement mentions;
+    -- otherwise the statement goes to the first context that can, such as @CLASSIFY old.A ISA new.A@ to a migration context.
+    statedBy :: Text -> Text -> Text
+    statedBy key byName = case L.nub [l | (l, k) <- statedStatements metas, k == key] of
+      [l] -> l
+      _ -> byName
+    -- A statement whose key tells it completely, such as a classification, a role rule or a purpose with its text,
+    -- goes to every context that wrote it: two contexts that state the same thing each have it.
+    everyWriter :: Text -> Text -> P_Context -> [Text]
+    everyWriter key byName c =
+      case [l | l <- L.nub [l' | (l', k) <- statedStatements metas, k == key], all (nameable l) (namesIn l c)] of
+        [] -> [placed byName c]
+        ls -> ls
     placed :: Text -> P_Context -> Text
     placed preferred c = fromMaybe preferred (listToMaybe [o | o <- preferred : owners, all (nameable o) (namesIn o c)])
     namesIn o = getConst . traverseNamesWith (withoutForeignSignature o) (\_ nm -> Const [nm])
@@ -214,9 +228,9 @@ exportScripts outFile pCtx
           ctx_enfs = []
         }
     -- A relaxed invariant is assigned to a role by the context that relaxes it.
-    ownerOfRoleRule rr nm = case [ns | (ns, r) <- relaxedRules metas, r == fullName nm] of
-      ns : _ -> ns
-      [] -> placed (ownerOfName nm) none {ctx_rrules = [rr {mRules = nm NE.:| []}]}
+    ownersOfRoleRule rr nm = case [ns | (ns, r) <- relaxedRules metas, r == fullName nm] of
+      ns : _ -> [ns]
+      [] -> everyWriter (roleRuleKey (NE.toList (mRoles rr)) nm) (ownerOfName nm) none {ctx_rrules = [rr {mRules = nm NE.:| []}]}
     ownerOfConcept c = case c of
       PCpt nm -> ownerOfName nm
       P_ONE -> ""

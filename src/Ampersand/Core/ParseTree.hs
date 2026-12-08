@@ -28,6 +28,8 @@ module Ampersand.Core.ParseTree
     foreignLabelViews,
     mkIncludeMeta,
     includedContexts,
+    mkStatedMeta,
+    statedStatements,
     P_RoleRule (..),
     P_RoleIsa (..),
     RoleTerm (..),
@@ -226,6 +228,27 @@ includedContexts ms =
     ]
   where
     dash t = if t == "-" then "" else t
+
+-- | The metadata by which a joined context says which context wrote a statement that declares nothing,
+--   such as a population or a classification. The joined context loses that, because it merges the
+--   populations of a relation and holds the statements of all its contexts in one place.
+--   Its value holds the label of the context (a dash for the compiled context) and the key of the statement.
+statedMetaName :: Text1
+statedMetaName = toText1Unsafe "multicontext.stated"
+
+mkStatedMeta :: Origin -> Maybe NamePart -> Text -> MetaData
+mkStatedMeta orig lbl key = MetaData orig statedMetaName (maybe "-" namePartToText lbl <> " " <> key)
+
+-- | The statements of a joined context that declare nothing: the label of the context that wrote it
+--   (empty for the compiled context) and the key of the statement.
+statedStatements :: [MetaData] -> [(Text, Text)]
+statedStatements ms =
+  L.nub
+    [ (if lbl == "-" then "" else lbl, T.drop 1 rest)
+      | m <- ms,
+        mtName m == statedMetaName,
+        let (lbl, rest) = T.break (== ' ') (mtVal m)
+    ]
 
 -- | The metadata by which a joined context says in which file a context that it contains is found.
 fileMetaName :: Text1

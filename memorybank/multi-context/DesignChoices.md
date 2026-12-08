@@ -165,10 +165,14 @@ refers to a context it includes with the prefix it has for that context itself, 
 The export of a system whose contexts have different names is one file, with `INCLUDES` without `FROM`;
 a system with two contexts of one name, such as `old` and `new` of a migration, gets a file per context beside the export (`export.old.adl`).
 A statement that declares a thing goes to the context whose label is the prefix of its name.
-A statement that declares nothing, such as a population, a classification, a purpose or an `ENFORCE`,
-goes to the context of the thing it is about if that context can name everything in it, and otherwise to the first context that can;
-so `CLASSIFY old.A ISA new.A` stays in the migration context.
+A statement that declares nothing, such as a population, a classification, a purpose, an `ENFORCE` or a `ROLE … MAINTAINS`,
+goes to the context that wrote it, which the compiler records while it joins the contexts (`multicontext.stated`).
+So the population that the context `Cleanup` writes for `Orders.customer` stays in `Cleanup`,
+and `Orders` compiled on its own is the same before and after the export.
+A classification, a role rule or a purpose that two contexts both wrote goes to both.
 A `ROLE … MAINTAINS` for a relaxed invariant goes to the context that relaxes it.
+A statement that the context that wrote it cannot name, which happens only where the record does not tell,
+goes to the first context that can name everything in it, such as `CLASSIFY old.A ISA new.A` to the migration context.
 `NAMED` is written for a database that does not have the name the compiler gives it by default.
 
 *Considerations:*
@@ -178,18 +182,29 @@ A `ROLE … MAINTAINS` for a relaxed invariant goes to the context that relaxes 
    Dat is de enige manier waarop de Ampersand compiler weet dat die relaties tot de context Kernkaart behoren."
 2. The joined context does not say which context includes which, because a context has a label for every context it reaches,
    also in more steps. The compiler therefore records every inclusion as metadata (`multicontext.include`).
-3. Rejected: placing a statement by the file in which it stands. A file can hold several contexts and a context can span files,
+3. Every included context is also an application of its own, so a statement in the wrong context changes that application,
+   while the system compiled from the top is the same. A population of `Orders` that the context `Cleanup` writes,
+   placed in `Orders`, violates the rules of `Orders`, which `Cleanup` relaxes.
+   The joined context merges the populations of one relation, so only the compiler, while it joins, can tell who wrote what.
+4. Rejected: placing a statement by the file in which it stands. A file can hold several contexts and a context can span files,
    and the export puts all contexts in one file, so the export of its own export would place a statement elsewhere;
    for a relaxed invariant that moves the `ROLE … MAINTAINS` to the context that declares the rule, and the relaxation is gone.
-4. A context cannot name a context that it reaches in more steps (DC-5), while the joined context writes the full signature of every reference.
+5. Rejected: placing a statement by the name of the thing it is about. That moved the population of `Cleanup` into `Orders`.
+6. A context cannot name a context that it reaches in more steps (DC-5), while the joined context writes the full signature of every reference.
    A reference whose signature has such a concept is written without its signature, as the script wrote it.
-5. What the joined context does not hold cannot be exported: the interfaces of a context on another database (DC-21),
-   the language of an included context, and which of two statements about one thing a context wrote.
+7. What the joined context does not hold cannot be exported: the interfaces of a context on another database (DC-21),
+   the language of an included context, and the pairs of a relation that two contexts both populate,
+   which the joined context merges into one population, placed with the context that declares the relation.
+   The same holds for two `ENFORCE` statements on one relation in two contexts.
    The export is the system that was compiled; it is not a copy of its scripts.
+8. Two contexts with one name and no `NAMED` get the databases `Kurk_1` and `Kurk_2` in the order in which the inclusions mention them.
+   The export writes the inclusions in that order, and the test checks it for a system with one including context.
 
 *Impact on the specification:* the compiler records the inclusions in the metadata of the joined context (`mkIncludeMeta` in `Ampersand.Core.ParseTree`);
 the split is `exportScripts` in `Ampersand.Output.ExportSystem`.
-`stack test` exports every system in `testing/Travis/testcases/MultiContext/shouldSucceed`, reads the export with the parser and requires the same compiled context
+the compiler records who wrote a statement that declares nothing (`mkStatedMeta`, with the keys of `statementKeys` in `Ampersand.Input.Qualify`).
+`stack test` exports every script in `testing/Travis/testcases/MultiContext/shouldSucceed`, reads the export with the parser,
+and requires the same compiled context, from the top and for every included context on its own
 (`Ampersand.Test.MultiContext.ExportRoundtripTests`).
 
 *Impact in production:* `ampersand export` of a system writes a script that compiles; the export of a single context is as before.
