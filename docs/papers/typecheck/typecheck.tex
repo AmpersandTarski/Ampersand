@@ -1,0 +1,79 @@
+% The new version of "Type Checking by Domain Analysis in Ampersand" (RAMiCS 2015).
+% Plan and status: https://github.com/AmpersandTarski/Ampersand/issues/1794, phase 6.
+% Each section opens with a comment that names the question it answers
+% and where the reader got that question.
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Type Checking in Relation Algebra}
+% The authors are still to be decided (issue #1794).
+% The authors of the 2015 version were Stef Joosten and Sebastiaan Joosten.
+\author{Stef Joosten}
+\institute{Affiliation to be decided}
+\maketitle
+
+\begin{abstract}
+The main part of a type checker can be written in relation algebra,
+as rules of the language it checks.
+We show this for Ampersand, whose compiler checks the types of terms in heterogeneous relation algebra.
+Its rules state when two concepts can share an atom,
+which signature every term has, and which kinds of type error a script can have.
+Each rule is proven in Lean to agree with a model of the type checker of the compiler,
+and a differential test compares the rules with the compiler on every test script.
+\end{abstract}
+
+% Question: why would anyone write a type checker in the language it checks?
+% The reader brings it from the title.
+\section{Introduction}
+\label{sec:introduction}
+This is a new version of~\cite{JoostenJoosten2015}, in agreement with the current compiler.
+To be written (issue \#1794, phase 6).
+
+% Question: what does a term in Ampersand look like, and what is its type?
+% Planted in the introduction.
+\section{Ampersand}
+\label{sec:ampersand}
+To be written.
+
+% Question: when can two concepts share an atom?
+% The introduction says that a type error means that two concepts cannot share one.
+\section{Concepts that share an atom}
+\label{sec:share}
+To be written: classifications, the one root of a typology, the meet and the join,
+and the ambiguity of a join without a smallest candidate.
+
+% Question: what does \texttt{REPRESENT C TYPE MULTITABLE} change in the type system?
+% Raised in Section~\ref{sec:share}, where a marked concept stops two concepts from sharing an atom.
+\section{Multitable concepts}
+\label{sec:multitable}
+To be written: the consequence of the mark, and a derivation that the direct specialisations
+of a marked concept are disjoint.
+
+% Question: which signature does each term have?
+% Follows from Section~\ref{sec:share}: an operator brings the concepts of its operands together.
+\section{The signature of a term}
+\label{sec:signature}
+To be written: one derivation of source and target per operator, using the Kleene operators.
+
+% Question: which kinds of type error exist, and how does a rule detect each?
+\section{Type errors as rules}
+\label{sec:errors}
+To be written: one rule per kind of error, with its violations.
+
+% Question: why should the reader trust that the rules agree with the compiler?
+\section{Agreement with the compiler}
+\label{sec:agreement}
+To be written: the theorems in Lean and the differential test.
+
+\section{Conclusion}
+\label{sec:conclusion}
+To be written.
+
+\bibliographystyle{splncs04}
+\bibliography{typecheck}
+
+\end{document}
