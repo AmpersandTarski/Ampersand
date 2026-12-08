@@ -26,6 +26,8 @@ module Ampersand.Core.ParseTree
     foreignContextFiles,
     mkLabelViewMeta,
     foreignLabelViews,
+    mkIncludeMeta,
+    includedContexts,
     P_RoleRule (..),
     P_RoleIsa (..),
     RoleTerm (..),
@@ -199,6 +201,31 @@ foreignLabelViews ms =
       mtName m == labelViewMetaName,
       [owner, here, there] <- [T.words (mtVal m)]
   ]
+
+-- | The metadata by which a joined context says which context includes which.
+--   There is one for every inclusion of the system that the compiled context reaches.
+--   Its value holds the label of the including context (a dash for the compiled context),
+--   the label of the included context, and the alias of the inclusion (a dash if it has none).
+--   The labels alone do not tell it, because a context also has a label for every context it reaches in more steps.
+includeMetaName :: Text1
+includeMetaName = toText1Unsafe "multicontext.include"
+
+mkIncludeMeta :: Origin -> Maybe NamePart -> NamePart -> Maybe NamePart -> MetaData
+mkIncludeMeta orig includer included alias =
+  MetaData orig includeMetaName (T.unwords [maybe "-" namePartToText includer, namePartToText included, maybe "-" namePartToText alias])
+
+-- | The inclusions of a joined context: the label of the including context (empty for the compiled context),
+--   the label of the included context, and the alias (empty if there is none).
+includedContexts :: [MetaData] -> [(Text, Text, Text)]
+includedContexts ms =
+  L.nub
+    [ (dash includer, included, dash alias)
+      | m <- ms,
+        mtName m == includeMetaName,
+        [includer, included, alias] <- [T.words (mtVal m)]
+    ]
+  where
+    dash t = if t == "-" then "" else t
 
 -- | The metadata by which a joined context says in which file a context that it contains is found.
 fileMetaName :: Text1

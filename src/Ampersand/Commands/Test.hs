@@ -19,6 +19,7 @@ import Ampersand.Test.IFC.IFCWiringTest (ifcWiringTest)
 import Ampersand.Test.Incremental.CandidateProperties (doAllCandidatePropertyTests)
 import Ampersand.Test.Incremental.CostProfileTests (doAllCostProfileTests)
 import Ampersand.Test.Incremental.Properties (doAllIncrementalPropertyTests)
+import Ampersand.Test.MultiContext.ExportRoundtripTests (doAllExportRoundtripTests)
 import Ampersand.Test.MultiContext.QualifyProperties (doAllQualifyPropertyTests)
 import Ampersand.Test.Multitable.StorageLayoutTests (doAllStorageLayoutTests)
 import Ampersand.Test.Names.IdWithoutTypeTest (idWithoutTypeTest)
@@ -44,6 +45,7 @@ test = do
   candidatePropertyTest
   costProfileTest
   qualifyPropertyTest
+  exportRoundtripTest
   stepReaderTest
   expressTest
   ifcBinderTest'
@@ -141,6 +143,17 @@ costProfileTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. Cost-profile classification tests."
       exitWith (SomeTestsFailed ["Cost-profile classification test failed!"])
+
+-- | The export of a system of contexts reads back as the system that was compiled (DC-27).
+exportRoundtripTest :: (HasRunner env) => RIO env ()
+exportRoundtripTest = do
+  logInfo "Starting the round trip of the export of systems of contexts."
+  success <- doAllExportRoundtripTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. The round trip of the export of systems of contexts."
+      exitWith (SomeTestsFailed ["The round trip of the export of systems of contexts failed!"])
 
 -- | Joining the contexts of a system: an included context contributes its names with a prefix,
 --   and a context that is reached along two paths contributes them once.

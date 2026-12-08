@@ -154,7 +154,45 @@ the refusal of a prefix that names no context is `refersToNothing` in `relabel` 
 *Impact in production:* a script that declares a name with a dot outside the name spaces of Ampersand,
 or that uses a prefix that names no included context, no longer compiles, and the message says what to write.
 No script in this repository did.
-`ampersand export` writes a system of contexts as one context with prefixed declarations, which the compiler does not read back.
+`ampersand export` writes every context of a system as a context of its own (DC-28), so its export reads back.
+
+**The export of a system of contexts writes every context as a context of its own, and the compiler reads it back as the system it compiled.**
+*DC-28 · decided · 2026-12-08*
+
+The compiled context of a system is the joined context, in which the things of an included context carry its label as a prefix.
+`ampersand export` splits it again: every context gets its own `CONTEXT` block, which declares its things without a prefix,
+refers to a context it includes with the prefix it has for that context itself, and is preceded by an inclusion statement.
+The export of a system whose contexts have different names is one file, with `INCLUDES` without `FROM`;
+a system with two contexts of one name, such as `old` and `new` of a migration, gets a file per context beside the export (`export.old.adl`).
+A statement that declares a thing goes to the context whose label is the prefix of its name.
+A statement that declares nothing, such as a population, a classification, a purpose or an `ENFORCE`,
+goes to the context of the thing it is about if that context can name everything in it, and otherwise to the first context that can;
+so `CLASSIFY old.A ISA new.A` stays in the migration context.
+A `ROLE … MAINTAINS` for a relaxed invariant goes to the context that relaxes it.
+`NAMED` is written for a database that does not have the name the compiler gives it by default.
+
+*Considerations:*
+
+1. Stef on 8 December 2026, about the export of a system that wrote `RELATION Kernkaart.…`:
+   "Hij moet een "CONTEXT Kernkaart" genereren, waarin de RELATION statements zonder de punt notatie worden gedeclareerd.
+   Dat is de enige manier waarop de Ampersand compiler weet dat die relaties tot de context Kernkaart behoren."
+2. The joined context does not say which context includes which, because a context has a label for every context it reaches,
+   also in more steps. The compiler therefore records every inclusion as metadata (`multicontext.include`).
+3. Rejected: placing a statement by the file in which it stands. A file can hold several contexts and a context can span files,
+   and the export puts all contexts in one file, so the export of its own export would place a statement elsewhere;
+   for a relaxed invariant that moves the `ROLE … MAINTAINS` to the context that declares the rule, and the relaxation is gone.
+4. A context cannot name a context that it reaches in more steps (DC-5), while the joined context writes the full signature of every reference.
+   A reference whose signature has such a concept is written without its signature, as the script wrote it.
+5. What the joined context does not hold cannot be exported: the interfaces of a context on another database (DC-21),
+   the language of an included context, and which of two statements about one thing a context wrote.
+   The export is the system that was compiled; it is not a copy of its scripts.
+
+*Impact on the specification:* the compiler records the inclusions in the metadata of the joined context (`mkIncludeMeta` in `Ampersand.Core.ParseTree`);
+the split is `exportScripts` in `Ampersand.Output.ExportSystem`.
+`stack test` exports every system in `testing/Travis/testcases/MultiContext/shouldSucceed`, reads the export with the parser and requires the same compiled context
+(`Ampersand.Test.MultiContext.ExportRoundtripTests`).
+
+*Impact in production:* `ampersand export` of a system writes a script that compiles; the export of a single context is as before.
 
 **A prefix names a context that is included directly.**
 *DC-5 · decided · 2026-10-06*

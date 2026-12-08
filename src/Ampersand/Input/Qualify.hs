@@ -16,6 +16,7 @@ module Ampersand.Input.Qualify
   ( qualifyContext,
     conceptNamesOf,
     traverseNames,
+    traverseNamesWith,
     NameUse (..),
 
     -- * Systems of contexts
@@ -332,6 +333,11 @@ flattenSystem sys = do
           ctx_metas joined
             <> [mkForeignMeta (posOf k) l (snd k) | (k, l) <- labels]
             <> [mkFileMeta (posOf k) l (fst k) | (k, l) <- labels]
+            <> [ mkIncludeMeta (edgeOrigin e) (L.lookup k labels) target (edgeAlias e)
+                 | k <- sysViewer sys : map fst labels,
+                   e <- Map.findWithDefault [] k (sysEdges sys),
+                   Just target <- [L.lookup (edgeTarget e) labels]
+               ]
             <> [ mkLabelViewMeta (posOf g) owner here there
                  | (owner, theirs) <- views,
                    (g, there) <- theirs,
@@ -543,7 +549,12 @@ mkSystemError origs = mkErrorReadingINCLUDE (listToMaybe origs)
 -- | Visit every name in a context that refers to a concept or to another thing
 --   that a context declares. Roles and the name of the context itself are not visited.
 traverseNames :: (Applicative f) => (NameUse -> Name -> f Name) -> P_Context -> f P_Context
-traverseNames f ctx =
+traverseNames = traverseNamesWith id
+
+-- | 'traverseNames', in which every reference to a relation first passes the given function,
+--   so that a caller can change the reference itself, such as its signature.
+traverseNamesWith :: (Applicative f) => (P_NamedRel -> P_NamedRel) -> (NameUse -> Name -> f Name) -> P_Context -> f P_Context
+traverseNamesWith relRef f ctx =
   ( \pats rs ds cs ks rrules reprs vs gs ifcs ps pops enfs ->
       ctx
         { ctx_pats = pats,
@@ -580,7 +591,8 @@ traverseNames f ctx =
     conceptAs _ P_ONE = pure P_ONE
     conceptAs use (PCpt nm) = PCpt <$> f use nm
     sign (P_Sign s t) = P_Sign <$> concept s <*> concept t
-    namedRel (PNamedRel o nm mSgn) = PNamedRel o <$> thing nm <*> traverse sign mSgn
+    namedRel r = case relRef r of
+      PNamedRel o nm mSgn -> PNamedRel o <$> thing nm <*> traverse sign mSgn
     termPrim prim = case prim of
       PI _ -> pure prim
       Pid o c -> Pid o <$> concept c

@@ -193,6 +193,7 @@ library
       Ampersand.Output
       Ampersand.Output.FSpec2Pandoc
       Ampersand.Output.Diagnosis2Xlsx
+      Ampersand.Output.ExportSystem
       Ampersand.Output.FSpec2SQL
       Ampersand.Output.PandocAux
       Ampersand.Output.Population2Xlsx
@@ -232,6 +233,7 @@ library
       Ampersand.Test.IFC.IFCWiringTest
       Ampersand.Test.Incremental.CandidateProperties
       Ampersand.Test.Incremental.CostProfileTests
+      Ampersand.Test.MultiContext.ExportRoundtripTests
       Ampersand.Test.MultiContext.QualifyProperties
       Ampersand.Test.Enforce.EnforceOperationTests
       Ampersand.Test.Multitable.StorageLayoutTests
