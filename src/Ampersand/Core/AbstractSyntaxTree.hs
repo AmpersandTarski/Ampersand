@@ -100,6 +100,7 @@ module Ampersand.Core.AbstractSyntaxTree
     botCpt, -- oneCpt,
     geq,
     join,
+    ambiguousJoin,
     meet,
     isMultiTableConcept,
     MeetOrJoin (..),
@@ -2547,8 +2548,9 @@ join a b = case (a, b) of
 --   intersection @ISECT {a, b}@, provided they have a join that is not marked
 --   @MULTITABLE@, because an atom that is both a and b then fits in one record
 --   of the table of that join. When the join is marked, or absent, a and b are
---   disjoint and have no meet. The implicit meet is no vertex of the concept
---   graph; it lives only here.
+--   disjoint and have no meet. They have no meet either when their join is
+--   ambiguous ('ambiguousJoin'): the type checker reports that case by itself.
+--   The implicit meet is no vertex of the concept graph; it lives only here.
 meet :: A_Concept -> A_Concept -> Maybe A_Concept
 meet a b
   | a == b = Just a
@@ -2597,24 +2599,49 @@ meetOfSet = go . L.nub
 findNode :: (Named a) => AliasGraph -> a -> Maybe (Set.Set Name)
 findNode aliasGraph x = L.find (Set.member (name x)) (vertexList aliasGraph)
 
--- Compute the least upper bound (join) of a list of pairs
+-- | The join (least upper bound) of two concepts in the graph of a typology.
+--   It exists when the common generalisations of the two have a smallest one.
+--   When several are smallest, none below another, the two have no join: the
+--   typology does not say in which concept they come together, and a choice
+--   among them would follow their names. 'ambiguousJoin' yields those
+--   candidates, so that the type checker can report the ambiguity (issue #1794).
 joinX :: (Named a) => AliasGraph -> a -> a -> Maybe (Set.Set Name)
 joinX aliasGraph a b =
-  case (a', b') of
+  case smallestGeneralisationsX aliasGraph a b of
+    [x] -> Just x
+    _ -> Nothing -- no common generalisation, or several smallest ones
+
+-- | The smallest common generalisations of two concepts in the graph of a
+--   typology: the common generalisations that have no other common
+--   generalisation below them. The list is empty when the two have nothing in
+--   common, has one element when they have a join, and has more when their
+--   join is ambiguous.
+smallestGeneralisationsX :: (Named a) => AliasGraph -> a -> a -> [Set.Set Name]
+smallestGeneralisationsX aliasGraph a b =
+  case (findNode aliasGraph (name a), findNode aliasGraph (name b)) of
     (Just aSet, Just bSet)
-      | aSet == bSet -> a' -- Same alias set, mathematical identity: join(x, x) = x
-      | hasEdge aSet bSet rtc -> b' -- b is more generic
-      | hasEdge bSet aSet rtc -> a' -- a is more generic
+      | aSet == bSet -> [aSet] -- Same alias set, mathematical identity: join(x, x) = x
+      | hasEdge aSet bSet rtc -> [bSet] -- b is more generic
+      | hasEdge bSet aSet rtc -> [aSet] -- a is more generic
       | otherwise ->
-          case Set.toList (postSet aSet rtc `Set.intersection` postSet bSet rtc) L.\\ [aSet, bSet] of
-            [] -> Nothing
-            x : xs -> Just (L.foldr minimum x xs) -- find the minimum of the upper bounds
-    _ -> Nothing -- One or both not found in graph
+          let common = Set.toList (postSet aSet rtc `Set.intersection` postSet bSet rtc)
+           in [x | x <- common, not (or [hasEdge y x rtc | y <- common, y /= x])]
+    _ -> [] -- One or both not found in graph
   where
     rtc = reflexiveClosure (transitiveClosure aliasGraph)
-    a' = findNode aliasGraph (name a)
-    b' = findNode aliasGraph (name b)
-    minimum x y = if hasEdge x y rtc then x else y
+
+-- | The candidates for the join of two concepts whose join is ambiguous: their
+--   smallest common generalisations, when there are two or more. The list is
+--   empty when the two have a join and when they have no generalisation in common.
+ambiguousJoin :: A_Concept -> A_Concept -> [A_Concept]
+ambiguousJoin a@PlainConcept {} b@PlainConcept {}
+  | a == b = []
+  | a `elem` [topCpt, botCpt] || b `elem` [topCpt, botCpt] = []
+  | typology a /= typology b = []
+  | otherwise = case smallestGeneralisationsX (tyGrph (typology a)) a b of
+      cs@(_ : _ : _) -> [PlainConcept c (typology a) | c <- cs]
+      _ -> []
+ambiguousJoin _ _ = []
 
 -- | This meet function includes some Ampersand-specific features, that deviate from the mathematical definition of meet.
 --   The purpose is to enable disjunctions.

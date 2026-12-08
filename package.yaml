@@ -1,5 +1,5 @@
 name: ampersand
-version: 6.5.0
+version: 6.6.1
 author: Stef Joosten
 maintainer: stef.joosten@ou.nl
 synopsis: Toolsuite for automated design of enterprise information systems.
@@ -233,6 +233,7 @@ library:
     - Ampersand.Test.Regression
     - Ampersand.Test.Serve.ServeTest
     - Ampersand.Test.Step.StepParserTest
+    - Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests
     - MainApps
     - Options.Applicative.Builder.Extra
   generated-exposed-modules:
