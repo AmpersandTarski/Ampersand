@@ -247,6 +247,8 @@ library
       Ampersand.Test.Serve.ServeTest
       Ampersand.Test.Step.StepParserTest
       Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests
+      Ampersand.Test.TypeChecker.Cases
+      Ampersand.Test.TypeChecker.TypeErrorKindTests
       MainApps
       Options.Applicative.Builder.Extra
       Ampersand.Basics.BuildInfo_Generated

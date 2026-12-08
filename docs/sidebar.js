@@ -69,6 +69,11 @@ module.exports = {
             id: 'ampersand/reference-material/terms'
         },
         {
+            label: 'The type system',
+            type: 'doc',
+            id: 'ampersand/reference-material/type-system'
+        },
+        {
             label: 'Interfaces',
             type: 'doc',
             id: 'ampersand/reference-material/interfaces'

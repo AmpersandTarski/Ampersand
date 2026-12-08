@@ -31,6 +31,7 @@ import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
 import Ampersand.Test.Twin.TermsTest (twinTermsTest)
 import Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests (doAllAmbiguousGeneralisationTests)
+import Ampersand.Test.TypeChecker.TypeErrorKindTests (doAllTypeErrorKindTests)
 import Ampersand.Types.Config (HasRunner)
 
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
@@ -38,6 +39,7 @@ test = do
   idWithoutTypeTest'
   storageLayoutTest
   ambiguousGeneralisationTest
+  typeErrorKindTest
   enforceOperationTest
   conjunctSoundnessTest
   parserRoundtripTest
@@ -194,6 +196,18 @@ ambiguousGeneralisationTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. Tests of the ambiguous generalisation."
       exitWith (SomeTestsFailed ["Test of the ambiguous generalisation failed!"])
+
+-- | Every kind of type error has a minimal pair: a script rejected with its message,
+--   and a script that differs in one place and is accepted (issue #1794).
+typeErrorKindTest :: (HasRunner env) => RIO env ()
+typeErrorKindTest = do
+  logInfo "Starting tests of the kinds of type error."
+  success <- doAllTypeErrorKindTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. Tests of the kinds of type error."
+      exitWith (SomeTestsFailed ["Test of the kinds of type error failed!"])
 
 -- | The rules of an ENFORCE statement say which relation they maintain and whether
 --   they add or remove pairs (issue #1762), for the set-based repair in the runtime.
