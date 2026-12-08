@@ -231,6 +231,7 @@ library:
     - Ampersand.Test.Regression
     - Ampersand.Test.Serve.ServeTest
     - Ampersand.Test.Step.StepParserTest
+    - Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests
     - MainApps
     - Options.Applicative.Builder.Extra
   generated-exposed-modules:
