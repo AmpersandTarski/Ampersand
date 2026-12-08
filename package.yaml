@@ -1,5 +1,5 @@
 name: ampersand
-version: 6.5.0
+version: 6.6.1
 author: Stef Joosten
 maintainer: stef.joosten@ou.nl
 synopsis: Toolsuite for automated design of enterprise information systems.
@@ -180,6 +180,7 @@ library:
     - Ampersand.Output
     - Ampersand.Output.FSpec2Pandoc
     - Ampersand.Output.Diagnosis2Xlsx
+    - Ampersand.Output.ExportSystem
     - Ampersand.Output.FSpec2SQL
     - Ampersand.Output.PandocAux
     - Ampersand.Output.Population2Xlsx
@@ -219,6 +220,7 @@ library:
     - Ampersand.Test.IFC.IFCWiringTest
     - Ampersand.Test.Incremental.CandidateProperties
     - Ampersand.Test.Incremental.CostProfileTests
+    - Ampersand.Test.MultiContext.ExportRoundtripTests
     - Ampersand.Test.MultiContext.QualifyProperties
     - Ampersand.Test.Enforce.EnforceOperationTests
     - Ampersand.Test.Multitable.StorageLayoutTests
@@ -231,6 +233,7 @@ library:
     - Ampersand.Test.Regression
     - Ampersand.Test.Serve.ServeTest
     - Ampersand.Test.Step.StepParserTest
+    - Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests
     - MainApps
     - Options.Applicative.Builder.Extra
   generated-exposed-modules:

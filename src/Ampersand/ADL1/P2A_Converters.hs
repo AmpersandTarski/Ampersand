@@ -1955,8 +1955,8 @@ term2Expr env ci mConstraintCpt term =
               sgnTree <- signatures mConstraint e
               return (STunary sgnTree [(EBrk expr, sgn, trm) | (expr, sgn, _) <- opSigns sgnTree])
             -- Inter-type operations: both operands get the same constraint
-            -- For union, use join (least upper bound) to find the common supertype
-            -- For other operations (intersection, equation, inclusion, difference), use meet (greatest lower bound)
+            -- For union, inclusion, equation and difference, use join (least upper bound) to find the common supertype
+            -- For intersection, use meet (greatest lower bound)
             PInc o a b -> checkPeri o "inclusion" Join EInc (PInc o) a b
             PEqu o a b -> checkPeri o "equation" Join EEqu (PEqu o) a b
             PIsc o a b -> checkPeri o "intersection" Meet EIsc (PIsc o) a b
@@ -1974,8 +1974,39 @@ term2Expr env ci mConstraintCpt term =
               getRootSig opTree = case opSigns opTree of
                 [(_, sgn, _)] -> Just sgn
                 _ -> Nothing
+              -- The sides of the operator whose two concepts have several smallest common
+              -- generalisations, so that the typology does not determine the type of the term (issue #1794).
+              ambiguities =
+                [ (side, ca, cb, cs)
+                  | (_, sgn_a, _) <- sgnsa,
+                    (_, sgn_b, _) <- sgnsb,
+                    (side, ca, cb) <- [("source" :: Text, source sgn_a, source sgn_b), ("target", target sgn_a, target sgn_b)],
+                    isNothing (joinOrMeet ca cb),
+                    cs@(_ : _) <- [ambiguousJoin ca cb]
+                ]
            in -- Check for ISgn types to provide better error messages
               case (getRootSig sgnaTree, getRootSig sgnbTree) of
+                _
+                  | (side, ca, cb, cs) : _ <- ambiguities ->
+                      mkVerboseTypeError
+                        env
+                        o
+                        errorOpTree
+                        ( ambiguityMessage
+                            kind
+                            (pCombinator a b)
+                            (side, a, ca)
+                            (side, b, cb)
+                            ( if kind == "intersection"
+                                then "An atom can be " <> withArticle ca <> " and " <> withArticle cb <> " within a concept that generalises both."
+                                else "The " <> side <> " of the " <> kind <> " is a concept that generalises both."
+                            )
+                            cs
+                            [ showP (if side == "source" then pCombinator (PCps o i a) (PCps o i b) else pCombinator (PCps o a i) (PCps o b i))
+                              | c <- cs,
+                                let i = Prim (Pid o (PCpt {p_cptnm = name c}))
+                            ]
+                        )
                 -- Special case: when one or both sides have ISgn (identity) types
                 (Just (ISgn cptA), Just (Sign srcB tgtB))
                   | cptA == botCpt ->
@@ -2005,8 +2036,8 @@ term2Expr env ci mConstraintCpt term =
 
         -- \| checkPeri generates a type error message for equations, inclusions, unions, intersects, and difference.
         -- The meetORjoin parameter determines how to combine concept types:
-        -- - For union, use join (least upper bound) to find the common supertype
-        -- - For other operations (intersection, equation, inclusion, difference), use meet (greatest lower bound)
+        -- - For union, inclusion, equation and difference, use join (least upper bound) to find the common supertype
+        -- - For intersection, use meet (greatest lower bound)
 
         checkPeri :: Origin -> Text -> MeetOrJoin -> ((Expression, Expression) -> Expression) -> (Term TermPrim -> Term TermPrim -> Term TermPrim) -> Term TermPrim -> Term TermPrim -> Guarded (OpTree (Expression, Signature, Term TermPrim))
         checkPeri o kind moj combinator pCombinator a b =
@@ -2107,7 +2138,7 @@ term2Expr env ci mConstraintCpt term =
               [] ->
                 let errorExprs = [(combinator (expr_a, expr_b), Sign (source sgn_a) (target sgn_b), pCombinator trm_a trm_b) | (expr_a, sgn_a, trm_a) <- triplesa, (expr_b, sgn_b, trm_b) <- triplesb]
                     opTree = STbinary sgnaTree sgnbTree errorExprs
-                 in mkVerboseTypeError env o opTree ("Cannot match the signatures on the left and right of the " <> kind <> "." <> diagnosis kind a b sgnsa sgnsb)
+                 in mkVerboseTypeError env o opTree (intraMismatch o kind pCombinator a b sgnsa sgnsb)
               _ ->
                 -- trace ("\n11. checkIntra yields: \n"<>showOpTree (STbinary sgnaTree sgnbTree triples)) $
                 return (STbinary sgnaTree sgnbTree triples)
@@ -2166,7 +2197,7 @@ term2Expr env ci mConstraintCpt term =
               [] ->
                 let errorExprs = [(combinator (expr_a, expr_b), Sign (source sgn_a) (target sgn_b), pCombinator trm_a trm_b) | (expr_a, sgn_a, trm_a) <- triplesa, (expr_b, sgn_b, trm_b) <- triplesb]
                     opTree = STbinary sgnaTree sgnbTree errorExprs
-                 in mkVerboseTypeError env o opTree ("Cannot match the signatures on the left and right of the " <> kind <> "." <> diagnosis kind a b sgnsa sgnsb)
+                 in mkVerboseTypeError env o opTree (intraMismatch o kind pCombinator a b sgnsa sgnsb)
               _ ->
                 -- trace ("\n11. checkIntra yields: \n"<>showOpTree (STbinary sgnaTree sgnbTree triples)) $
                 return (STbinary sgnaTree sgnbTree triples)
@@ -2225,7 +2256,7 @@ term2Expr env ci mConstraintCpt term =
               [] ->
                 let errorExprs = [(combinator (expr_a, expr_b), Sign (source sgn_a) (source sgn_b), pCombinator trm_a trm_b) | (expr_a, sgn_a, trm_a) <- triplesa, (expr_b, sgn_b, trm_b) <- triplesb]
                     opTree = STbinary sgnaTree sgnbTree errorExprs
-                 in mkVerboseTypeError env o opTree ("Cannot match the signatures on the left and right of the " <> kind <> "." <> diagnosis kind a b sgnsa sgnsb)
+                 in mkVerboseTypeError env o opTree (intraMismatch o kind pCombinator a b sgnsa sgnsb)
               _ ->
                 -- trace ("\n11. checkIntra yields: \n"<>showOpTree (STbinary sgnaTree sgnbTree triples)) $
                 return (STbinary sgnaTree sgnbTree triples)
@@ -2262,6 +2293,62 @@ term2Expr env ci mConstraintCpt term =
                        (expr_b, ISgn cptb, trm_b) <- triplesb,
                        Just between <- [meet cpta cptb]
                    ]
+
+        -- \| The message for an operator whose operands do not come together in one concept.
+        --   When the two concepts have several smallest common generalisations, none below
+        --   another, the typology does not say in which concept they come together. The
+        --   message then reports that ambiguity and names the candidates (issue #1794).
+        intraMismatch :: Origin -> Text -> (Term TermPrim -> Term TermPrim -> Term TermPrim) -> Term TermPrim -> Term TermPrim -> [Signature] -> [Signature] -> Text
+        intraMismatch o kind pCombinator a b sgnsa sgnsb =
+          case [(ca, cb, cs) | sa <- sgnsa, sb <- sgnsb, let (ca, cb) = between sa sb, cs@(_ : _) <- [ambiguousJoin ca cb]] of
+            (ca, cb, cs) : _ ->
+              ambiguityMessage
+                kind
+                (pCombinator a b)
+                (sideA, a, ca)
+                (sideB, b, cb)
+                ("An atom can be " <> withArticle ca <> " and " <> withArticle cb <> " within a concept that generalises both.")
+                cs
+                [showP (PCps o a (PCps o (Prim (Pid o (PCpt {p_cptnm = name c}))) b)) | kind == "composition", c <- cs]
+            [] -> "Cannot match the signatures on the left and right of the " <> kind <> "." <> diagnosis kind a b sgnsa sgnsb
+          where
+            -- The two concepts that the operator brings together, and what each is called in a message.
+            (sideA, sideB, between) = case kind of
+              "left residual" -> ("target" :: Text, "target" :: Text, \sa sb -> (target sa, target sb))
+              "right residual" -> ("source", "source", \sa sb -> (source sa, source sb))
+              _ -> ("target", "source", \sa sb -> (target sa, source sb))
+
+        -- \| The text that reports an ambiguous generalisation: the two concepts, the candidates
+        --   in which they can come together, and the ways to choose one.
+        ambiguityMessage :: Text -> Term TermPrim -> (Text, Term TermPrim, A_Concept) -> (Text, Term TermPrim, A_Concept) -> Text -> [A_Concept] -> [Text] -> Text
+        ambiguityMessage kind whole (sideA, a, ca) (sideB, b, cb) explanation candidates inTerm =
+          T.intercalate
+            "\n  "
+            ( [ "Ambiguity in the " <> kind <> " " <> showP whole <> ".",
+                "The " <> sideA <> " of " <> showP a <> " is " <> tshow ca <> " and the " <> sideB <> " of " <> showP b <> " is " <> tshow cb <> ".",
+                explanation,
+                "There are " <> count <> " such concepts, and " <> unordered <> ": " <> listing (map tshow candidates) <> "."
+              ]
+                <> (if null inTerm then [] else ["Choose one by naming it in the term:", "    " <> T.intercalate "    or    " inTerm])
+                <> ["To settle it for every term, relate " <> them <> ", for instance: CLASSIFY " <> example]
+            )
+          where
+            two = length candidates == 2
+            count = case length candidates of 2 -> "two"; 3 -> "three"; n -> tshow n
+            unordered = if two then "neither is a specialisation of the other" else "none is a specialisation of another"
+            them = if two then "the two" else "them"
+            example = case candidates of
+              c1 : c2 : _ -> fullName c1 <> " ISA " <> fullName c2
+              _ -> fatal "ambiguityMessage needs at least two candidates."
+            listing xs = case reverse xs of
+              z : ys@(_ : _) -> T.intercalate ", " (reverse ys) <> " and " <> z
+              _ -> T.concat xs
+
+        -- \| A concept with its indefinite article, as in "a Document" and "an Artefact".
+        withArticle :: A_Concept -> Text
+        withArticle c = (if T.toLower (T.take 1 nm) `elem` ["a", "e", "i", "o", "u"] then "an " else "a ") <> nm
+          where
+            nm = tshow c
 
         diagnosis kind a b sgnsa sgnsb =
           case (kind, sgnsa == sgnsb) of

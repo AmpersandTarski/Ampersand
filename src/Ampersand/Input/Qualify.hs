@@ -16,7 +16,14 @@ module Ampersand.Input.Qualify
   ( qualifyContext,
     conceptNamesOf,
     traverseNames,
+    traverseNamesWith,
     NameUse (..),
+    statementKeys,
+    populationKey,
+    classifyKey,
+    enforceKey,
+    purposeKey,
+    roleRuleKey,
 
     -- * Systems of contexts
     ContextKey,
@@ -332,6 +339,16 @@ flattenSystem sys = do
           ctx_metas joined
             <> [mkForeignMeta (posOf k) l (snd k) | (k, l) <- labels]
             <> [mkFileMeta (posOf k) l (fst k) | (k, l) <- labels]
+            <> [ mkStatedMeta (posOf k) l key
+                 | not (null labels),
+                   (k, l, c) <- (sysViewer sys, Nothing, viewer) : [(k, Just l, c) | ((k, l), c) <- zip labels others],
+                   key <- statementKeys c
+               ]
+            <> [ mkIncludeMeta (edgeOrigin e) (L.lookup k labels) target (edgeAlias e)
+                 | k <- sysViewer sys : map fst labels,
+                   e <- Map.findWithDefault [] k (sysEdges sys),
+                   Just target <- [L.lookup (edgeTarget e) labels]
+               ]
             <> [ mkLabelViewMeta (posOf g) owner here there
                  | (owner, theirs) <- views,
                    (g, there) <- theirs,
@@ -540,10 +557,68 @@ relabel sys labelOf k ctx = addWarnings (unused <> ownPrefixed) (checks $> runId
 mkSystemError :: [Origin] -> [Text] -> Guarded a
 mkSystemError origs = mkErrorReadingINCLUDE (listToMaybe origs)
 
+-- | The keys of the statements of a context that declare nothing, with the names of the joined context.
+--   A key names the thing that the statement is about, so the export of a joined context can
+--   find which context wrote a statement (see 'mkStatedMeta').
+statementKeys :: P_Context -> [Text]
+statementKeys c =
+  L.nub
+    $ map populationKey (ctx_pops c <> concatMap pt_pop (ctx_pats c))
+    <> map classifyKey (ctx_gs c <> concatMap pt_gns (ctx_pats c))
+    <> map enforceKey (ctx_enfs c <> concatMap pt_enfs (ctx_pats c))
+    <> map purposeKey (ctx_ps c <> concatMap pt_xps (ctx_pats c))
+    <> [roleRuleKey (NE.toList (mRoles rr)) nm | rr <- ctx_rrules c <> concatMap pt_RRuls (ctx_pats c), nm <- NE.toList (mRules rr)]
+
+populationKey :: P_Population -> Text
+populationKey p = case p of
+  P_RelPopu {p_nmdr = PNamedRel _ nm _} -> "POPULATION " <> fullName nm
+  P_CptPopu {p_cpt = cpt} -> "POPULATION " <> conceptKey cpt
+
+classifyKey :: PClassify -> Text
+classifyKey g =
+  T.unwords (["CLASSIFY", conceptKey (specific g), if pc_isUnion g then "IS" else "ISA"] <> L.sort (map conceptKey (NE.toList (generics g))))
+
+enforceKey :: P_Enforce TermPrim -> Text
+enforceKey e = "ENFORCE " <> relKey (penfRel e)
+  where
+    relKey p = case p of
+      PNamedR (PNamedRel _ nm _) -> fullName nm
+      PFlipped p' -> relKey p'
+      _ -> ""
+
+-- | The key of a purpose has the letters and digits of its text, because two contexts can explain one thing,
+--   and the compiler writes the text in its own layout.
+purposeKey :: PPurpose -> Text
+purposeKey p =
+  "PURPOSE " <> T.filter isAlphaNum (mString (pexMarkup p)) <> " " <> case pexObj p of
+    PRef2ConceptDef nm -> "CONCEPT " <> fullName nm
+    PRef2Relation (PNamedRel _ nm _) -> "RELATION " <> fullName nm
+    PRef2Rule nm -> "RULE " <> fullName nm
+    PRef2IdentityDef nm -> "IDENT " <> fullName nm
+    PRef2ViewDef nm -> "VIEW " <> fullName nm
+    PRef2Pattern nm -> "PATTERN " <> fullName nm
+    PRef2Interface nm -> "INTERFACE " <> fullName nm
+    PRef2Context nm -> "CONTEXT " <> fullName nm
+    PRef2Enforce nm -> "ENFORCE " <> fullName nm
+    PRef2Role r -> "ROLE " <> fullName r
+
+roleRuleKey :: [Role] -> Name -> Text
+roleRuleKey roles nm = T.unwords ("MAINTAINS" : fullName nm : L.sort (map fullName roles))
+
+conceptKey :: P_Concept -> Text
+conceptKey c = case c of
+  PCpt nm -> fullName nm
+  P_ONE -> "ONE"
+
 -- | Visit every name in a context that refers to a concept or to another thing
 --   that a context declares. Roles and the name of the context itself are not visited.
 traverseNames :: (Applicative f) => (NameUse -> Name -> f Name) -> P_Context -> f P_Context
-traverseNames f ctx =
+traverseNames = traverseNamesWith id
+
+-- | 'traverseNames', in which every reference to a relation first passes the given function,
+--   so that a caller can change the reference itself, such as its signature.
+traverseNamesWith :: (Applicative f) => (P_NamedRel -> P_NamedRel) -> (NameUse -> Name -> f Name) -> P_Context -> f P_Context
+traverseNamesWith relRef f ctx =
   ( \pats rs ds cs ks rrules reprs vs gs ifcs ps pops enfs ->
       ctx
         { ctx_pats = pats,
@@ -580,7 +655,8 @@ traverseNames f ctx =
     conceptAs _ P_ONE = pure P_ONE
     conceptAs use (PCpt nm) = PCpt <$> f use nm
     sign (P_Sign s t) = P_Sign <$> concept s <*> concept t
-    namedRel (PNamedRel o nm mSgn) = PNamedRel o <$> thing nm <*> traverse sign mSgn
+    namedRel r = case relRef r of
+      PNamedRel o nm mSgn -> PNamedRel o <$> thing nm <*> traverse sign mSgn
     termPrim prim = case prim of
       PI _ -> pure prim
       Pid o c -> Pid o <$> concept c

@@ -19,6 +19,7 @@ import Ampersand.Test.IFC.IFCWiringTest (ifcWiringTest)
 import Ampersand.Test.Incremental.CandidateProperties (doAllCandidatePropertyTests)
 import Ampersand.Test.Incremental.CostProfileTests (doAllCostProfileTests)
 import Ampersand.Test.Incremental.Properties (doAllIncrementalPropertyTests)
+import Ampersand.Test.MultiContext.ExportRoundtripTests (doAllExportRoundtripTests)
 import Ampersand.Test.MultiContext.QualifyProperties (doAllQualifyPropertyTests)
 import Ampersand.Test.Multitable.StorageLayoutTests (doAllStorageLayoutTests)
 import Ampersand.Test.Names.IdWithoutTypeTest (idWithoutTypeTest)
@@ -29,12 +30,14 @@ import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
 import Ampersand.Test.Twin.TermsTest (twinTermsTest)
+import Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests (doAllAmbiguousGeneralisationTests)
 import Ampersand.Types.Config (HasRunner)
 
 test :: (HasTestOpts env, HasRunner env) => RIO env ()
 test = do
   idWithoutTypeTest'
   storageLayoutTest
+  ambiguousGeneralisationTest
   enforceOperationTest
   conjunctSoundnessTest
   parserRoundtripTest
@@ -44,6 +47,7 @@ test = do
   candidatePropertyTest
   costProfileTest
   qualifyPropertyTest
+  exportRoundtripTest
   stepReaderTest
   expressTest
   ifcBinderTest'
@@ -142,6 +146,17 @@ costProfileTest = do
       logError "\x2757\x2757\x2757 Failed. Cost-profile classification tests."
       exitWith (SomeTestsFailed ["Cost-profile classification test failed!"])
 
+-- | The export of a system of contexts reads back as the system that was compiled (DC-27).
+exportRoundtripTest :: (HasRunner env) => RIO env ()
+exportRoundtripTest = do
+  logInfo "Starting the round trip of the export of systems of contexts."
+  success <- doAllExportRoundtripTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. The round trip of the export of systems of contexts."
+      exitWith (SomeTestsFailed ["The round trip of the export of systems of contexts failed!"])
+
 -- | Joining the contexts of a system: an included context contributes its names with a prefix,
 --   and a context that is reached along two paths contributes them once.
 qualifyPropertyTest :: (HasRunner env) => RIO env ()
@@ -166,6 +181,19 @@ storageLayoutTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. Tests of the storage layout."
       exitWith (SomeTestsFailed ["Test of the storage layout failed!"])
+
+-- | A term that needs the join of two concepts with several smallest common
+--   generalisations is ambiguous, with or without MULTITABLE and whatever the
+--   concepts are called (issue #1794).
+ambiguousGeneralisationTest :: (HasRunner env) => RIO env ()
+ambiguousGeneralisationTest = do
+  logInfo "Starting tests of the ambiguous generalisation (two smallest common generalisations)."
+  success <- doAllAmbiguousGeneralisationTests
+  if success
+    then logInfo "\x2705 Passed."
+    else do
+      logError "\x2757\x2757\x2757 Failed. Tests of the ambiguous generalisation."
+      exitWith (SomeTestsFailed ["Test of the ambiguous generalisation failed!"])
 
 -- | The rules of an ENFORCE statement say which relation they maintain and whether
 --   they add or remove pairs (issue #1762), for the set-based repair in the runtime.
