@@ -227,6 +227,57 @@ It checks the types across both contexts.
 The register can still be compiled by itself with `ampersand check registry.adl`,
 and the result is the same as before: being included changes nothing for the included context.
 
+## Exporting the system
+
+`ampersand export` writes the compiled system back as script text.
+
+```bash
+ampersand export permits.adl
+```
+
+The file `export.adl` holds both contexts, each in a block of its own,
+preceded by the statement that says which context includes which.
+Each context declares its own things without a prefix, as its script does.
+
+```text
+CONTEXT Permits INCLUDES Registry
+CONTEXT Permits  IN ENGLISH REST
+RULE located  : applicant[Permit*Registry.Person] |- applicant[Permit*Registry.Person];Registry.address[Registry.Person*Registry.Address];Registry.address[Registry.Person*Registry.Address]~
+MEANING IN ENGLISH MARKDOWN
+{+
+Every applicant has a home address in the register.
++}
+RELATION address[Permit*Address]  [UNI]
+RELATION applicant[Permit*Registry.Person]  [UNI, TOT]
+ROLE Clerk MAINTAINS located
+POPULATION applicant[Permit*Registry.Person] CONTAINS [( "permit1" , "p1" )
+                                                      ,( "permit2" , "p2" )]
+POPULATION address[Permit*Address] CONTAINS [( "permit1" , "Harbour Road 12" )]
+ENDCONTEXT
+INTERFACE  Permits  ON Permits FOR Clerk : "_SESSION"[SESSION];V [SESSION*Permit] cRud
+BOX   <FORM>  ["applicant": applicant[Permit*Registry.Person];Registry.name[Registry.Person*Registry.Name] cRud
+               ,"site": address[Permit*Address] cRUd
+               ,"home address": applicant[Permit*Registry.Person];Registry.address[Registry.Person*Registry.Address] cRud
+               ]
+CONTEXT Registry  IN ENGLISH REST
+RELATION address[Person*Address]  [UNI]
+RELATION name[Person*Name]  [UNI, TOT]
+POPULATION name[Person*Name] CONTAINS [( "p1" , "Peter" )
+                                      ,( "p2" , "Melissa" )]
+POPULATION address[Person*Address] CONTAINS [( "p1" , "Main Street 1" )]
+ENDCONTEXT
+```
+
+The compiler reads this file as the system it compiled.
+A population, a classification, a purpose, an `ENFORCE` or a `ROLE ... MAINTAINS` stays in the context that wrote it,
+so `ampersand check --context Registry export.adl` gives the register as before.
+A system with two contexts of one name, such as `old` and `new` in a migration, is exported as a file per context,
+`export.adl` for the compiled context and `export.old.adl` and `export.new.adl` beside it.
+
+The export holds what the compiled system holds.
+The interfaces of a context on a database of its own are not in it,
+and the pairs that two contexts both write for one relation are written together, with the context that declares the relation.
+
 ## Interfaces on a context
 
 An interface stands outside every `CONTEXT` block, and the word `ON` names the context it runs on.
