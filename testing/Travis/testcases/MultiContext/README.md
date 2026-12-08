@@ -14,6 +14,9 @@ under the name of the included context or its alias as a prefix.
 | `invariantViolations/` | Scripts whose population violates an invariant of an included context. | `ampersand check` has to refuse each of them (exit 10). |
 | `shouldFailAsContext/` | A system in which one context other than the first cannot be compiled. | `ampersand check --context Town` has to refuse it (exit 10). |
 
+Besides, `stack test` exports every script in `shouldSucceed/` with `ampersand export`, reads the export back, and requires the same compiled context,
+from the first context and from every included one on its own (DC-28, `Ampersand.Test.MultiContext.ExportRoundtripTests`).
+
 ## What each case guards
 
 | Case | What it guards |
