@@ -2322,7 +2322,8 @@ term2Expr env ci mConstraintCpt term =
         --   in which they can come together, and the ways to choose one.
         ambiguityMessage :: Text -> Term TermPrim -> (Text, Term TermPrim, A_Concept) -> (Text, Term TermPrim, A_Concept) -> Text -> [A_Concept] -> [Text] -> Text
         ambiguityMessage kind whole (sideA, a, ca) (sideB, b, cb) explanation candidates inTerm =
-          T.intercalate "\n  "
+          T.intercalate
+            "\n  "
             ( [ "Ambiguity in the " <> kind <> " " <> showP whole <> ".",
                 "The " <> sideA <> " of " <> showP a <> " is " <> tshow ca <> " and the " <> sideB <> " of " <> showP b <> " is " <> tshow cb <> ".",
                 explanation,
