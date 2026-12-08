@@ -22,27 +22,9 @@ module Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests
   )
 where
 
-import Ampersand.ADL1.P2A_Converters (pCtx2aCtx)
 import Ampersand.Basics
-import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.Parsing (parseCtx)
-import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
-import Ampersand.Types.Config (HasRunner, extendWith)
-import qualified RIO.NonEmpty as NE
-import qualified RIO.Text as T
-
--- | What the type checker has to say about a model.
-data Verdict
-  = -- | The model has no type error.
-    Accepted
-  | -- | The model has a type error, and its message contains each of these texts and none of the texts after them.
-    Rejected [Text] [Text]
-
-data Case = Case
-  { caseLabel :: Text,
-    caseModel :: [Text],
-    caseExpect :: Verdict
-  }
+import Ampersand.Test.TypeChecker.Cases (Case (..), Verdict (..), runCases)
+import Ampersand.Types.Config (HasRunner)
 
 -- | The message of an ambiguity contains these texts, for the two candidates @c1@ and @c2@.
 ambiguous :: Text -> Text -> Text -> Verdict
@@ -154,36 +136,4 @@ cases =
        ]
 
 doAllAmbiguousGeneralisationTests :: (HasRunner env) => RIO env Bool
-doAllAmbiguousGeneralisationTests = and <$> mapM runCase cases
-
-runCase :: (HasRunner env) => Case -> RIO env Bool
-runCase c = do
-  let fileName = "AmbiguousGeneralisationTest.adl"
-  extendWith (defFSpecGenOpts (fileName NE.:| [])) $ case parseCtx fileName (T.unlines (caseModel c)) of
-    Errors es -> failWith ("could not be parsed: " <> tshow (NE.toList es))
-    Checked (pCtx, _) _ -> do
-      env <- ask
-      case (pCtx2aCtx env pCtx, caseExpect c) of
-        (Checked _ _, Accepted) -> pass
-        (Checked _ _, Rejected _ _) -> failWith "the model was accepted"
-        (Errors es, Accepted) -> failWith ("the model was rejected: " <> tshow (NE.toList es))
-        (Errors es, Rejected present absent) ->
-          let msg = tshow (NE.toList es)
-           in case ([t | t <- present, not (t `T.isInfixOf` msg)], [t | t <- absent, t `T.isInfixOf` msg]) of
-                ([], []) -> pass
-                (missing, unwanted) ->
-                  failWith
-                    ( "the message misses "
-                        <> tshow missing
-                        <> " and contains "
-                        <> tshow unwanted
-                        <> ": "
-                        <> msg
-                    )
-  where
-    pass = do
-      logInfo . display $ "✅ Passed: " <> caseLabel c
-      pure True
-    failWith msg = do
-      logError . display $ "❗❗❗ Failed: " <> caseLabel c <> ": " <> msg
-      pure False
+doAllAmbiguousGeneralisationTests = runCases cases
