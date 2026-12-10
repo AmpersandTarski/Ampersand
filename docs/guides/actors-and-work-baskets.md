@@ -296,11 +296,35 @@ RULE fourEyes : approvedBy /\ requestedBy |- -V
 MEANING "Nobody approves their own purchase request."
 ```
 
-An employee who is also an approver may still see their own request in the basket.
-When they tick `Approved`, the application records them in `approvedBy`,
-and finds them in `requestedBy` as well.
+When an employee who is also an approver ticks `Approved` for their own request,
+the application records them in `approvedBy`, and finds them in `requestedBy` as well.
 It records before it checks the invariants of the transaction,
 so `fourEyes` is violated and the application refuses the approval.
+
+That employee should not take their own request from the basket either,
+because then it lies with someone who may not approve it, and the other approvers no longer see it.
+A second invariant keeps a violation of `approved` away from its requester,
+so the application refuses such a `take`:
+
+```text no-check
+RULE notWithRequester : I[VIOLATION OF approved];liesWith /\ src;requestedBy |- -V
+MEANING "A request that awaits approval never lies with the person who made it."
+```
+
+The basket can leave out one's own requests as well, with a difference in the term of the interface:
+
+```text no-check
+INTERFACE Basket ON Purchases FOR Approver :
+  ("_SESSION";V[SESSION*ACTOR];"approved";liesWith~ - "_SESSION";sessionActor;requestedBy~;src~)
+  ;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request"  : src        cRud
+  , "Amount"   : src;amount cRud
+  , "Take"     : take       cRUd
+  , "Give to"  : liesWith   cRUd
+  ]
+```
+
+The term subtracts from the basket of `approved` the violations of the requests that the actor of the session made.
 
 ## Summary
 
