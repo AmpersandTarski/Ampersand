@@ -115,11 +115,21 @@ When a violation of rule `r` arises, the application places it once, with the fi
 1. the actor that the term after `TO` gives for the violation, if it gives exactly one,
    and that actor is a basket or a user who may take a role that maintains `r`;
 2. the causer, if the causer may take a role that maintains `r`;
-3. the basket of a role that maintains `r`.
+3. the basket of the role that maintains `r`.
+
+When more than one role maintains `r`, step 3 has more than one basket to choose from.
+This design does not yet say which one it takes.
 
 A user may take a role if the token of their last login held it.
 After the placement, `liesWith` changes only when someone or something writes it,
-in an interface, an `ENFORCE` statement, or an ExecEngine rule.
+in an interface or an ExecEngine rule.
+An `ENFORCE` statement on `liesWith` would place a violation again at every change of its term,
+so it would undo every move that a user makes; the compiler refuses it.
+
+A violation always lies with a basket or with a user who may take a role that maintains its rule.
+The application refuses a transaction that moves a violation to any other actor.
+When a user logs in with a token that no longer holds such a role,
+the violations that lie with that user go to the basket of the role.
 
 #### Who sees a violation
 
@@ -130,7 +140,7 @@ An anonymous session sees what lies in the basket of its role.
 ## What a script may write
 
 The application alone creates and removes atoms of `VIOLATION`, and writes `src`, `tgt` and `causer`.
-A script may write `liesWith`, `draws`, and relations of its own that have `ACTOR` or a `VIOLATION OF r` as source or target.
+A script may write `liesWith` (but not with `ENFORCE`), `draws`, and relations of its own that have `ACTOR` or a `VIOLATION OF r` as source or target.
 A pair in a relation of the script with a violation in it disappears with that violation.
 
 ## Restrictions
@@ -138,5 +148,7 @@ A pair in a relation of the script with a violation in it disappears with that v
 - The compiler refuses `TO` after a role that is `ExecEngine`.
 - The compiler refuses a term after `TO` whose type is not `[VIOLATION OF r*ACTOR]`.
 - A process rule that refers to violations refers only to violations of other rules.
+  A term such as `liesWith` without a narrower type ranges over the violations of every process rule, its own included,
+  so a process rule uses it only after `I[VIOLATION OF s]` for another rule `s`.
   The compiler refuses a cycle in which a process rule depends on its own violations, directly or through other process rules,
   because each new violation would change the rule that made it.

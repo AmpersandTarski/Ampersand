@@ -51,6 +51,17 @@ ROLE Approver MAINTAINS approved
 ENDCONTEXT
 
 FRONTEND Office ON Purchases FOR Employee, Approver
+
+INTERFACE NewRequest ON Purchases FOR Employee : "_SESSION";V[SESSION*Request] CRud BOX <TABLE>
+  [ "Request" : I      cRud
+  , "Amount"  : amount cRUd
+  ]
+
+INTERFACE Approve ON Purchases FOR Approver : "_SESSION";V[SESSION*Request] cRud BOX <TABLE>
+  [ "Request"     : I          cRud
+  , "Amount"      : amount     cRud
+  , "Approved by" : approvedBy cRUd
+  ]
 ```
 
 Both rules are process rules, because a role maintains them.
@@ -137,11 +148,14 @@ INTERFACE MyApprovals ON Purchases FOR Approver :
   "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
   [ "Request"      : src          cRud
   , "Amount"       : src;amount   cRud
-  , "Requested by" : causer       cRud
+  , "Requested by" : src;requestedBy cRud
   ]
 ```
 
 The term reads from the session to its actor, and from the actor to the violations that lie with them.
+The requester is taken from the request and not from `causer`:
+the causer of a violation is whoever made it arise last,
+which is the approver if an approver withdraws an approval.
 The same interface with `V[SESSION*ACTOR];"Approver"` in place of `sessionActor`
 shows what lies in the basket of `Approver`.
 

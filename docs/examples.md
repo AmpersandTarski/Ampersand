@@ -374,6 +374,8 @@ The violation of Dune comes from the initial population, so nobody caused it,
 and it lies in the work basket of Librarian, which every librarian sees.
 A loan that a librarian enters later lies with that librarian alone;
 the guide [Who gets which work](./guides/actors-and-work-baskets.md) explains how.
+That guide describes a design that Ampersand does not implement yet;
+until then, every librarian sees every violation of `hasCard`.
 
 In the prototype, the menu behind the three dots at the top right has **Roles**, where you choose **Librarian**.
 The page `http://localhost:8080/signals` then lists one violation of the rule `hasCard`, and opened it reads:

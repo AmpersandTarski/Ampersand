@@ -856,7 +856,8 @@ A statement with `TO` names one rule, because the type of the term depends on th
 
 A violation of a process rule is a piece of work for one actor.
 It lies with the actor who caused it, with a work basket of the role, or with the actor that the term after `TO` gives.
-The concepts `ACTOR` and `VIOLATION` and the placement of violations are described in [Actors and violations](./actors-and-violations.md).
+The concepts `ACTOR` and `VIOLATION` and the placement of violations are described in [Actors and violations](./actors-and-violations.md),
+a design that Ampersand does not implement yet; until then, every user in a role that maintains a rule sees all of its violations.
 `ROLE ExecEngine MAINTAINS <rule>` makes a rule an automated rule instead, which the ExecEngine keeps true; it takes no `TO`.
 
 ## Role hierarchies {#role-hierarchies}
