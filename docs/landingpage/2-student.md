@@ -176,7 +176,7 @@ One folder for your scripts, one editor window on that folder, and an assistant'
 Pull the `ampersandtarski/ampersand` Docker image and run it with `docker run`, mounting your project directory. You get the compiler with zero local installation. [Learn more →](../docker/1-compiler.md)
 
 **How do I deploy and run my Ampersand prototype using Docker?**
-Let the compiler image write the Docker files with `ampersand deploy`, then run `docker compose up -d --build` and `./install.sh`, and open `http://localhost:8080`. Docker is the only thing you install. [Learn more →](../guides/deploying-your-prototype.md)
+Follow the [project-template quickstart](https://github.com/AmpersandTarski/project-template#run-enrollment) to run Enrollment locally or in GitHub Codespaces. To build an example from an empty folder, see [Deploying your prototype](../guides/deploying-your-prototype.md).
 
 **My deployed application looks empty or shows a database error — what did I miss?**
 Run `./install.sh` in the folder `deploy`, or choose **Installer** on the home page of the application and then **Reinstall** under *With default population*. That creates the tables and loads the population of your script. [Learn more →](../guides/deploying-your-prototype.md)
