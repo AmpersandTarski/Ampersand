@@ -64,6 +64,7 @@ module Ampersand.Core.AbstractSyntaxTree
     ShowWithAliases (..),
     Meaning (..),
     A_RoleRule (..),
+    A_Records (..),
     RoleRules,
     A_RoleIsa (..),
     RoleHierarchy,
@@ -312,7 +313,9 @@ data A_Context = ACtx
     ctxmetas :: ![MetaData],
     ctxInfo :: !ContextInfo,
     -- | All user defined enforcement rules in this context, but outside patterns.
-    ctxEnforces :: ![AEnforce]
+    ctxEnforces :: ![AEnforce],
+    -- | The terms after RECORDS of the relations of this context, those in its patterns included (issue #1802).
+    ctxRecords :: ![A_Records]
   }
   deriving (Typeable, Show)
 
@@ -475,9 +478,26 @@ type RoleRules = Set.Set A_RoleRule
 data A_RoleRule = A_RoleRule
   { arPos :: !Origin,
     arRole :: !Role,
-    arRule :: !Name -- the name of the rule
+    arRule :: !Name, -- the name of the rule
+
+    -- | The term after TO (issue #1802): for a violation of the rule, the actor that a new violation is placed with.
+    --   A rule has one such term, whichever of its MAINTAINS statements states it, so every role rule of the rule has it.
+    arTo :: !(Maybe Expression)
   }
   deriving (Show, Ord, Eq)
+
+-- | The term after RECORDS of a relation (issue #1802):
+--   the application records the actor of the session for every atom that enters the domain of the term.
+--   It stands in the context and not in the relation, because the term is typed with the relations of the context.
+data A_Records = A_Records
+  { arcPos :: !Origin,
+    arcRel :: !Relation,
+    arcTerm :: !Expression
+  }
+  deriving (Show)
+
+instance Traced A_Records where
+  origin = arcPos
 
 instance Traced A_RoleRule where
   origin = arPos

@@ -1,0 +1,14 @@
+CONTEXT ToWithTwoTerms IN ENGLISH
+PURPOSE CONTEXT ToWithTwoTerms
+{+ The compiler refuses this script (issue #1802). A new violation is placed once, so a rule has one term after TO, also when two statements maintain it. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+ROLE Approver MAINTAINS approved TO src;approver
+ROLE Manager MAINTAINS approved TO V[VIOLATION OF approved*ACTOR];"approved"
+
+ENDCONTEXT

@@ -1,0 +1,32 @@
+CONTEXT Widths IN ENGLISH
+PURPOSE CONTEXT Widths
+{+ A process rule whose two sides have sources of different width (issue #1802): the violations of such a rule
+have the wider source, and the atoms of its violations and the actor that a relation records follow that. +}
+
+CLASSIFY Manager ISA Employee
+RELATION leads[Manager*Team]
+RELATION memberOf[Employee*Team]
+RELATION isSenior[Manager*Manager] [PROP]
+
+RULE sameTeams : leads = memberOf
+MEANING "The teams someone leads are the teams they are a member of."
+ROLE Hr MAINTAINS sameTeams
+
+RULE seniorsLead : isSenior |- leads;leads~
+MEANING "A senior manager leads a team."
+ROLE Hr MAINTAINS seniorsLead TO src;notedBy
+
+RULE leadersAreMembers : leads |- memberOf
+ROLE Hr MAINTAINS leadersAreMembers
+
+-- The term has a source that is narrower than the source of the relation.
+RELATION notedBy[Employee*ACTOR] [UNI] RECORDS leads
+
+POPULATION leads CONTAINS [ ("m1", "t1") ]
+POPULATION memberOf CONTAINS [ ("e1", "t1") ]
+ENDCONTEXT
+
+INTERFACE Work ON Widths FOR Hr : "_SESSION";sessionActor;liesWith~;I[VIOLATION OF sameTeams] cRud BOX <TABLE>
+  [ "Who"  : src cRud
+  , "Team" : tgt cRud
+  ]

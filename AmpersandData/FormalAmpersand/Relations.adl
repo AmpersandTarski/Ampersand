@@ -52,6 +52,8 @@ RELATION FormalAmpersand.decprM[FormalAmpersand.Relation*FormalAmpersand.String]
 MEANING "The infix of the pragma of a relation."
 RELATION FormalAmpersand.decprR[FormalAmpersand.Relation*FormalAmpersand.String] [UNI]
 MEANING "The suffix of the pragma of a relation."
+RELATION FormalAmpersand.records[FormalAmpersand.Relation*FormalAmpersand.Term] [UNI]
+MEANING "The term after RECORDS of a relation: the application records the actor of the session in the relation for every atom that enters the domain of this term."
 REPRESENT FormalAmpersand.String TYPE BIGALPHANUMERIC
 --HJO,20150420, uitgezet, vanwege gebruik van Atoms.adl: RULE EntityIntegrityRelation LABEL "entity integrity of relation" : left;left~ /\ right;right~ /\ in;in~ |- I
 --HJO,20150420, uitgezet, vanwege gebruik van Atoms.adl: MEANING "There cannot be two relationships in the population of a relation with the same source and same target."

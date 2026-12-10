@@ -141,9 +141,9 @@ instance Pretty MetaData where
 
 -- | A role is written after ROLE and a service after SERVICE, so a statement that has both becomes two.
 instance Pretty P_RoleRule where
-  pretty (Maintain _ roles rules) =
+  pretty (Maintain _ roles rules placement) =
     vsep
-      [ text keyword <+> listOf1 rs <+> text "MAINTAINS" <+> commas (NE.toList . fmap pretty $ rules)
+      [ text keyword <+> listOf1 rs <+> text "MAINTAINS" <+> commas (NE.toList . fmap pretty $ rules) <> maybe empty (\t -> text " TO" <+> pretty t) placement
         | (keyword, Just rs) <-
             [ ("ROLE", NE.nonEmpty (NE.filter (not . rlIsService) roles)),
               ("SERVICE", NE.nonEmpty (NE.filter rlIsService roles))
@@ -189,11 +189,12 @@ instance Pretty P_Pattern where
       <+\> text "ENDPATTERN"
 
 instance Pretty P_Relation where
-  pretty (P_Relation nm sign lbl prps dflts pragma mean _) =
+  pretty (P_Relation nm sign lbl prps dflts pragma mean records _) =
     text "RELATION"
       <+> (text . T.unpack . printedName) nm
       <> pretty sign <~> lbl
       <+> props
+      <> maybe empty (\t -> text " RECORDS" <+> pretty t) records
       <+> defaults
       <> maybe empty (\p -> empty <+\> pretty p) pragma
       <> (if null mean then empty else empty <+\> prettyhsep mean)
@@ -468,7 +469,9 @@ instance Pretty PMessage where
   pretty (PMessage markup) = text "MESSAGE" <~> markup
 
 instance Pretty P_Concept where
-  pretty (PCpt nm) = pretty nm
+  pretty (PCpt nm) = case violationRuleOf nm of
+    Just ruleName -> text "VIOLATION OF" <+> (text . T.unpack) ruleName
+    Nothing -> pretty nm
   pretty P_ONE = text "ONE"
 
 instance Pretty P_Sign where

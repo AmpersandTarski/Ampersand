@@ -1,0 +1,13 @@
+CONTEXT RecordsOfWrongSource IN ENGLISH
+PURPOSE CONTEXT RecordsOfWrongSource
+{+ The compiler refuses this script (issue #1802). The term after RECORDS has the source concept of its relation as its source. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS I[Amount]
+
+ENDCONTEXT
