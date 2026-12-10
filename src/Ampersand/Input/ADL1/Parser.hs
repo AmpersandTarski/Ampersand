@@ -1222,7 +1222,7 @@ pRoleStatement =
         )
   where
     build :: Origin -> NE.NonEmpty Role -> Either (NE.NonEmpty Name, Maybe (Term TermPrim)) Role -> Either P_RoleRule P_RoleIsa
-    build orig roles (Left (rules, to)) = Left (Maintain orig roles rules to)
+    build orig roles (Left (rules, placement)) = Left (Maintain orig roles rules placement)
     build orig roles (Right gen) = Right (P_RoleIsa orig roles gen)
 
 --- ServiceRule ::= 'SERVICE' RoleList 'MAINTAINS' ADLidList ('TO' Term)?

@@ -141,9 +141,9 @@ instance Pretty MetaData where
 
 -- | A role is written after ROLE and a service after SERVICE, so a statement that has both becomes two.
 instance Pretty P_RoleRule where
-  pretty (Maintain _ roles rules to) =
+  pretty (Maintain _ roles rules placement) =
     vsep
-      [ text keyword <+> listOf1 rs <+> text "MAINTAINS" <+> commas (NE.toList . fmap pretty $ rules) <> maybe empty (\t -> text " TO" <+> pretty t) to
+      [ text keyword <+> listOf1 rs <+> text "MAINTAINS" <+> commas (NE.toList . fmap pretty $ rules) <> maybe empty (\t -> text " TO" <+> pretty t) placement
         | (keyword, Just rs) <-
             [ ("ROLE", NE.nonEmpty (NE.filter (not . rlIsService) roles)),
               ("SERVICE", NE.nonEmpty (NE.filter rlIsService roles))

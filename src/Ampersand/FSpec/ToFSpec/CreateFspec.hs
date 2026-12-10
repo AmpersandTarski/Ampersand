@@ -97,7 +97,7 @@ createFspec =
       rootFiles <- view rootFileL
       -- the P_Context of the user's sourceFile, with what the compiler adds for relaxed invariants
       -- and for violations that lie with an actor (issue #1802)
-      (>>= addViolationAtoms env machinery) . (>>= hardenRelaxedInvariants env) . snd <$> parseFilesTransitive rootFiles
+      (addViolationAtoms env machinery <=< hardenRelaxedInvariants env <=< snd) <$> parseFilesTransitive rootFiles
     pContext <-
       case recipe of
         Standard -> pure userScript

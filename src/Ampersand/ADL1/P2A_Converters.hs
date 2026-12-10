@@ -1102,7 +1102,9 @@ pCtx2aCtx
           Nothing -> mostLiberalCruds (Origin "Default for Cruds") Nothing
           Just (P_Cruds org userCrud)
             | recorded && any (`elem` ['C', 'U', 'D']) (T.unpack (text1ToText userCrud)) ->
-                Errors . pure . CTXE org
+                Errors
+                  . pure
+                  . CTXE org
                   $ "The relation "
                   <> maybe "" (\(_, rel, _, _) -> fullName rel) (getExpressionRelation expr)
                   <> " records who did something, and nothing but the application writes it. So a field on it has no C, U or D."
