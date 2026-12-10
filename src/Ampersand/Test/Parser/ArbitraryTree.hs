@@ -401,7 +401,7 @@ genRuleTerm :: Gen (Term TermPrim)
 genRuleTerm = sized (genTerm 0) -- accepts both pTerm and pRule.
 
 genNonRuleTerm :: Gen (Term TermPrim)
-genNonRuleTerm = genNonRuleTerm -- only accepts pTerm, no pRule.
+genNonRuleTerm = sized (genTerm 1) -- only accepts pTerm, no pRule.
 
 instance Arbitrary (PairViewTerm TermPrim) where
   arbitrary = PairViewTerm <$> arbitrary

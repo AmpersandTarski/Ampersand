@@ -1225,7 +1225,7 @@ pRoleStatement =
     build orig roles (Left (rules, to)) = Left (Maintain orig roles rules to)
     build orig roles (Right gen) = Right (P_RoleIsa orig roles gen)
 
---- ServiceRule ::= 'SERVICE' RoleList 'MAINTAINS' ADLidList
+--- ServiceRule ::= 'SERVICE' RoleList 'MAINTAINS' ADLidList ('TO' Term)?
 -- TODO: Rename the RoleRule to RoleMantains.
 pServiceRule :: AmpParser P_RoleRule
 pServiceRule =
@@ -1239,7 +1239,8 @@ pServiceRule =
     )
     <*> pNameWithoutLabel RuleName
     `sepBy1` pComma
-    <*> pure Nothing
+    -- A service maintains a rule as a role does, so its statement places new violations in the same way (issue #1802).
+    <*> pMaybe (pPositionalWord "TO" *> pTerm)
 
 --- Role ::= ADLid (LABEL doublequotedstring)?
 --- RoleList ::= Role (',' Role)*

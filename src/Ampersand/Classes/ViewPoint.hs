@@ -231,5 +231,6 @@ roleRuleFromEnforceRule x = Set.fromList . map mkRoleRule . enfRules $ x
                 rlLbl = Nothing,
                 rlIsService = False
               },
-          arRule = name rul
+          arRule = name rul,
+          arTo = Nothing
         }

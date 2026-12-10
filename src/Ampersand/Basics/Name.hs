@@ -131,9 +131,15 @@ try2Name typ txt =
       where
         handleFirstChar :: Text -> Text
         handleFirstChar t = case typ of
-          ConceptName -> upCap t -- convert first char to uppercase
+          ConceptName
+            -- The concept VIOLATION OF r holds the name of the rule r, which keeps its case (issue #1802).
+            | isViolationOf -> t
+            | otherwise -> upCap t -- convert first char to uppercase
           RelationName -> unCap t -- convert first char to lowercase
           _ -> t
+        isViolationOf = case parts of
+          h : _ : _ -> h == "VIOLATION"
+          _ -> False
 
 -- | This function checks if a text is a proper Namepart. There are three possible outcomes:
 --   * Right NamePart. The text is a proper NamePart.

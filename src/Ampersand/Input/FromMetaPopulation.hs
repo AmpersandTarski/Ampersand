@@ -212,6 +212,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
       let pragma = case (image "decprL" "Relation" "String" rel, image "decprM" "Relation" "String" rel, image "decprR" "Relation" "String" rel) of
             ([], [], []) -> Nothing
             (l, m, r) -> Just (Pragma OriginAtlas (T.concat l) (T.concat m) (T.concat r))
+      records <- traverse (term ("the term after RECORDS of relation " <> nmText)) (one "records" "Relation" "Term" rel)
       pure
         ( rel,
           P_Relation
@@ -222,7 +223,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
               dec_defaults = [],
               dec_pragma = pragma,
               dec_Mean = meaning <$> L.sort (image "decMean" "Relation" "Meaning" rel),
-              dec_records = Nothing,
+              dec_records = records,
               dec_pos = originOf "Relation" rel
             }
         )
@@ -322,7 +323,9 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     roleRule (rol, rul) = do
       rl <- role rol
       rnm <- toName RuleName (fromMaybe rul (one "name" "Rule" "RuleName" rul))
-      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []) Nothing)
+      -- The term after TO belongs to the rule, so every statement for the rule states it.
+      placement <- traverse (term ("the term after TO of rule " <> fullName rnm)) (one "placement" "Rule" "Term" rul)
+      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []) placement)
     roleIsa :: (Text, Text) -> Guarded P_RoleIsa
     roleIsa (spc, gen) = do
       s <- role spc

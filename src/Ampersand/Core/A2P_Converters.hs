@@ -38,9 +38,9 @@ aCtx2pCtx ctx =
       ctx_pos = ctxpos ctx,
       ctx_lang = Just $ ctxlang ctx,
       ctx_markup = Just $ ctxmarkup ctx,
-      ctx_pats = map aPattern2pPattern . ctxpats $ ctx,
+      ctx_pats = [pat {pt_dcs = map withRecords (pt_dcs pat)} | pat <- map aPattern2pPattern (ctxpats ctx)],
       ctx_rs = map aRule2pRule . toList . ctxrs $ ctx,
-      ctx_ds = map aRelation2pRelation . toList . ctxds $ ctx,
+      ctx_ds = map (withRecords . aRelation2pRelation) . toList . ctxds $ ctx,
       ctx_cs = map aConcDef2pConcDef $ ctxcdsOutPats ctx,
       ctx_ks = map aIdentityDef2pIdentityDef . ctxks $ ctx,
       ctx_rrules = map aRoleRule2pRoleRule . Set.toList . ctxrrules $ ctx,
@@ -54,6 +54,19 @@ aCtx2pCtx ctx =
       ctx_metas = ctxmetas ctx,
       ctx_enfs = map aEnforce2pEnforce . ctxEnforces $ ctx
     }
+  where
+    -- A relation gets the term after RECORDS that the context keeps for it (issue #1802).
+    withRecords :: P_Relation -> P_Relation
+    withRecords d =
+      d
+        { dec_records =
+            listToMaybe
+              [ aExpression2pTermPrim (arcTerm r)
+                | r <- ctxRecords ctx,
+                  decnm (arcRel r) == dec_nm d,
+                  aSign2pSign (decsgn (arcRel r)) == dec_sign d
+              ]
+        }
 
 aEnforce2pEnforce :: AEnforce -> P_Enforce TermPrim
 aEnforce2pEnforce enf@(AEnforce orig _ _ rel op expr _ _ _) =
@@ -188,7 +201,7 @@ aRoleRule2pRoleRule rr =
     { pos = arPos rr,
       mRoles = arRole rr NE.:| [],
       mRules = arRule rr NE.:| [],
-      mTo = Nothing
+      mTo = aExpression2pTermPrim <$> arTo rr
     }
 
 aViewDef2pViewDef :: ViewDef -> P_ViewDef

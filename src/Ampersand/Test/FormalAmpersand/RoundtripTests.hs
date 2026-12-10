@@ -27,6 +27,7 @@ import Ampersand.Core.ShowAStruct (AStruct (showA))
 import Ampersand.FSpec.FSpec (violationsOfInvariants)
 import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.ToFSpec.CreateFspec (MetaModel (..), grindInto)
+import Ampersand.FSpec.ToFSpec.ViolationAtoms (Machinery (..), addViolationAtoms)
 import Ampersand.FSpec.Transformers (transformersFormalAmpersand)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
 import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, metaPopulation, restoreContext)
@@ -77,8 +78,9 @@ outcomeOf file = do
     -- The script is read as the compiler reads it, so that the statements outside the context,
     -- such as INTERFACE ... ON and FRONTEND, are part of it.
     (_, parsed) <- parseFilesTransitive (Roots (file NE.:| []))
+    -- A script that uses actors gets its built-in concepts and relations, as the compiler gives them (issue #1802).
     let compile pCtx = do
-          aCtx <- pCtx2aCtx env pCtx
+          aCtx <- addViolationAtoms env Declarations pCtx >>= pCtx2aCtx env
           pure (aCtx, metaPopulation (transformersFormalAmpersand (makeFSpec env aCtx)))
         errorsOf es = T.intercalate "; " (tshow <$> NE.toList es)
     pure $ case parsed >>= compile of
@@ -100,7 +102,7 @@ faRuleViolations :: (HasRunner env) => FilePath -> RIO env [Text]
 faRuleViolations file = extendWith (defFSpecGenOpts (file NE.:| [])) $ do
   env <- ask
   (_, parsed) <- parseFilesTransitive (Roots (file NE.:| []))
-  case parsed >>= pCtx2aCtx env of
+  case parsed >>= addViolationAtoms env Declarations >>= pCtx2aCtx env of
     Errors _ -> pure [] -- the round trip reports a script that does not compile
     Checked aCtx _ -> do
       formalAmpersand <- parseFormalAmpersand

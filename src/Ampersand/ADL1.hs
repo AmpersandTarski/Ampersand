@@ -59,6 +59,7 @@ import Ampersand.Core.AbstractSyntaxTree
     A_Context (..),
     A_RoleIsa (..),
     A_RoleRule (..),
+    A_Records (..),
     BoxItem (..),
     Conjunct (..),
     ContextInfo (..),

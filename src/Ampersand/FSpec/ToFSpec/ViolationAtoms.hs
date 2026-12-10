@@ -80,12 +80,12 @@ addViolationAtoms env machinery pCtx
           restricted <- traverse restrict signed
           pure (replaceRules restricted declared `mergeContexts` rules)
   where
-    allRules :: [P_Rule TermPrim]
-    allRules = ctx_rs pCtx <> concatMap pt_rls (ctx_pats pCtx)
+    scriptRules :: [P_Rule TermPrim]
+    scriptRules = ctx_rs pCtx <> concatMap pt_rls (ctx_pats pCtx)
     allRelations :: [P_Relation]
     allRelations = ctx_ds pCtx <> concatMap pt_dcs (ctx_pats pCtx)
-    allRoleRules :: [P_RoleRule]
-    allRoleRules = ctx_rrules pCtx <> concatMap pt_RRuls (ctx_pats pCtx)
+    scriptRoleRules :: [P_RoleRule]
+    scriptRoleRules = ctx_rrules pCtx <> concatMap pt_RRuls (ctx_pats pCtx)
     allRoleIsas :: [P_RoleIsa]
     allRoleIsas = ctx_risas pCtx <> concatMap pt_RIsas (ctx_pats pCtx)
     allEnforces :: [P_Enforce TermPrim]
@@ -96,7 +96,7 @@ addViolationAtoms env machinery pCtx
     -- A script uses actors when it names ACTOR or VIOLATION, or writes TO or RECORDS.
     usesActors :: Bool
     usesActors =
-      any (isJust . mTo) allRoleRules
+      any (isJust . mTo) scriptRoleRules
         || any (isJust . dec_records) allRelations
         || any builtIn (Set.toList namedConcepts)
       where
@@ -106,7 +106,7 @@ addViolationAtoms env machinery pCtx
     namedConcepts =
       Set.unions
         [ pConcs allRelations,
-          pConcs allRules,
+          pConcs scriptRules,
           pConcs (ctx_ifcs pCtx),
           pConcs (ctx_gs pCtx <> concatMap pt_gns (ctx_pats pCtx)),
           pConcs allPopulations,
@@ -127,13 +127,13 @@ addViolationAtoms env machinery pCtx
       where
         toWithSeveralRules =
           [ CTXE (origin rr) "The term after TO places the violations of one rule, so a MAINTAINS statement with TO names one rule. Write a statement for every rule."
-            | rr <- allRoleRules,
+            | rr <- scriptRoleRules,
               isJust (mTo rr),
               length (mRules rr) > 1
           ]
         toForExecEngine =
           [ CTXE (origin rr) "A rule that the ExecEngine maintains has no violation atoms, because the ExecEngine resolves its violations within the transaction. So a MAINTAINS statement for the role ExecEngine has no TO."
-            | rr <- allRoleRules,
+            | rr <- scriptRoleRules,
               isJust (mTo rr),
               any isExecEngine (mRoles rr)
           ]
@@ -163,11 +163,12 @@ addViolationAtoms env machinery pCtx
 
     -- The process rules of the script, each with all its roles and its one term after TO.
     collectProcessRules :: Guarded [ProcessRule]
-    collectProcessRules = traverse collect (L.nub [r | rr <- allRoleRules, not (all isExecEngine (mRoles rr)), r <- NE.toList (mRules rr)])
+    collectProcessRules = traverse collect (L.nub [r | rr <- scriptRoleRules, not (all isExecEngine (mRoles rr)), r <- NE.toList (mRules rr)])
       where
         collect ruleName =
-          case [(origin rr, t) | rr <- statements, Just t <- [mTo rr]] of
-            (_, _) : (orig, _) : _ -> Errors (pure (CTXE orig ("The rule " <> fullName ruleName <> " has a term after TO in more than one MAINTAINS statement. A new violation is placed once, so one statement has the term.")))
+          -- Several statements may state the term, as an exported script does for every role, as long as it is one term.
+          case L.nubBy ((==) `on` (prettyPrint . snd)) [(origin rr, t) | rr <- statements, Just t <- [mTo rr]] of
+            (_, _) : (orig, _) : _ -> Errors (pure (CTXE orig ("The rule " <> fullName ruleName <> " has different terms after TO in its MAINTAINS statements. A new violation is placed once, so a rule has one such term.")))
             tos ->
               pure
                 ProcessRule
@@ -177,7 +178,7 @@ addViolationAtoms env machinery pCtx
                     prTo = snd <$> listToMaybe tos
                   }
           where
-            statements = [rr | rr <- allRoleRules, ruleName `elem` NE.toList (mRules rr)]
+            statements = [rr | rr <- scriptRoleRules, ruleName `elem` NE.toList (mRules rr)]
 
     -- The signature of every process rule, from the declarations and the process rules alone.
     -- A process rule may range over the violations of other process rules, so the rules are typed in rounds:
@@ -214,7 +215,7 @@ addViolationAtoms env machinery pCtx
         dependencies :: ProcessRule -> [Name]
         dependencies pr =
           [ r
-            | rule <- allRules,
+            | rule <- scriptRules,
               name rule == prName pr,
               PCpt c <- Set.toList (pConcs rule),
               Just ruleText <- [violationRuleOf c],
@@ -225,6 +226,7 @@ addViolationAtoms env machinery pCtx
         skeleton names =
           pCtx
             { ctx_pats = map bare (ctx_pats pCtx),
+              ctx_ds = map plain (ctx_ds pCtx),
               ctx_rs = filter wanted (ctx_rs pCtx),
               ctx_ks = [],
               ctx_rrules = [],
@@ -239,7 +241,8 @@ addViolationAtoms env machinery pCtx
             wanted r = name r `elem` names
             bare pat =
               pat
-                { pt_rls = filter wanted (pt_rls pat),
+                { pt_dcs = map plain (pt_dcs pat),
+                  pt_rls = filter wanted (pt_rls pat),
                   pt_RRuls = [],
                   pt_RIsas = [],
                   pt_ids = [],
@@ -250,7 +253,21 @@ addViolationAtoms env machinery pCtx
                 }
 
     parsed :: FilePath -> [Text] -> Guarded P_Context
-    parsed what statements = fst <$> parseCtx what (T.unlines (["CONTEXT ViolationAtoms"] <> statements <> ["ENDCONTEXT"]))
+    parsed what statements = fresh . fst <$> parseCtx what (T.unlines (["CONTEXT ViolationAtoms"] <> statements <> ["ENDCONTEXT"]))
+
+    -- What the script states already is not stated again, so that an exported script, which states all of it, reads back as it was.
+    -- A relation that the script declares keeps the properties that the compiler gives it, and the meaning that the script gives it.
+    fresh :: P_Context -> P_Context
+    fresh added =
+      added
+        { ctx_ds = [if declaredInScript d then d {dec_Mean = []} else d | d <- ctx_ds added],
+          ctx_reprs = [r | r <- ctx_reprs added, not (all (`elem` representedInScript) (reprcpts r))],
+          ctx_gs = [g | g <- ctx_gs added, (specific g, generics g) `notElem` classifiedInScript]
+        }
+      where
+        declaredInScript d = any (\s -> dec_nm s == dec_nm d && dec_sign s == dec_sign d) allRelations
+        representedInScript = concatMap (NE.toList . reprcpts) (ctx_reprs pCtx <> concatMap pt_Reprs (ctx_pats pCtx))
+        classifiedInScript = [(specific g, generics g) | g <- ctx_gs pCtx <> concatMap pt_gns (ctx_pats pCtx)]
 
     -- What every script with actors has.
     genericDeclarations :: [Text]
@@ -267,17 +284,17 @@ addViolationAtoms env machinery pCtx
         "MEANING \"The user or work basket that the violation lies with.\"",
         "RELATION take[VIOLATION*VIOLATION] [PROP]",
         "MEANING \"A user who adds a violation to this relation takes that violation.\"",
-        "RELATION PrototypeContext.isUser[ACTOR*ACTOR] [PROP]",
+        "RELATION isUser[ACTOR*ACTOR] [PROP]",
         "MEANING \"An actor that a token yields is a user. Any other actor is a work basket.\"",
-        "RELATION PrototypeContext.actorRoles[ACTOR*PrototypeContext.Role]",
-        "MEANING \"The roles that the token of the last login of a user held.\"",
-        "RELATION PrototypeContext.placed[VIOLATION*ACTOR] [UNI]",
-        "MEANING \"The last actor that the violation lay with at the end of a transaction.\""
+        "RELATION actorRoles[ACTOR*PrototypeContext.Role]",
+        "MEANING \"The roles that the token of the last login of a user held.\""
       ]
 
     genericRules :: [Text]
     genericRules =
-      [ "ROLE ExecEngine MAINTAINS PrototypeContext.takeViolation",
+      [ "RELATION PrototypeContext.placed[VIOLATION*ACTOR] [UNI]",
+        "MEANING \"The last actor that the violation lay with at the end of a transaction.\"",
+        "ROLE ExecEngine MAINTAINS PrototypeContext.takeViolation",
         "RULE PrototypeContext.takeViolation : take[VIOLATION*VIOLATION] |- -V[VIOLATION*VIOLATION]",
         "MEANING \"A violation that a user takes lies with that user.\"",
         "VIOLATION ( TXT \"{EX} InsPair;liesWith;VIOLATION;\", SRC I, TXT \";ACTOR;\", SRC " <> sessionActorFrom "VIOLATION",
@@ -317,9 +334,9 @@ addViolationAtoms env machinery pCtx
     -- Whoever may take a role that maintains the rule. A role stands for itself and for every role that is ISA that role.
     mayMaintain :: ProcessRule -> Text
     mayMaintain pr =
-      "(I[ACTOR] /\\ PrototypeContext.actorRoles;("
+      "(I[ACTOR] /\\ actorRoles[ACTOR*PrototypeContext.Role];("
         <> T.intercalate " \\/ " [tshow (fullName r) <> "[PrototypeContext.Role]" | r <- roles]
-        <> ");PrototypeContext.actorRoles~)"
+        <> ");actorRoles[ACTOR*PrototypeContext.Role]~)"
       where
         roles = closure (map rlName (prRoles pr))
         closure rs = case L.nub [rlName spec | isa <- allRoleIsas, rlName (risaGen isa) `elem` rs, spec <- NE.toList (risaSpecs isa), rlName spec `notElem` rs] of
@@ -328,14 +345,14 @@ addViolationAtoms env machinery pCtx
 
     -- A violation lies with a work basket or with a user who may take a role that maintains its rule.
     eligible :: ProcessRule -> Text
-    eligible pr = "((I[ACTOR] - PrototypeContext.isUser) \\/ " <> mayMaintain pr <> ")"
+    eligible pr = "((I[ACTOR] - isUser[ACTOR*ACTOR]) \\/ " <> mayMaintain pr <> ")"
 
     -- The actor that a new violation is placed with: the actor of the term after TO, else the causer, else the basket of the rule.
     placement :: ProcessRule -> Text
     placement pr = case prTo pr of
       Nothing -> byCauser <> " \\/ (" <> own <> " - " <> dom byCauser <> ");" <> toBasket
-      Just to ->
-        let byTo = "((" <> single (own <> ";(" <> prettyPrint to <> ")") <> ");" <> eligible pr <> ")"
+      Just toTerm ->
+        let byTo = "((" <> single (own <> ";(" <> prettyPrint toTerm <> ")") <> ");" <> eligible pr <> ")"
          in byTo
               <> " \\/ ("
               <> own
@@ -371,13 +388,13 @@ addViolationAtoms env machinery pCtx
     ruleMachinery :: (ProcessRule, Rule) -> [Text]
     ruleMachinery (pr, rule) =
       [ "ROLE ExecEngine MAINTAINS " <> T.intercalate ", " (map generated ["createViolation", "removeViolation", "placeViolation", "keepPlace", "returnViolation"]),
-        "RULE " <> generated "createViolation" <> " : " <> violations rule <> " |- src[" <> sign "src" <> "]~;tgt[" <> sign "tgt" <> "]",
+        "RULE " <> generated "createViolation" <> " : " <> violations rule <> " |- src[" <> srcSign <> "]~;tgt[" <> tgtSign <> "]",
         "MEANING " <> tshow ("Every violation of the rule " <> ruleText <> " is an atom."),
         "VIOLATION ( TXT " <> tshow ("{EX} InsAtom;" <> cptId),
         "          , TXT " <> tshow ("{EX} InsPair;src;" <> cptId <> ";_NEW;" <> fullName (source expr) <> ";") <> ", SRC I",
         "          , TXT " <> tshow ("{EX} InsPair;tgt;" <> cptId <> ";_NEW;" <> fullName (target expr) <> ";") <> ", TGT I",
         "          , TXT \"{EX} InsPair;causer;VIOLATION;_NEW;ACTOR;\", SRC " <> sessionActorFrom (written (source expr)) <> " )",
-        "RULE " <> generated "removeViolation" <> " : " <> own <> " |- src[" <> sign "src" <> "];" <> violations rule <> ";tgt[" <> sign "tgt" <> "]~",
+        "RULE " <> generated "removeViolation" <> " : " <> own <> " |- src[" <> srcSign <> "];" <> violations rule <> ";tgt[" <> tgtSign <> "]~",
         "MEANING " <> tshow ("An atom of a violation of the rule " <> ruleText <> " exists for as long as its violation does."),
         "VIOLATION ( TXT " <> tshow ("{EX} DelAtom;" <> cptId <> ";") <> ", SRC I )",
         "RULE " <> generated "placeViolation" <> " : " <> own <> " |- liesWith;liesWith~",
@@ -399,8 +416,8 @@ addViolationAtoms env machinery pCtx
         cptId = fullName (violationConceptName (prName pr))
         own = "I[" <> violationOf pr <> "]"
         generated prefix = "PrototypeContext." <> prefix <> suffix pr
-        sign "src" = violationOf pr <> "*" <> written (source expr)
-        sign _ = violationOf pr <> "*" <> written (target expr)
+        srcSign = violationOf pr <> "*" <> written (source expr)
+        tgtSign = violationOf pr <> "*" <> written (target expr)
 
     -- The rule that a role sees: the violations that lie with the actor of the session,
     -- with the basket of the rule, or with an actor that the actor of the session draws from.
@@ -444,16 +461,18 @@ addViolationAtoms env machinery pCtx
 
     -- The rules behind RECORDS: when an atom enters the domain of the term, the application records the actor of the session,
     -- and when it leaves the domain, the pair leaves the relation.
+    -- The two rules have the forms @d |- n@ and @n |- d@, in which the oscillation analysis recognises
+    -- that the one inserts and the other deletes on disjoint regions (Ampersand.FSpec.Oscillation, solveBound).
     recordMachinery :: (P_Relation, Term TermPrim) -> [Text]
     recordMachinery (d, term) =
       [ "RELATION " <> noticed <> "[" <> src <> "*" <> src <> "] [PROP]",
         "MEANING " <> tshow ("The application has seen this atom in the domain of the term that " <> relText <> " records."),
         "ROLE ExecEngine MAINTAINS " <> generated "record" <> ", " <> generated "unrecord",
-        "RULE " <> generated "record" <> " : " <> domain <> " - " <> noticedSigned <> " |- -V[" <> src <> "*" <> src <> "]",
+        "RULE " <> generated "record" <> " : " <> domain <> " |- " <> noticedSigned,
         "MEANING " <> tshow ("The relation " <> relText <> " records the actor in whose transaction an atom enters the domain of its term."),
         "VIOLATION ( TXT " <> tshow ("{EX} InsPair;" <> noticed <> ";" <> srcId <> ";") <> ", SRC I, TXT " <> tshow (";" <> srcId <> ";") <> ", SRC I",
         "          , TXT " <> tshow ("{EX} InsPair;" <> relText <> ";" <> srcId <> ";") <> ", SRC I, TXT \";ACTOR;\", SRC " <> sessionActorFrom src <> " )",
-        "RULE " <> generated "unrecord" <> " : " <> noticedSigned <> " - " <> domain <> " |- -V[" <> src <> "*" <> src <> "]",
+        "RULE " <> generated "unrecord" <> " : " <> noticedSigned <> " |- " <> domain,
         "MEANING " <> tshow ("When an atom leaves the domain of the term that " <> relText <> " records, its pair leaves the relation."),
         "VIOLATION ( TXT " <> tshow ("{EX} DelPair;" <> noticed <> ";" <> srcId <> ";") <> ", SRC I, TXT " <> tshow (";" <> srcId <> ";") <> ", SRC I",
         "          , TXT " <> tshow ("{EX} DelPair;" <> relText <> ";" <> srcId <> ";") <> ", SRC I, TXT \";ACTOR;\", SRC " <> relText <> "[" <> src <> "*ACTOR] )"
@@ -474,12 +493,12 @@ addViolationAtoms env machinery pCtx
     probeTo :: P_Context -> (ProcessRule, Rule) -> Guarded ()
     probeTo declared (pr, _) = case prTo pr of
       Nothing -> pure ()
-      Just to ->
+      Just toTerm ->
         probe
           declared
           (prOrigin pr)
           ("The term after TO gives, for a violation of the rule " <> fullName (prName pr) <> ", the actor it lies with, so its type is [" <> violationOf pr <> "*ACTOR].")
-          ("I[" <> violationOf pr <> "];(" <> prettyPrint to <> ") |- V[" <> violationOf pr <> "*ACTOR]")
+          ("I[" <> violationOf pr <> "];(" <> prettyPrint toTerm <> ") |- V[" <> violationOf pr <> "*ACTOR]")
 
     -- The term after RECORDS has the source concept of its relation as source, and the relation has ACTOR as target.
     probeRecords :: P_Context -> (P_Relation, Term TermPrim) -> Guarded ()
@@ -523,7 +542,8 @@ addViolationAtoms env machinery pCtx
     declarationsOf :: P_Context -> P_Context
     declarationsOf ctx =
       ctx
-        { ctx_pats = [pat {pt_rls = [], pt_RRuls = [], pt_RIsas = [], pt_ids = [], pt_vds = [], pt_xps = [], pt_pop = [], pt_enfs = []} | pat <- ctx_pats ctx],
+        { ctx_ds = map plain (ctx_ds ctx),
+          ctx_pats = [pat {pt_dcs = map plain (pt_dcs pat), pt_rls = [], pt_RRuls = [], pt_RIsas = [], pt_ids = [], pt_vds = [], pt_xps = [], pt_pop = [], pt_enfs = []} | pat <- ctx_pats ctx],
           ctx_rs = [],
           ctx_ks = [],
           ctx_rrules = [],
@@ -534,6 +554,11 @@ addViolationAtoms env machinery pCtx
           ctx_pops = [],
           ctx_enfs = []
         }
+
+    -- A relation without its term after RECORDS, for a check that is not about that term:
+    -- the term may range over violation concepts that such a check does not declare yet.
+    plain :: P_Relation -> P_Relation
+    plain d = d {dec_records = Nothing}
 
     capitalise :: Text -> Text
     capitalise t = case T.uncons t of

@@ -222,7 +222,10 @@ instance ConceptStructure A_Context where
         (expressionsIn . ctxvs) ctx,
         (expressionsIn . identityRules) ctx,
         (expressionsIn . proprules) ctx,
-        (expressionsIn . enforceRules) ctx
+        (expressionsIn . enforceRules) ctx,
+        -- the terms after RECORDS and after TO (issue #1802)
+        Set.unions (map (expressionsIn . arcTerm) (ctxRecords ctx)),
+        Set.unions [expressionsIn t | rr <- Set.toList (udefRoleRules ctx), Just t <- [arTo rr]]
       ]
 
 instance ConceptStructure IdentityRule where
