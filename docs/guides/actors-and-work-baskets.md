@@ -136,12 +136,14 @@ A violation lies with the actor who caused it, whenever that actor may work in t
 The same request `r1` also violates `approved`.
 The employee caused that violation too, but cannot approve:
 the token of an employee does not hold the role `Approver`.
-The violation therefore goes to the work basket of `Approver`.
+The violation therefore goes to the work basket of the rule `approved`.
 
-Every role that maintains a rule has a work basket.
+Every process rule has a work basket.
 A basket is an actor that nobody logs in as:
-it holds work until someone in the role takes it.
-Every approver who logs in sees what lies in the basket of `Approver`.
+it holds work until someone takes it.
+Everyone who works in a role that maintains the rule sees what lies in its basket,
+so every approver who logs in sees what lies in the basket of `approved`.
+If a second role maintained `approved` as well, its members would see the same basket.
 When one of them approves `r1`, the violation is gone, for all of them at once.
 
 So far the script is unchanged.
@@ -182,8 +184,8 @@ The term reads from the session to its actor, and from the actor to the violatio
 The requester is taken from the request and not from `causer`:
 the causer of a violation is whoever made it arise last,
 which is the approver if an approver withdraws an approval.
-The same interface with `V[SESSION*ACTOR];"Approver"` in place of `sessionActor`
-shows what lies in the basket of `Approver`.
+The same interface with `V[SESSION*ACTOR];"approved"` in place of `sessionActor`
+shows what lies in the basket of `approved`.
 
 ## Taking work and passing it on
 
@@ -195,7 +197,7 @@ The interface below offers both:
 
 ```text no-check
 INTERFACE Basket ON Purchases FOR Approver :
-  V[SESSION*ACTOR];"Approver";liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
+  V[SESSION*ACTOR];"approved";liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
   [ "Request"  : src        cRud
   , "Amount"   : src;amount cRud
   , "Take"     : take       cRUd
@@ -248,7 +250,7 @@ from the violation to its request, to its region, to the basket of that region.
 A new violation is placed only once, when it arises.
 It goes to the actor or basket that the term gives;
 if the term gives none, to its causer, if the causer may work in the role;
-and otherwise to the basket of the role.
+and otherwise to the basket of the rule.
 After that it stays where it is, until someone moves it.
 
 Who draws from a basket is data as well.
@@ -267,7 +269,7 @@ API ActorClaims ON Purchases : I[ACTOR] BOX
 ENFORCE draws >: memberOf;regionBasket
 ```
 
-An approver sees what lies with them, what lies in the basket of their role,
+An approver sees what lies with them, what lies in the baskets of the rules their role maintains,
 and what lies with any actor they draw from.
 
 ## Standing in for a colleague
@@ -305,7 +307,7 @@ so `fourEyes` is violated and the application refuses the approval.
 | you want                                         | you write                                              |
 | ------------------------------------------------ | ------------------------------------------------------ |
 | the person who caused the work does it           | nothing: this is where a violation lies by default     |
-| a group shares the work                          | nothing: work that its causer cannot do goes to the basket of the role |
+| a group shares the work                          | nothing: work that its causer cannot do goes to the basket of the rule |
 | new work goes straight to a person or a basket   | `ROLE … MAINTAINS … TO <term>`                         |
 | the application records who did something       | `RECORDS <term>` after a relation to `ACTOR`           |
 | people take work and pass it on                  | an interface with the fields `take` and `liesWith`     |

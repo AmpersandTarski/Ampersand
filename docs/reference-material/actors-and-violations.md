@@ -28,7 +28,7 @@ An atom of `ACTOR` is either a user or a work basket.
 - A user is an actor whose atom the application derives from the token that an identity provider issues when the user logs in.
   The atom identifies the user without naming them: the same user gets the same atom in every session.
 - A work basket is an actor that no token yields, so nobody logs in as it.
-  Every role that maintains a rule has a basket, the atom of `ACTOR` with the name of that role.
+  Every process rule has a basket, the atom of `ACTOR` with the name of that rule.
   A script declares further baskets as atoms of `ACTOR`, for instance in a `POPULATION` statement.
 
 The built-in relations of actors are:
@@ -141,10 +141,7 @@ When a violation of rule `r` arises, the application places it once, with the fi
 1. the actor that the term after `TO` gives for the violation, if it gives exactly one,
    and that actor is a basket or a user who may take a role that maintains `r`;
 2. the causer, if the causer may take a role that maintains `r`;
-3. the basket of the role that maintains `r`.
-
-When more than one role maintains `r`, step 3 has more than one basket to choose from.
-This design does not yet say which one it takes.
+3. the basket of `r`.
 
 A user may take a role if the token of their last login held it.
 After the placement, `liesWith` changes only when someone or something writes it,
@@ -155,13 +152,14 @@ so it would undo every move that a user makes; the compiler refuses it.
 A violation always lies with a basket or with a user who may take a role that maintains its rule.
 The application refuses a transaction that moves a violation to any other actor.
 When a user logs in with a token that no longer holds such a role,
-the violations that lie with that user go to the basket of the role.
+the violations that lie with that user go to the baskets of their rules.
 
 #### Who sees a violation
 
 A session with actor `a` that works in role `R` sees a violation `v` of a rule that `R` maintains
-if `v` lies with `a`, with the basket of `R`, or with an actor `b` for which `(a, b)` is in `draws`.
-An anonymous session sees what lies in the basket of its role.
+if `v` lies with `a`, with the basket of its rule, or with an actor `b` for which `(a, b)` is in `draws`.
+So every role that maintains a rule sees the basket of that rule.
+An anonymous session sees what lies in the baskets of the rules that its role maintains.
 
 ## What a script may write
 

@@ -371,7 +371,7 @@ The statement `ROLE Librarian MAINTAINS hasCard` gives the rule to the librarian
 and `VIOLATION` turns each violation into a sentence for that role.
 The interface `Loans` is `FOR Librarian`, so a librarian can change loans.
 The violation of Dune comes from the initial population, so nobody caused it,
-and it lies in the work basket of Librarian, which every librarian sees.
+and it lies in the work basket of the rule `hasCard`, which every librarian sees.
 A loan that a librarian enters later lies with that librarian alone;
 the guide [Who gets which work](./guides/actors-and-work-baskets.md) explains how.
 That guide describes a design that Ampersand does not implement yet;
