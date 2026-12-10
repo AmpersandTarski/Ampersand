@@ -622,6 +622,94 @@ The compiler finds out by compiling every back-end as its image does, with the C
 
 *Impact in production:* an application can no longer change a database that its context does not write; a defect that does is refused by the database.
 
+## Actors and violations
+
+**A violation of a process rule is an atom that lies with one actor, and a session sees the violations that lie with its actor, in the basket of the rule, or with an actor it draws from.**
+*DC-29 · decided · 2026-12-10 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+
+A context has the built-in concepts `ACTOR` and `VIOLATION`.
+An actor is a user, whose atom the application derives from the login, or a work basket.
+For every process rule `r`, a rule that a role other than the ExecEngine maintains, the concept `VIOLATION OF r` is a specialisation of `VIOLATION`,
+and it has one atom for every violation of `r`, for as long as that violation exists.
+`liesWith[VIOLATION*ACTOR] [UNI,TOT]` says with whom a violation lies.
+A new violation lies with the actor that the term after `ROLE … MAINTAINS r TO` gives, else with its causer when the causer may take a role that maintains `r`,
+else in the basket of `r`, which is the atom of `ACTOR` with the name of the rule.
+`RELATION x[A*ACTOR] RECORDS <term>` holds, for every atom in the domain of the term, the actor of the transaction in which the atom entered that domain.
+
+*Considerations:*
+
+1. The purpose is that work reaches the person who does it.
+   Without actors the signal of a process rule shows in every session with a role that maintains the rule,
+   so a hundred users with one role all see the same thousand signals, and none of them knows which are theirs.
+2. Stef on 10 December 2026: "Moeten we niet een ingebouwd concept "VIOLATION" invoeren, zodat we in de code over violations kunnen praten?
+   Dan kunnen we violations ook verplaatsen tussen werkbakjes en dat soort dingen."
+   As atoms of a concept, violations are things that terms, rules and interfaces range over, so a work list is an interface and passing work on is a field on `liesWith`.
+3. A relation with `RECORDS` holds the actor of the transaction, and nothing but the application writes it.
+   Rejected: the user chooses themselves from a list in a field. Nothing keeps a user from choosing a colleague, and it needs a name from the token.
+   Rejected as well: `ENFORCE x >: …;"_SESSION";sessionActor`, which gives an atom from the initial population the actor of whoever makes the next transaction.
+4. An atom of `VIOLATION OF r` is gone when its violation is solved, so `VIOLATION` holds exactly the work that is open.
+   Rejected: keeping the atom, with who solved it and when. That table grows without end, and every work list and every rule over violations would filter the solved ones.
+   A script records the history it needs with `RECORDS`.
+5. A basket belongs to a rule, and every role that maintains the rule sees it.
+   Rejected: a basket per role, with a compulsory `TO` when several roles maintain one rule. Every script with such a rule would write a term, also when it wants both roles to see the work.
+   A basket per region or per team is an atom of `ACTOR` that the script populates, reached with `TO`.
+6. The language has no `EXCEPT` after `TO`. Stef on 10 December 2026: "De uitsluiting kan je immers met de - operator bouwen."
+   An interface on a basket leaves out the work of the session's own actor with the difference operator.
+7. `RECORDS` holds who, and not when. Stef on 10 December 2026: "Het onderwerp van tijdregistratie en events is een ander onderwerp. Dat gaan we een andere keer oppakken."
+8. `RECORDS`, `TO` and `OF` are words by position, and `ACTOR` is a concept name, so the language has no new reserved word.
+   `VIOLATION` was a reserved word already. No script in this repository, nor in the test projects of the prototype framework, has a concept `ACTOR`.
+9. A rule `l = r` whose sides differ in width has its violations over the wider concept on each side,
+   because `src` is total and a violation of the wide side has an atom that the narrow concept does not hold.
+10. A process rule over violations ranges over the violations of other rules only.
+    The compiler refuses a cycle in which a process rule depends on its own violations, because each new violation would change the rule that made it.
+
+*Impact on the specification:* the syntax is in `pRoleStatement`, `pServiceRule` and `pRelationDef` in `Ampersand.Input.ADL1.Parser`;
+the built-in declarations are in `Ampersand.FSpec.ToFSpec.ViolationAtoms`.
+FormalAmpersand has `placement[Rule*Term]` and `records[Relation*Term]`, and the round trip restores both.
+The regression scripts are in `testing/Travis/testcases/Actors`, and `docs/reference-material/actors-and-violations.md` defines the language.
+
+*Impact in production:* an application whose script uses actors shows a signal of a process rule only in the sessions that DC-29 names,
+with prototype framework v3.3.0 or later and its door on; without the door no session has an actor, and every violation lies in the basket of its rule.
+A script that uses none of this compiles to the same application as before (DC-30).
+
+**The compiler adds the concepts, relations and rules of actors as script text, and only to a script that uses them.**
+*DC-30 · provisional, taken by the AI agent during the build · 2026-12-10 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+
+A script uses actors when it names the concept `ACTOR` or `VIOLATION`, or writes `TO` after `MAINTAINS`, or `RECORDS`.
+Such a script gets, for every process rule, the concept `VIOLATION OF r` with `src` and `tgt`,
+and for a running application the rules by which the ExecEngine makes, places and removes the atoms and records the actors.
+The compiler writes these additions as Ampersand text from the rules as the type checker understands them, parses that text, and joins it with the script.
+`VIOLATION` is `MULTITABLE`, so the violations of every rule have a table of their own.
+Any other script stays as it is.
+
+*Considerations:*
+
+1. The purpose is that the runtime needs no knowledge of violation atoms: the ExecEngine and the rule engine of the prototype framework do what they do for any script.
+   The framework adds only the actor of a session (its OK-41) and the evaluation per session of a rule that depends on the session (OK-42).
+2. Script text keeps the additions readable and testable: `ampersand export` shows them, `ampersand validate` checks their SQL,
+   and `ampersand check` type checks them, also the rules for a running application, so a fault in them shows at the first check.
+   The relaxed invariants of a migration are made the same way (`hardenRelaxedInvariants`).
+3. A script that uses none of this keeps its meaning and its cost. The session of 10 December 2026 chose this; Stef has not decided on it.
+   The rules of the additions are evaluated at every transaction, and their cost grows with the number of open violations:
+   with 4,000 open violations of two rules a new request takes 0.27 s with actors and 0.04 s without, and installing takes 19 s against 5 s
+   (the measurements are in `memorybank/actors-transaction-time/` of the prototype framework).
+   Rejected for now: actors in every script. Every existing application would pay that cost at its next compilation, and would show its signals to fewer sessions.
+4. One wide table for `VIOLATION` holds three columns for every process rule, and MariaDB allows 65535 bytes for a row,
+   so a script of 30 process rules did not compile. With `MULTITABLE` a script of 200 process rules compiles.
+   Two violations of different rules are different atoms, which is what the mark says: a term through `VIOLATION OF r` and `VIOLATION OF s` is a type error.
+   Rejected: the mark only above a number of rules. The verdict of the type checker would then depend on that number.
+5. The type check of a script of 200 process rules takes 79 s with actors and 4 s without; with 100 rules it takes 13 s.
+   The compiler makes six or seven rules per process rule, and the time grows faster than their number.
+6. The ExecEngine makes the atoms one violation at a time, which costs 3 to 8 ms per violation of the initial population.
+   A set-based creation, as `ENFORCE` has since v6.2.0, is the remedy; it is not built.
+
+*Impact on the specification:* `addViolationAtoms` in `Ampersand.FSpec.ToFSpec.ViolationAtoms` runs after the relaxed invariants and before the type check;
+`Machinery` says whether the rules for a running application are part of the result (`proto`, `validate`) or only type checked (`check`, the documentation).
+
+*Impact in production:* the names `VIOLATION`, `VIOLATION OF r`, `ACTOR` and the relations of DC-29 are tables of the application.
+An application with many open violations of process rules has longer transactions and a longer installation than the same application without actors,
+in proportion to that number.
+
 ## Still to decide
 
 1. `CONTEXT` or `MODULE` as the unit that gets a name space
@@ -634,3 +722,4 @@ The compiler finds out by compiling every back-end as its image does, with the C
 5. Error positions: the checks of DC-3, DC-4 and DC-8 report the first line of the context,
    because a name in the parse tree carries no position.
 6. A warning for a context name that is covered by an alias and never used.
+7. Whether every script gets actors, or only a script that uses them, as DC-30 has it for now.
