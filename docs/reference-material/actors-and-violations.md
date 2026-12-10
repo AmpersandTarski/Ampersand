@@ -40,6 +40,28 @@ The built-in relations of actors are:
 
 An anonymous session has no actor, so nothing links it to a later session.
 
+#### Recording who did something
+
+```text
+RELATION <name>[<concept>*ACTOR] <properties>? RECORDS <term>
+```
+
+The term has `<concept>` as its source; its target may be any concept.
+When an atom `x` enters the domain of the term in a transaction,
+the application adds the pair of `x` and the actor of that transaction to the relation.
+When `x` leaves the domain of the term, its pair leaves the relation.
+The application does this within the transaction, before it checks the invariants.
+A transaction without an actor, such as one in an anonymous session, an import or the initial population, records nothing.
+Such a relation is univalent by construction, and nothing but the application writes it:
+the compiler refuses an `ENFORCE` on it, a field that can change it, and a population for it.
+
+```text no-check
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+```
+
+Here `requestedBy` records who created each request, and `approvedBy` who put it into `isApproved`.
+
 #### Claims
 
 A token holds claims, such as a name or the groups a user belongs to.
@@ -93,6 +115,7 @@ The built-in relations of violations are:
 | `tgt[VIOLATION OF r*B]`        | `UNI,TOT`   | the target atom of the violation, where `B` is the target concept of `r` |
 | `causer[VIOLATION*ACTOR]`      | `UNI`       | the actor of the session whose transaction made the violation arise |
 | `liesWith[VIOLATION*ACTOR]`    | `UNI,TOT`   | the user or basket the violation lies with                      |
+| `take[VIOLATION*VIOLATION]`    | `PROP`      | a user who adds a violation to it takes that violation: the application moves it to the actor of the transaction and removes the pair again |
 
 A violation that the ExecEngine causes within a transaction has the actor of that transaction as its causer.
 A violation that arises in an anonymous session, from the initial population, or from an import has no causer.
@@ -140,7 +163,7 @@ An anonymous session sees what lies in the basket of its role.
 ## What a script may write
 
 The application alone creates and removes atoms of `VIOLATION`, and writes `src`, `tgt` and `causer`.
-A script may write `liesWith` (but not with `ENFORCE`), `draws`, and relations of its own that have `ACTOR` or a `VIOLATION OF r` as source or target.
+A script may write `liesWith` (but not with `ENFORCE`), `take`, `draws`, and relations of its own that do not have `RECORDS` that have `ACTOR` or a `VIOLATION OF r` as source or target.
 A pair in a relation of the script with a violation in it disappears with that violation.
 
 ## Restrictions

@@ -35,16 +35,17 @@ The script below is the starting point.
 CONTEXT Purchases IN ENGLISH
 
 RELATION amount[Request*Amount] [UNI]
-RELATION requestedBy[Request*ACTOR] [UNI]
-RELATION approvedBy[Request*ACTOR] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
 
 RULE hasAmount : I[Request] |- amount;amount~
 MEANING "Every purchase request has an amount."
 VIOLATION (TXT "Request ", SRC I, TXT " has no amount yet.")
 ROLE Employee MAINTAINS hasAmount
 
-RULE approved : I[Request] |- approvedBy;approvedBy~
-MEANING "Every purchase request is approved by someone."
+RULE approved : I[Request] |- isApproved
+MEANING "Every purchase request is approved."
 VIOLATION (TXT "Request ", SRC I, TXT " awaits approval.")
 ROLE Approver MAINTAINS approved
 
@@ -60,7 +61,8 @@ INTERFACE NewRequest ON Purchases FOR Employee : "_SESSION";V[SESSION*Request] C
 INTERFACE Approve ON Purchases FOR Approver : "_SESSION";V[SESSION*Request] cRud BOX <TABLE>
   [ "Request"     : I          cRud
   , "Amount"      : amount     cRud
-  , "Approved by" : approvedBy cRUd
+  , "Approved"    : isApproved cRUd
+  , "Approved by" : approvedBy cRud
   ]
 ```
 
@@ -68,8 +70,9 @@ Both rules are process rules, because a role maintains them.
 An employee who creates a request without an amount violates `hasAmount`, and has to fill in the amount.
 Every new request violates `approved` until an approver approves it.
 
-The relations `requestedBy` and `approvedBy` point to `ACTOR`, a concept that Ampersand defines itself.
-The next step explains what an actor is.
+The relations `requestedBy` and `approvedBy` point to `ACTOR`, a concept that Ampersand defines itself,
+and nobody fills them in by hand: the application records in them who made a request and who approved it.
+The next two steps explain what an actor is and how that recording works.
 
 ## Logging in: actors and roles
 
@@ -92,6 +95,29 @@ and works in exactly one role at a time.
 
 A user who does not log in has no token, and therefore no actor.
 Such a session is anonymous: it works, but the application forgets it when it ends.
+
+## Recording who did something
+
+The application knows the actor of every transaction,
+so it can record who did something without asking the user.
+The part `RECORDS` of a relation says what it records.
+
+```text no-check
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+```
+
+The relation `requestedBy` records who made each request:
+when an employee creates request `r5`, `r5` enters `I[Request]`,
+and the application adds the pair of `r5` and the actor of that employee to `requestedBy`.
+The relation `approvedBy` records who approved each request in the same way:
+when an approver ticks `Approved` for `r5`, `r5` enters `isApproved`,
+and the application adds the pair of `r5` and the actor of that approver to `approvedBy`.
+If the approver unticks it again, `r5` leaves `isApproved`, and its pair leaves `approvedBy` with it.
+
+That is why the interface `Approve` shows `Approved by` without letting anyone change it.
+Nobody can approve on behalf of a colleague,
+and a request from the initial population or from an anonymous session simply has no requester.
 
 ## Your own work
 
@@ -162,15 +188,17 @@ shows what lies in the basket of `Approver`.
 ## Taking work and passing it on
 
 A violation in a basket waits until someone takes it.
-An approver takes it by making `liesWith` point to themselves,
-and passes it on by making it point to a colleague or to another basket.
-The field `liesWith` in an interface does both:
+An approver takes it by ticking the built-in property `take`,
+which moves the violation to the actor of that approver.
+To pass work on, an approver points `liesWith` to a colleague or to another basket.
+The interface below offers both:
 
 ```text no-check
 INTERFACE Basket ON Purchases FOR Approver :
   V[SESSION*ACTOR];"Approver";liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
   [ "Request"  : src        cRud
   , "Amount"   : src;amount cRud
+  , "Take"     : take       cRUd
   , "Give to"  : liesWith   cRUd
   ]
 ```
@@ -178,7 +206,8 @@ INTERFACE Basket ON Purchases FOR Approver :
 Once an approver has taken `r1`, the violation lies with them,
 and the other approvers no longer see it in the basket.
 
-The field `Give to` offers a list of actors, and an actor is an identifier, not a name.
+Taking work needs no name, because the application knows who takes it.
+Passing it on does: the field `Give to` offers a list of actors, and an actor is an identifier, not a name.
 To show names in that list, the script takes the name from the token.
 The application reads the token through an API with the reserved name `ActorClaims`,
 whose labels are the names of the claims in the token.
@@ -265,13 +294,11 @@ RULE fourEyes : approvedBy /\ requestedBy |- -V
 MEANING "Nobody approves their own purchase request."
 ```
 
-An employee who is also an approver may still see their own request in the basket,
-but the application refuses their approval.
-To fill `requestedBy`, the script records the actor of the session in which the request was made:
-
-```text no-check
-ENFORCE requestedBy >: (I[Request] - requestedBy;requestedBy~);V[Request*SESSION];"_SESSION";sessionActor
-```
+An employee who is also an approver may still see their own request in the basket.
+When they tick `Approved`, the application records them in `approvedBy`,
+and finds them in `requestedBy` as well.
+It records before it checks the invariants of the transaction,
+so `fourEyes` is violated and the application refuses the approval.
 
 ## Summary
 
@@ -280,7 +307,8 @@ ENFORCE requestedBy >: (I[Request] - requestedBy;requestedBy~);V[Request*SESSION
 | the person who caused the work does it           | nothing: this is where a violation lies by default     |
 | a group shares the work                          | nothing: work that its causer cannot do goes to the basket of the role |
 | new work goes straight to a person or a basket   | `ROLE … MAINTAINS … TO <term>`                         |
-| people take work and pass it on                  | an interface with the field `liesWith`                 |
+| the application records who did something       | `RECORDS <term>` after a relation to `ACTOR`           |
+| people take work and pass it on                  | an interface with the fields `take` and `liesWith`     |
 | several baskets, each for its own group          | atoms of `ACTOR` as baskets, and pairs in `draws`      |
 | a colleague stands in                            | pairs in `draws` between actors                        |
 | a rule about who may do what                     | an ordinary invariant                                  |

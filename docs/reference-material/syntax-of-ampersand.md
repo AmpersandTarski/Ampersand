@@ -647,8 +647,11 @@ Each relation used in Ampersand has to be declared. This means that the develope
 ```
 RELATION <lower case identifier>
          '[' <upper case identifier> '*' <upper case identifier> ']'
-         <label>? <properties>? <pragma>? <meaning>?
+         <label>? <properties>? <pragma>? (RECORDS <term>)? <meaning>?
 ```
+
+The part `RECORDS <term>` is for a relation whose target is `ACTOR`: the application records in it who made each atom enter the domain of the term.
+It is part of the design in [Actors and violations](./actors-and-violations.md#recording-who-did-something), which Ampersand does not implement yet.
 
 In the _**declaration**_ `RELATION owner[Person*Building]`, `owner` is the _**name**_ and `[Person*Building]` is the _**type**_ of the relation. Relation names start with a lower case character, to avoid confusion with concept names. The _**signature**_ of this relation is `owner[Person*Building]`. The signature identifies the relation within its context. The left hand concept, `Person`, is called the _**source**_ of the relation and the right concept, `Building`, is called the _**target**_.
 
