@@ -60,6 +60,8 @@ MEANING "A service is a role that a computer plays, declared with SERVICE instea
 RELATION FormalAmpersand.name[FormalAmpersand.Role*FormalAmpersand.RoleName] [UNI]
 CLASSIFY FormalAmpersand.RoleName ISA FormalAmpersand.Name
 RELATION FormalAmpersand.maintains[FormalAmpersand.Role*FormalAmpersand.Rule] -- e.g. ("ExecEngine", "Activeren van rollen") (was "ruleNames")
+RELATION FormalAmpersand.placement[FormalAmpersand.Rule*FormalAmpersand.Term] [UNI]
+MEANING "The term after TO in a MAINTAINS statement of a rule: for a violation of the rule, it gives the actor that a new violation is placed with."
 RELATION FormalAmpersand.interfaces[FormalAmpersand.Role*FormalAmpersand.Interface]
 
 -- Role hierarchy (issue #1376)

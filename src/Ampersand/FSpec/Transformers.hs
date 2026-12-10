@@ -661,6 +661,15 @@ transformersFormalAmpersand fSpec =
           | rul@Rule {rrviol = Just pv} :: Rule <- instanceList fSpec
         ]
       ),
+      -- The term after TO belongs to a rule, whichever MAINTAINS statement states it (issue #1802).
+      ( "FormalAmpersand.placement",
+        "FormalAmpersand.Rule",
+        "FormalAmpersand.Term",
+        [ (dirtyId' rul, dirtyId' t)
+          | rul :: Rule <- instanceList fSpec,
+            t <- take 1 [t | ctx <- maybeToList (originalContext fSpec), rr <- Set.toList (udefRoleRules ctx), arRule rr == name rul, Just t <- [arTo rr]]
+        ]
+      ),
       ( "FormalAmpersand.prop",
         "FormalAmpersand.Relation",
         "FormalAmpersand.Property",
@@ -738,6 +747,15 @@ transformersFormalAmpersand fSpec =
         "FormalAmpersand.Term",
         [ (dirtyId' pvs, dirtyId' (pvsExp pvs))
           | pvs@PairViewExp {} :: PairViewSegment Expression <- instanceList fSpec
+        ]
+      ),
+      -- The term after RECORDS of a relation (issue #1802).
+      ( "FormalAmpersand.records",
+        "FormalAmpersand.Relation",
+        "FormalAmpersand.Term",
+        [ (dirtyId' (arcRel r), dirtyId' (arcTerm r))
+          | ctx <- maybeToList (originalContext fSpec),
+            r <- ctxRecords ctx
         ]
       ),
       -- ( "FormalAmpersand.relsDefdIn",

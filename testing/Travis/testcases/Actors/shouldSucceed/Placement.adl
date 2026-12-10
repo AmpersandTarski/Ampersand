@@ -1,0 +1,43 @@
+CONTEXT Placement IN ENGLISH
+PURPOSE CONTEXT Placement
+{+ The term after TO places a new violation (issue #1802): with a user, or with a work basket that the script declares.
+A role that is ISA a role that maintains the rule may have the work too, and a service maintains a rule as a role does.
+A rule may range over the violations of another rule, and a relation of the script may have a violation as its source. +}
+
+RELATION region[Request*Region] [UNI]
+RELATION isChecked[Request*Request] [PROP]
+RELATION checker[Region*ACTOR] [UNI]
+RELATION memberOf[ACTOR*Region]
+RELATION regionBasket[Region*ACTOR] [UNI]
+RELATION urgent[VIOLATION OF checked*VIOLATION OF checked] [PROP]
+RELATION archivedBy[Request*ACTOR] [UNI] RECORDS isArchived
+RELATION isArchived[Request*Request] [PROP]
+
+POPULATION ACTOR CONTAINS [ "Checkers North" ]
+POPULATION regionBasket CONTAINS [ ("North", "Checkers North") ]
+POPULATION region CONTAINS [ ("r1", "North") ; ("r2", "South") ]
+
+RULE checked : I[Request] /\ region;region~ |- isChecked
+MEANING "Every purchase request of a region is checked."
+ROLE Checker MAINTAINS checked TO src;region;(checker \/ regionBasket)
+ROLE Senior ISA Checker
+
+PATTERN Archive
+    RULE archived : isChecked |- isArchived
+    MEANING "Every checked request is archived."
+    SERVICE Archiver MAINTAINS archived TO V[VIOLATION OF archived*ACTOR];"Checkers North"
+ENDPATTERN
+
+RULE noUrgentWithBasket : I[VIOLATION OF checked];urgent;liesWith |- liesWith;isUser
+MEANING "Urgent work lies with a user."
+ROLE Senior MAINTAINS noUrgentWithBasket
+
+ENFORCE draws >: memberOf;regionBasket
+
+ENDCONTEXT
+
+INTERFACE Checks ON Placement FOR Checker : "_SESSION";sessionActor;(I \/ draws);liesWith~;I[VIOLATION OF checked] cRud BOX <TABLE>
+  [ "Request" : src        cRud
+  , "Region"  : src;region cRud
+  , "Urgent"  : urgent     cRUd
+  ]

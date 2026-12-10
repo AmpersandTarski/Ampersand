@@ -1,0 +1,14 @@
+CONTEXT RuleOverItsOwnViolations IN ENGLISH
+PURPOSE CONTEXT RuleOverItsOwnViolations
+{+ The compiler refuses this script (issue #1802). A process rule cannot depend on its own violations, because each new violation would change the rule that made it. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+RULE everythingIsPlaced : I[VIOLATION OF everythingIsPlaced] |- liesWith;liesWith~
+ROLE Approver MAINTAINS everythingIsPlaced
+
+ENDCONTEXT

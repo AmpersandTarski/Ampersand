@@ -1,0 +1,29 @@
+CONTEXT Actors IN ENGLISH
+PURPOSE CONTEXT Actors
+{+ Violations that lie with an actor: the terms after RECORDS and after TO, and the concept VIOLATION OF a rule. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION region[Request*Region] [UNI]
+RELATION approver[Region*ACTOR] [UNI]
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+
+RULE hasAmount : I[Request] |- amount;amount~
+ROLE Employee MAINTAINS hasAmount
+
+RULE approved : I[Request] |- isApproved
+ROLE Approver MAINTAINS approved TO src;region;approver
+ROLE Manager MAINTAINS approved
+
+PATTERN Approval
+    RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+    RULE fourEyes : approvedBy /\ requestedBy |- -V
+ENDPATTERN
+
+ENDCONTEXT
+
+INTERFACE MyApprovals ON Actors FOR Approver :
+  "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX
+  [ "Request" : src cRud
+  , "Causer"  : causer cRud
+  ]

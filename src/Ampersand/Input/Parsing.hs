@@ -10,6 +10,7 @@ module Ampersand.Input.Parsing
     parsePrototypeContext,
     parseRule,
     parseTerm,
+    parseRuleTerm,
     parseCtx,
     ParseCandidate (..), -- exported for use with --daemon
   )
@@ -824,6 +825,10 @@ parseRule str =
 
 parseTerm :: FilePath -> Text -> Guarded (Term TermPrim)
 parseTerm = runParser pTerm
+
+-- | Parses the term of a rule (a term, an inclusion or an equivalence) and reports errors as such.
+parseRuleTerm :: FilePath -> Text -> Guarded (Term TermPrim)
+parseRuleTerm = runParser pRule
 
 -- | Parses an Ampersand file: its inclusion statements and its contexts
 parseScriptFile ::

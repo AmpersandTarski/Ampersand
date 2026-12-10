@@ -1,0 +1,201 @@
+CONTEXT ManyRules IN ENGLISH
+PURPOSE CONTEXT ManyRules
+{+ Violations of process rules lie with an actor (issue #1802).
+A script with thirty process rules: the violations of every rule have a table of their own,
+so the number of process rules does not meet the row size of 65535 bytes that MariaDB allows for one table. +}
+
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+
+RELATION done1[Request*Request] [PROP]
+RULE step1 : I[Request] |- done1
+MEANING "Every request has passed step 1."
+ROLE Approver MAINTAINS step1
+
+RELATION done2[Request*Request] [PROP]
+RULE step2 : I[Request] |- done2
+MEANING "Every request has passed step 2."
+ROLE Approver MAINTAINS step2
+
+RELATION done3[Request*Request] [PROP]
+RULE step3 : I[Request] |- done3
+MEANING "Every request has passed step 3."
+ROLE Approver MAINTAINS step3
+
+RELATION done4[Request*Request] [PROP]
+RULE step4 : I[Request] |- done4
+MEANING "Every request has passed step 4."
+ROLE Approver MAINTAINS step4
+
+RELATION done5[Request*Request] [PROP]
+RULE step5 : I[Request] |- done5
+MEANING "Every request has passed step 5."
+ROLE Approver MAINTAINS step5
+
+RELATION done6[Request*Request] [PROP]
+RULE step6 : I[Request] |- done6
+MEANING "Every request has passed step 6."
+ROLE Approver MAINTAINS step6
+
+RELATION done7[Request*Request] [PROP]
+RULE step7 : I[Request] |- done7
+MEANING "Every request has passed step 7."
+ROLE Approver MAINTAINS step7
+
+RELATION done8[Request*Request] [PROP]
+RULE step8 : I[Request] |- done8
+MEANING "Every request has passed step 8."
+ROLE Approver MAINTAINS step8
+
+RELATION done9[Request*Request] [PROP]
+RULE step9 : I[Request] |- done9
+MEANING "Every request has passed step 9."
+ROLE Approver MAINTAINS step9
+
+RELATION done10[Request*Request] [PROP]
+RULE step10 : I[Request] |- done10
+MEANING "Every request has passed step 10."
+ROLE Approver MAINTAINS step10
+
+RELATION done11[Request*Request] [PROP]
+RULE step11 : I[Request] |- done11
+MEANING "Every request has passed step 11."
+ROLE Approver MAINTAINS step11
+
+RELATION done12[Request*Request] [PROP]
+RULE step12 : I[Request] |- done12
+MEANING "Every request has passed step 12."
+ROLE Approver MAINTAINS step12
+
+RELATION done13[Request*Request] [PROP]
+RULE step13 : I[Request] |- done13
+MEANING "Every request has passed step 13."
+ROLE Approver MAINTAINS step13
+
+RELATION done14[Request*Request] [PROP]
+RULE step14 : I[Request] |- done14
+MEANING "Every request has passed step 14."
+ROLE Approver MAINTAINS step14
+
+RELATION done15[Request*Request] [PROP]
+RULE step15 : I[Request] |- done15
+MEANING "Every request has passed step 15."
+ROLE Approver MAINTAINS step15
+
+RELATION done16[Request*Request] [PROP]
+RULE step16 : I[Request] |- done16
+MEANING "Every request has passed step 16."
+ROLE Approver MAINTAINS step16
+
+RELATION done17[Request*Request] [PROP]
+RULE step17 : I[Request] |- done17
+MEANING "Every request has passed step 17."
+ROLE Approver MAINTAINS step17
+
+RELATION done18[Request*Request] [PROP]
+RULE step18 : I[Request] |- done18
+MEANING "Every request has passed step 18."
+ROLE Approver MAINTAINS step18
+
+RELATION done19[Request*Request] [PROP]
+RULE step19 : I[Request] |- done19
+MEANING "Every request has passed step 19."
+ROLE Approver MAINTAINS step19
+
+RELATION done20[Request*Request] [PROP]
+RULE step20 : I[Request] |- done20
+MEANING "Every request has passed step 20."
+ROLE Approver MAINTAINS step20
+
+RELATION done21[Request*Request] [PROP]
+RULE step21 : I[Request] |- done21
+MEANING "Every request has passed step 21."
+ROLE Approver MAINTAINS step21
+
+RELATION done22[Request*Request] [PROP]
+RULE step22 : I[Request] |- done22
+MEANING "Every request has passed step 22."
+ROLE Approver MAINTAINS step22
+
+RELATION done23[Request*Request] [PROP]
+RULE step23 : I[Request] |- done23
+MEANING "Every request has passed step 23."
+ROLE Approver MAINTAINS step23
+
+RELATION done24[Request*Request] [PROP]
+RULE step24 : I[Request] |- done24
+MEANING "Every request has passed step 24."
+ROLE Approver MAINTAINS step24
+
+RELATION done25[Request*Request] [PROP]
+RULE step25 : I[Request] |- done25
+MEANING "Every request has passed step 25."
+ROLE Approver MAINTAINS step25
+
+RELATION done26[Request*Request] [PROP]
+RULE step26 : I[Request] |- done26
+MEANING "Every request has passed step 26."
+ROLE Approver MAINTAINS step26
+
+RELATION done27[Request*Request] [PROP]
+RULE step27 : I[Request] |- done27
+MEANING "Every request has passed step 27."
+ROLE Approver MAINTAINS step27
+
+RELATION done28[Request*Request] [PROP]
+RULE step28 : I[Request] |- done28
+MEANING "Every request has passed step 28."
+ROLE Approver MAINTAINS step28
+
+RELATION done29[Request*Request] [PROP]
+RULE step29 : I[Request] |- done29
+MEANING "Every request has passed step 29."
+ROLE Approver MAINTAINS step29
+
+RELATION done30[Request*Request] [PROP]
+RULE step30 : I[Request] |- done30
+MEANING "Every request has passed step 30."
+ROLE Approver MAINTAINS step30
+
+POPULATION done1 CONTAINS [ ("r1", "r1") ; ("r2", "r2") ]
+POPULATION done2 CONTAINS [ ("r1", "r1") ]
+
+ENDCONTEXT
+
+INTERFACE Steps ON ManyRules FOR Approver : "_SESSION";V[SESSION*Request] cRud BOX <TABLE>
+  [ "Request" : I cRud
+  , "Step 1" : done1 cRUd
+  , "Step 2" : done2 cRUd
+  , "Step 3" : done3 cRUd
+  , "Step 4" : done4 cRUd
+  , "Step 5" : done5 cRUd
+  , "Step 6" : done6 cRUd
+  , "Step 7" : done7 cRUd
+  , "Step 8" : done8 cRUd
+  , "Step 9" : done9 cRUd
+  , "Step 10" : done10 cRUd
+  , "Step 11" : done11 cRUd
+  , "Step 12" : done12 cRUd
+  , "Step 13" : done13 cRUd
+  , "Step 14" : done14 cRUd
+  , "Step 15" : done15 cRUd
+  , "Step 16" : done16 cRUd
+  , "Step 17" : done17 cRUd
+  , "Step 18" : done18 cRUd
+  , "Step 19" : done19 cRUd
+  , "Step 20" : done20 cRUd
+  , "Step 21" : done21 cRUd
+  , "Step 22" : done22 cRUd
+  , "Step 23" : done23 cRUd
+  , "Step 24" : done24 cRUd
+  , "Step 25" : done25 cRUd
+  , "Step 26" : done26 cRUd
+  , "Step 27" : done27 cRUd
+  , "Step 28" : done28 cRUd
+  , "Step 29" : done29 cRUd
+  , "Step 30" : done30 cRUd
+  ]
+
+INTERFACE MyWork ON ManyRules FOR Approver : "_SESSION";sessionActor;liesWith~ cRud BOX <TABLE>
+  [ "Violation" : I cRud
+  , "Give to" : liesWith cRUd
+  ]

@@ -1,0 +1,14 @@
+CONTEXT EnforceOnLiesWith IN ENGLISH
+PURPOSE CONTEXT EnforceOnLiesWith
+{+ The compiler refuses this script (issue #1802). An ENFORCE on liesWith would place a violation again at every change, and undo every move that a user makes. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+ROLE Approver MAINTAINS approved
+ENFORCE liesWith >: I[VIOLATION OF approved];src;approver
+
+ENDCONTEXT

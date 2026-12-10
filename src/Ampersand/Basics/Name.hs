@@ -12,6 +12,10 @@ module Ampersand.Basics.Name
     nameOfExecEngineRole,
     nameOfONE,
     nameOfSESSION,
+    nameOfACTOR,
+    nameOfVIOLATION,
+    violationConceptName,
+    violationRuleOf,
     NamePart (..),
     namePartToText,
     namePartToText1,
@@ -127,9 +131,15 @@ try2Name typ txt =
       where
         handleFirstChar :: Text -> Text
         handleFirstChar t = case typ of
-          ConceptName -> upCap t -- convert first char to uppercase
+          ConceptName
+            -- The concept VIOLATION OF r holds the name of the rule r, which keeps its case (issue #1802).
+            | isViolationOf -> t
+            | otherwise -> upCap t -- convert first char to uppercase
           RelationName -> unCap t -- convert first char to lowercase
           _ -> t
+        isViolationOf = case parts of
+          h : _ : _ -> h == "VIOLATION"
+          _ -> False
 
 -- | This function checks if a text is a proper Namepart. There are three possible outcomes:
 --   * Right NamePart. The text is a proper NamePart.
@@ -191,6 +201,39 @@ nameOfSESSION =
       nameType = ConceptName
     }
 
+-- | The built-in concept of users and work baskets (issue #1802).
+nameOfACTOR :: Name
+nameOfACTOR =
+  Name
+    { nameParts = NamePart (Text1 'A' "CTOR") :| [],
+      nameType = ConceptName
+    }
+
+-- | The built-in concept that generalises the violations of every process rule (issue #1802).
+nameOfVIOLATION :: Name
+nameOfVIOLATION =
+  Name
+    { nameParts = NamePart (Text1 'V' "IOLATION") :| [],
+      nameType = ConceptName
+    }
+
+-- | The concept @VIOLATION OF r@ of a rule: the name of the rule in the name space VIOLATION.
+--   A script cannot declare a name in that name space, because VIOLATION is a keyword.
+violationConceptName :: Name -> Name
+violationConceptName ruleName =
+  Name
+    { nameParts = prependList (toList (nameParts nameOfVIOLATION)) (nameParts ruleName),
+      nameType = ConceptName
+    }
+
+-- | The name of the rule that a concept @VIOLATION OF r@ belongs to, as text.
+violationRuleOf :: Name -> Maybe Text
+violationRuleOf nm = case toList (nameParts nm) of
+  h : p : ps
+    | nameType nm == ConceptName && h == NE.head (nameParts nameOfVIOLATION) ->
+        Just (T.intercalate "." (map namePartToText (p : ps)))
+  _ -> Nothing
+
 data NameType
   = ConceptName
   | ContextName
@@ -208,12 +251,14 @@ data NameType
   deriving (Show, Eq, Data, Enum, Bounded)
 
 -- | A name that belongs to the Ampersand system itself keeps its name in every context.
---   Such names are the concept SESSION and everything in the name spaces that the
+--   Such names are the concepts SESSION, ACTOR and VIOLATION, the concepts VIOLATION OF r,
+--   and everything in the name spaces that the
 --   compiler adds to a script (PrototypeContext and FormalAmpersand).
 isReservedName :: Name -> Bool
 isReservedName nm =
   nm
-    == nameOfSESSION
+    `elem` [nameOfSESSION, nameOfACTOR, nameOfVIOLATION]
+    || isJust (violationRuleOf nm)
     || case NE.init (nameParts nm) of
       h : _ -> isReservedNameSpace h
       [] -> False

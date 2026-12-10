@@ -304,6 +304,7 @@ graph2P_Context graph = do
                   { dec_sign = sig,
                     dec_prps = getProps restrictionsBlanks,
                     dec_pragma = Nothing,
+                    dec_records = Nothing,
                     dec_pos = someTurtle,
                     dec_nm = nm,
                     dec_label = l,

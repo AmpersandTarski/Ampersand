@@ -1,0 +1,13 @@
+CONTEXT ToOfWrongType IN ENGLISH
+PURPOSE CONTEXT ToOfWrongType
+{+ The compiler refuses this script (issue #1802). The term after TO gives an actor for a violation of its rule, so its type is [VIOLATION OF approved*ACTOR]. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+ROLE Approver MAINTAINS approved TO src;amount
+
+ENDCONTEXT

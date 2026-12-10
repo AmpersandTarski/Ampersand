@@ -462,7 +462,7 @@ instance ShowHS Role where
 
 instance ShowHS P_RoleRule where
   showHS env ind rs =
-    "Maintain " <> tshow (mRoles rs) <> " " <> tshow (mRules rs) <> " " <> showHS env (ind <> "    ") (origin rs)
+    "Maintain " <> tshow (mRoles rs) <> " " <> tshow (mRules rs) <> " " <> tshow (mTo rs) <> " " <> showHS env (ind <> "    ") (origin rs)
 
 instance ShowHS (Role, Rule) where
   showHS _ _ (rol, rul) =
