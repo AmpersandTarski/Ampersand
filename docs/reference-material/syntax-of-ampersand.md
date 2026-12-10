@@ -845,8 +845,19 @@ The first prints the project's ID, the second the project's name using the relat
 
 #### ROLE MAINTAINS
 
-By default rules are invariant rules.  
-By preceding the rule statement with a role specification for this rule, the rule becomes a process rule.
+By default rules are invariant rules.
+A rule that a role maintains is a process rule:
+
+```text
+ROLE <role> (',' <role>)* MAINTAINS <rule> (',' <rule>)* (TO <term>)?
+```
+
+A statement with `TO` names one rule, because the type of the term depends on the rule.
+
+A violation of a process rule is a piece of work for one actor.
+It lies with the actor who caused it, with a work basket of the role, or with the actor that the term after `TO` gives.
+The concepts `ACTOR` and `VIOLATION` and the placement of violations are described in [Actors and violations](./actors-and-violations.md).
+`ROLE ExecEngine MAINTAINS <rule>` makes a rule an automated rule instead, which the ExecEngine keeps true; it takes no `TO`.
 
 ## Role hierarchies {#role-hierarchies}
 

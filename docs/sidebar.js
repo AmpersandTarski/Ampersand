@@ -74,6 +74,11 @@ module.exports = {
             id: 'ampersand/reference-material/interfaces'
         },
         {
+            label: 'Actors and violations',
+            type: 'doc',
+            id: 'ampersand/reference-material/actors-and-violations'
+        },
+        {
             label: 'Architecture of generated systems',
             type: 'doc',
             id: 'ampersand/reference-material/architecture-of-an-ampersand-application'
@@ -130,6 +135,11 @@ module.exports = {
             label: 'Systems of contexts',
             type: 'doc',
             id: 'ampersand/guides/systems-of-contexts'
+        },
+        {
+            label: 'Actors and work baskets',
+            type: 'doc',
+            id: 'ampersand/guides/actors-and-work-baskets'
         },
         {
             label: 'Contributor\'s guide',

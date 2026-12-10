@@ -1,0 +1,272 @@
+---
+title: Who gets which work
+sidebar_label: Actors and work baskets
+---
+
+# Who gets which work
+
+A process rule is a rule that may be violated for a while,
+because people have to act before it holds again.
+Every violation of a process rule is a piece of work for someone.
+In a company with three approvers it does no harm if each of them sees all of that work.
+In a company with forty approvers, every approver would see the work of the other thirty-nine,
+and nobody would know which items are theirs.
+
+Ampersand therefore puts every violation with one actor:
+the person who caused it, a colleague who was given the work,
+or a work basket from which a group of colleagues draws.
+This guide builds that up in one example, a step at a time,
+from logging in to passing work on to a colleague.
+It assumes that you have written a script with relations and rules before,
+for instance in the [tutorial](../tutorial-rap4.md).
+The exact rules are in the reference, under [Actors and violations](../reference-material/actors-and-violations.md).
+
+:::note Status
+This guide describes a design that Ampersand does not implement yet.
+Its examples do not compile with the current compiler.
+:::
+
+## The example
+
+Employees of a company request purchases, and an approver approves each request.
+The script below is the starting point.
+
+```text title="purchases.adl" no-check
+CONTEXT Purchases IN ENGLISH
+
+RELATION amount[Request*Amount] [UNI]
+RELATION requestedBy[Request*ACTOR] [UNI]
+RELATION approvedBy[Request*ACTOR] [UNI]
+
+RULE hasAmount : I[Request] |- amount;amount~
+MEANING "Every purchase request has an amount."
+VIOLATION (TXT "Request ", SRC I, TXT " has no amount yet.")
+ROLE Employee MAINTAINS hasAmount
+
+RULE approved : I[Request] |- approvedBy;approvedBy~
+MEANING "Every purchase request is approved by someone."
+VIOLATION (TXT "Request ", SRC I, TXT " awaits approval.")
+ROLE Approver MAINTAINS approved
+
+ENDCONTEXT
+
+FRONTEND Office ON Purchases FOR Employee, Approver
+```
+
+Both rules are process rules, because a role maintains them.
+An employee who creates a request without an amount violates `hasAmount`, and has to fill in the amount.
+Every new request violates `approved` until an approver approves it.
+
+The relations `requestedBy` and `approvedBy` point to `ACTOR`, a concept that Ampersand defines itself.
+The next step explains what an actor is.
+
+## Logging in: actors and roles
+
+An actor is someone who uses the application.
+A user logs in with an identity provider, such as the one of the company,
+and the identity provider gives the application a token that says who the user is.
+The application turns that token into an atom of `ACTOR`,
+and the built-in relation `sessionActor[SESSION*ACTOR]` links the session to it.
+An atom of `ACTOR` is an identifier, not a name:
+it says that two sessions belong to the same person without saying who that person is.
+A user who logs in tomorrow is the same actor as today,
+so the work that was theirs yesterday is still theirs.
+
+The token also says which roles the user has.
+The front-end `Office` offers the roles `Employee` and `Approver`.
+A session may take the roles that the front-end offers and that the token holds as well.
+A user whose token holds neither role cannot log in at `Office`.
+A user whose token holds both gets a role chooser in the user interface,
+and works in exactly one role at a time.
+
+A user who does not log in has no token, and therefore no actor.
+Such a session is anonymous: it works, but the application forgets it when it ends.
+
+## Your own work
+
+An employee creates request `r1` and leaves the amount empty.
+The rule `hasAmount` is now violated, and this employee caused the violation.
+Because the employee may work in the role `Employee`, which maintains `hasAmount`,
+the violation lies with this employee.
+Only this employee sees it, and keeps seeing it in every session until the amount is filled in.
+The other employees see nothing of `r1`.
+
+Nothing in the script asks for this.
+A violation lies with the actor who caused it, whenever that actor may work in the role that maintains the rule.
+
+## Work for someone else: the basket
+
+The same request `r1` also violates `approved`.
+The employee caused that violation too, but cannot approve:
+the token of an employee does not hold the role `Approver`.
+The violation therefore goes to the work basket of `Approver`.
+
+Every role that maintains a rule has a work basket.
+A basket is an actor that nobody logs in as:
+it holds work until someone in the role takes it.
+Every approver who logs in sees what lies in the basket of `Approver`.
+When one of them approves `r1`, the violation is gone, for all of them at once.
+
+So far the script is unchanged.
+The causer and the basket together already make sure that every violation lies somewhere,
+and that it is seen by people who can resolve it.
+
+## A violation is an atom
+
+To pass work on, a user must be able to point at a piece of work.
+That is why every violation of a process rule is an atom.
+The violations of the rule `approved` are atoms of the concept `VIOLATION OF approved`,
+and Ampersand gives each of them four relations:
+
+| relation   | links a violation to                                                   |
+| ---------- | ---------------------------------------------------------------------- |
+| `src`      | the source atom of the violation, here a `Request`                     |
+| `tgt`      | the target atom of the violation, here the same `Request`              |
+| `causer`   | the actor who caused it                                                |
+| `liesWith` | the actor or the basket it lies with; every violation lies with one    |
+
+A violation of `approved` is the pair (`r1`, `r1`), so its `src` and its `tgt` are both `r1`.
+The atom exists for as long as the violation does.
+When an approver approves `r1`, the atom disappears.
+
+With these relations a script shows work like any other data.
+The interface below shows an approver the requests that lie with them, with the amount and the requester.
+
+```text no-check
+INTERFACE MyApprovals ON Purchases FOR Approver :
+  "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request"      : src          cRud
+  , "Amount"       : src;amount   cRud
+  , "Requested by" : causer       cRud
+  ]
+```
+
+The term reads from the session to its actor, and from the actor to the violations that lie with them.
+The same interface with `V[SESSION*ACTOR];"Approver"` in place of `sessionActor`
+shows what lies in the basket of `Approver`.
+
+## Taking work and passing it on
+
+A violation in a basket waits until someone takes it.
+An approver takes it by making `liesWith` point to themselves,
+and passes it on by making it point to a colleague or to another basket.
+The field `liesWith` in an interface does both:
+
+```text no-check
+INTERFACE Basket ON Purchases FOR Approver :
+  V[SESSION*ACTOR];"Approver";liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request"  : src        cRud
+  , "Amount"   : src;amount cRud
+  , "Give to"  : liesWith   cRUd
+  ]
+```
+
+Once an approver has taken `r1`, the violation lies with them,
+and the other approvers no longer see it in the basket.
+
+The field `Give to` offers a list of actors, and an actor is an identifier, not a name.
+To show names in that list, the script takes the name from the token.
+The application reads the token through an API with the reserved name `ActorClaims`,
+whose labels are the names of the claims in the token.
+A `VIEW` then shows each actor by that name.
+
+```text no-check
+RELATION actorName[ACTOR*Name] [UNI]
+
+API ActorClaims ON Purchases : I[ACTOR] BOX
+  [ "name" : actorName ]
+
+VIEW ActorName : ACTOR { name : actorName } ENDVIEW
+```
+
+Which claim holds the name differs per identity provider; `name` is the label for a provider that calls it so.
+A script that never shows actors to people does not need a name at all.
+
+## Placing new work
+
+Some work has an obvious place to go as soon as it arises.
+Requests from the North go to the approvers of the North, and requests from the South to those of the South.
+Each region gets a basket of its own, which the script declares as an atom of `ACTOR`,
+and the clause `TO` after `MAINTAINS` places each new violation in the right one.
+
+```text no-check
+RELATION region[Request*Region] [UNI]
+RELATION regionBasket[Region*ACTOR] [UNI]
+POPULATION regionBasket[Region*ACTOR] CONTAINS
+  [ ("North", "Approvers North")
+  ; ("South", "Approvers South")
+  ]
+
+ROLE Approver MAINTAINS approved TO src;region;regionBasket
+```
+
+The term after `TO` goes from a violation of `approved` to an actor:
+from the violation to its request, to its region, to the basket of that region.
+A new violation is placed only once, when it arises.
+It goes to the actor or basket that the term gives;
+if the term gives none, to its causer, if the causer may work in the role;
+and otherwise to the basket of the role.
+After that it stays where it is, until someone moves it.
+
+Who draws from a basket is data as well.
+The built-in relation `draws[ACTOR*ACTOR]` says from which baskets an actor draws.
+An approver of the North draws from `Approvers North`,
+for instance because the token says that they belong to that region:
+
+```text no-check
+RELATION memberOf[ACTOR*Region]
+
+API ActorClaims ON Purchases : I[ACTOR] BOX
+  [ "name"   : actorName
+  , "region" : memberOf
+  ]
+
+ENFORCE draws >: memberOf;regionBasket
+```
+
+An approver sees what lies with them, what lies in the basket of their role,
+and what lies with any actor they draw from.
+
+## Standing in for a colleague
+
+An actor can draw from a colleague as well as from a basket.
+When an approver goes on holiday, a colleague stands in:
+
+```text no-check
+RELATION deputyOf[ACTOR*ACTOR]
+ENFORCE draws >: deputyOf
+```
+
+As long as the pair (`deputy`, `absentee`) is in `deputyOf`, the deputy sees the work of the absentee next to their own.
+Removing the pair ends it.
+The work itself has not moved, so it is still with the absentee when they return.
+
+## Four eyes
+
+A company often wants a request approved by someone other than the person who made it.
+That is a constraint on the data, so it is an ordinary invariant:
+
+```text no-check
+RULE fourEyes : approvedBy /\ requestedBy |- -V
+MEANING "Nobody approves their own purchase request."
+```
+
+An employee who is also an approver may still see their own request in the basket,
+but the application refuses their approval.
+To fill `requestedBy`, the script records the actor of the session in which the request was made:
+
+```text no-check
+ENFORCE requestedBy >: (I[Request] - requestedBy;requestedBy~);V[Request*SESSION];"_SESSION";sessionActor
+```
+
+## Summary
+
+| you want                                         | you write                                              |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| the person who caused the work does it           | nothing: this is where a violation lies by default     |
+| a group shares the work                          | nothing: work that its causer cannot do goes to the basket of the role |
+| new work goes straight to a person or a basket   | `ROLE … MAINTAINS … TO <term>`                         |
+| people take work and pass it on                  | an interface with the field `liesWith`                 |
+| several baskets, each for its own group          | atoms of `ACTOR` as baskets, and pairs in `draws`      |
+| a colleague stands in                            | pairs in `draws` between actors                        |
+| a rule about who may do what                     | an ordinary invariant                                  |

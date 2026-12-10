@@ -88,7 +88,7 @@ they differ only in what the back-end does with a non-empty result.
 | --- | --- | --- |
 | Assigned maintainer | none | one or more roles |
 | On violation | the transaction is rolled back | the violations are shown as work to do |
-| Who resolves it | the system keeps it true automatically | the responsible role acts on it |
+| Who resolves it | the system keeps it true automatically | the actor the violation lies with: its causer, an assigned actor, or whoever takes it from a work basket of the role ([Actors and violations](./actors-and-violations.md)) |
 | Lives in `rules.json` under | `invariants` | `signals` |
 
 ### Where to look in the compiler
