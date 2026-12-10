@@ -129,6 +129,9 @@ ROLE <role> (',' <role>)* MAINTAINS <rule> (TO <term>)?
 ```
 
 The term after `TO` has the type `[VIOLATION OF <rule>*ACTOR]`.
+The compiler reads the term with `VIOLATION OF <rule>` as its source,
+so `src` in it is the source of a violation of that rule,
+even when other process rules have the same source concept and therefore a `src` of their own.
 A statement without `TO` may name several rules, separated by commas, as before.
 
 #### Meaning
