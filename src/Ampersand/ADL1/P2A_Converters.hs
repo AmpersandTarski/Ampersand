@@ -1100,6 +1100,12 @@ pCtx2aCtx
       pCruds2aCruds expr mCrud =
         case mCrud of
           Nothing -> mostLiberalCruds (Origin "Default for Cruds") Nothing
+          Just (P_Cruds org userCrud)
+            | recorded && any (`elem` ['C', 'U', 'D']) (T.unpack (text1ToText userCrud)) ->
+                Errors . pure . CTXE org
+                  $ "The relation "
+                  <> maybe "" (\(_, rel, _, _) -> fullName rel) (getExpressionRelation expr)
+                  <> " records who did something, and nothing but the application writes it. So a field on it has no C, U or D."
           Just pc@(P_Cruds org userCrud)
             | (length . L.nub . map toUpper) userCrudString
                 == length userCrudString
@@ -1111,6 +1117,20 @@ pCtx2aCtx
         where
           isValidChar :: Char -> Bool
           isValidChar c = toUpper c `elem` ['C', 'R', 'U', 'D']
+          -- A field on a relation with RECORDS only reads, whatever the default rights are (issue #1802).
+          recorded :: Bool
+          recorded = case getExpressionRelation expr of
+            Just (_, rel, _, _) ->
+              (name rel, fullName (source rel), fullName (target rel))
+                `elem` [ (dec_nm d, conceptText (pSrc (dec_sign d)), conceptText (pTgt (dec_sign d)))
+                         | d <- p_relations <> concatMap pt_dcs p_patterns,
+                           isJust (dec_records d)
+                       ]
+            Nothing -> False
+            where
+              conceptText :: P_Concept -> Text
+              conceptText (PCpt nm) = fullName nm
+              conceptText P_ONE = "ONE"
           (defC, defR, defU, defD) = view defaultCrudL env
           mostLiberalCruds :: Origin -> Maybe Text1 -> Guarded Cruds
           mostLiberalCruds o str =
@@ -1119,10 +1139,10 @@ pCtx2aCtx
                 { crudOrig = o,
                   -- A MULTITABLE union concept has no table of its own, so no atom
                   -- can be created in it (issue #1716); it exists through its members.
-                  crudC = isFitForCrudC expr && not (isVirtualTarget expr) && f 'C' defC,
+                  crudC = isFitForCrudC expr && not (isVirtualTarget expr) && not recorded && f 'C' defC,
                   crudR = isFitForCrudR expr && f 'R' defR,
-                  crudU = isFitForCrudU expr && f 'U' defU,
-                  crudD = isFitForCrudD expr && f 'D' defD
+                  crudU = isFitForCrudU expr && not recorded && f 'U' defU,
+                  crudD = isFitForCrudD expr && not recorded && f 'D' defD
                 }
             where
               f :: Char -> Bool -> Bool

@@ -1,0 +1,16 @@
+CONTEXT FieldThatWritesRecords IN ENGLISH
+PURPOSE CONTEXT FieldThatWritesRecords
+{+ The compiler refuses this script (issue #1802). Nothing but the application writes a relation with RECORDS, so a field on it has no C, U or D. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+
+ENDCONTEXT
+
+INTERFACE Approve ON FieldThatWritesRecords : V[SESSION*Request] cRud BOX
+  [ "Approved by" : approvedBy cRUd ]

@@ -1,0 +1,15 @@
+CONTEXT RuleOverEveryViolation IN ENGLISH
+PURPOSE CONTEXT RuleOverEveryViolation
+{+ The compiler refuses this script (issue #1802). A process rule that ranges over VIOLATION ranges over its own violations too, so it is narrowed to the violations of another rule. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+ROLE Approver MAINTAINS approved
+RULE nothingInBaskets : liesWith |- liesWith;isUser
+ROLE Manager MAINTAINS nothingInBaskets
+
+ENDCONTEXT

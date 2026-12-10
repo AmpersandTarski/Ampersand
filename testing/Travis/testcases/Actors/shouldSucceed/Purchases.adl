@@ -1,0 +1,54 @@
+CONTEXT Purchases IN ENGLISH
+PURPOSE CONTEXT Purchases
+{+ Violations of process rules lie with an actor (issue #1802): the example of the guide "Who gets which work".
+The application records who made a request and who approved it, and an approver takes work from the basket of a rule. +}
+
+RELATION amount[Request*Amount] [UNI]
+REPRESENT Amount TYPE INTEGER
+RELATION isApproved[Request*Request] [PROP]
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+
+RULE hasAmount : I[Request] |- amount;amount~
+MEANING "Every purchase request has an amount."
+VIOLATION (TXT "Request ", SRC I, TXT " has no amount yet.")
+ROLE Employee MAINTAINS hasAmount
+
+RULE approved : I[Request] |- isApproved
+MEANING "Every purchase request is approved."
+VIOLATION (TXT "Request ", SRC I, TXT " awaits approval.")
+ROLE Approver MAINTAINS approved
+
+RULE fourEyes : approvedBy /\ requestedBy |- -V
+MEANING "Nobody approves their own purchase request."
+
+POPULATION amount CONTAINS [ ("r1", 10) ; ("r2", 20) ]
+POPULATION isApproved CONTAINS [ ("r2", "r2") ]
+
+ENDCONTEXT
+
+INTERFACE NewRequest ON Purchases FOR Employee : "_SESSION";V[SESSION*Request] CRud BOX <TABLE>
+  [ "Request"      : I           cRud
+  , "Amount"       : amount      cRUd
+  , "Requested by" : requestedBy
+  ]
+
+INTERFACE Approve ON Purchases FOR Approver : "_SESSION";V[SESSION*Request] cRud BOX <TABLE>
+  [ "Request"     : I          cRud
+  , "Approved"    : isApproved cRUd
+  , "Approved by" : approvedBy cRud
+  ]
+
+INTERFACE MyApprovals ON Purchases FOR Approver :
+  "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request"      : src             cRud
+  , "Requested by" : src;requestedBy cRud
+  , "Give to"      : liesWith        cRUd
+  ]
+
+INTERFACE Basket ON Purchases FOR Approver :
+  ("_SESSION";V[SESSION*ACTOR];"approved";liesWith~ - "_SESSION";sessionActor;requestedBy~;src[VIOLATION OF approved*Request]~)
+  ;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request" : src  cRud
+  , "Take"    : take cRUd
+  ]

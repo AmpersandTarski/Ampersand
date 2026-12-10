@@ -1,0 +1,13 @@
+CONTEXT ToWithSeveralRules IN ENGLISH
+PURPOSE CONTEXT ToWithSeveralRules
+{+ The compiler refuses this script (issue #1802). The term after TO places the violations of one rule, so a statement with TO names one rule. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+ROLE Approver MAINTAINS approved, hasAmount TO src;approver
+
+ENDCONTEXT

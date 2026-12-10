@@ -1,0 +1,14 @@
+CONTEXT PopulationOfRecords IN ENGLISH
+PURPOSE CONTEXT PopulationOfRecords
+{+ The compiler refuses this script (issue #1802). Nothing but the application writes a relation with RECORDS, so a script gives it no population. +}
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*ACTOR] [UNI]
+RULE hasAmount : I[Request] |- amount;amount~
+RULE approved : I[Request] |- isApproved
+
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+POPULATION approvedBy CONTAINS [ ("r1", "someone") ]
+
+ENDCONTEXT
