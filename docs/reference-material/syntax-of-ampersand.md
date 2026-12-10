@@ -651,7 +651,7 @@ RELATION <lower case identifier>
 ```
 
 The part `RECORDS <term>` is for a relation whose target is `ACTOR`: the application records in it who made each atom enter the domain of the term.
-It is part of the design in [Actors and violations](./actors-and-violations.md#recording-who-did-something), which Ampersand does not implement yet.
+[Actors and violations](./actors-and-violations.md#recording-who-did-something) describes it.
 
 In the _**declaration**_ `RELATION owner[Person*Building]`, `owner` is the _**name**_ and `[Person*Building]` is the _**type**_ of the relation. Relation names start with a lower case character, to avoid confusion with concept names. The _**signature**_ of this relation is `owner[Person*Building]`. The signature identifies the relation within its context. The left hand concept, `Person`, is called the _**source**_ of the relation and the right concept, `Building`, is called the _**target**_.
 
@@ -857,10 +857,10 @@ ROLE <role> (',' <role>)* MAINTAINS <rule> (',' <rule>)* (TO <term>)?
 
 A statement with `TO` names one rule, because the type of the term depends on the rule.
 
-A violation of a process rule is a piece of work for one actor.
-It lies with the actor who caused it, in the work basket of the rule, or with the actor that the term after `TO` gives.
-The concepts `ACTOR` and `VIOLATION` and the placement of violations are described in [Actors and violations](./actors-and-violations.md),
-a design that Ampersand does not implement yet; until then, every user in a role that maintains a rule sees all of its violations.
+Every user in a role that maintains a rule sees all of its violations.
+In a script that uses actors, a violation of a process rule is a piece of work for one actor instead:
+it lies with the actor who caused it, in the work basket of the rule, or with the actor that the term after `TO` gives.
+The concepts `ACTOR` and `VIOLATION` and the placement of violations are described in [Actors and violations](./actors-and-violations.md).
 `ROLE ExecEngine MAINTAINS <rule>` makes a rule an automated rule instead, which the ExecEngine keeps true; it takes no `TO`.
 
 ## Role hierarchies {#role-hierarchies}

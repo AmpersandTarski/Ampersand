@@ -21,17 +21,16 @@ It assumes that you have written a script with relations and rules before,
 for instance in the [tutorial](../tutorial-rap4.md).
 The exact rules are in the reference, under [Actors and violations](../reference-material/actors-and-violations.md).
 
-:::note Status
-This guide describes a design that Ampersand does not implement yet.
-Its examples do not compile with the current compiler.
-:::
+The examples compile with Ampersand v6.7.0 or later.
+The application runs on prototype framework v3.3.0 or later,
+behind its [door](../../prototype/reference-material/the-door.md), which lets users log in.
 
 ## The example
 
 Employees of a company request purchases, and an approver approves each request.
 The script below is the starting point.
 
-```text title="purchases.adl" no-check
+```text title="purchases.adl"
 CONTEXT Purchases IN ENGLISH
 
 RELATION amount[Request*Amount] [UNI]
@@ -79,6 +78,7 @@ The next two steps explain what an actor is and how that recording works.
 An actor is someone who uses the application.
 A user logs in with an identity provider, such as the one of the company,
 and the identity provider gives the application a token that says who the user is.
+The door of the prototype framework stands between the two: without it nobody logs in, and every session is anonymous.
 The application turns that token into an atom of `ACTOR`,
 and the built-in relation `sessionActor[SESSION*ACTOR]` links the session to it.
 An atom of `ACTOR` is an identifier, not a name:
@@ -102,7 +102,7 @@ The application knows the actor of every transaction,
 so it can record who did something without asking the user.
 The part `RECORDS` of a relation says what it records.
 
-```text no-check
+```text
 RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
 RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
 ```
@@ -171,7 +171,7 @@ When an approver approves `r1`, the atom disappears.
 With these relations a script shows work like any other data.
 The interface below shows an approver the requests that lie with them, with the amount and the requester.
 
-```text no-check
+```text
 INTERFACE MyApprovals ON Purchases FOR Approver :
   "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
   [ "Request"      : src          cRud
@@ -185,7 +185,7 @@ The requester is taken from the request and not from `causer`:
 the causer of a violation is whoever made it arise last,
 which is the approver if an approver withdraws an approval.
 The same interface with `V[SESSION*ACTOR];"approved"` in place of `sessionActor`
-shows what lies in the basket of `approved`.
+shows what lies in the basket of `approved`: the basket is the atom of `ACTOR` with the name of the rule.
 
 ## Taking work and passing it on
 
@@ -195,9 +195,9 @@ which moves the violation to the actor of that approver.
 To pass work on, an approver points `liesWith` to a colleague or to another basket.
 The interface below offers both:
 
-```text no-check
+```text
 INTERFACE Basket ON Purchases FOR Approver :
-  V[SESSION*ACTOR];"approved";liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
+  "_SESSION";V[SESSION*ACTOR];"approved";liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
   [ "Request"  : src        cRud
   , "Amount"   : src;amount cRud
   , "Take"     : take       cRUd
@@ -215,16 +215,16 @@ The application reads the token through an API with the reserved name `ActorClai
 whose labels are the names of the claims in the token.
 A `VIEW` then shows each actor by that name.
 
-```text no-check
+```text
 RELATION actorName[ACTOR*Name] [UNI]
 
 API ActorClaims ON Purchases : I[ACTOR] BOX
-  [ "name" : actorName ]
+  [ "preferred_username" : actorName ]
 
 VIEW ActorName : ACTOR { name : actorName } ENDVIEW
 ```
 
-Which claim holds the name differs per identity provider; `name` is the label for a provider that calls it so.
+Which claim holds the name differs per identity provider; `preferred_username` is the label for a provider that calls it so.
 A script that never shows actors to people does not need a name at all.
 
 ## Placing new work
@@ -233,8 +233,9 @@ Some work has an obvious place to go as soon as it arises.
 Requests from the North go to the approvers of the North, and requests from the South to those of the South.
 Each region gets a basket of its own, which the script declares as an atom of `ACTOR`,
 and the clause `TO` after `MAINTAINS` places each new violation in the right one.
+The statement below takes the place of `ROLE Approver MAINTAINS approved`.
 
-```text no-check
+```text
 RELATION region[Request*Region] [UNI]
 RELATION regionBasket[Region*ACTOR] [UNI]
 POPULATION regionBasket[Region*ACTOR] CONTAINS
@@ -258,12 +259,12 @@ The built-in relation `draws[ACTOR*ACTOR]` says from which baskets an actor draw
 An approver of the North draws from `Approvers North`,
 for instance because the token says that they belong to that region:
 
-```text no-check
+```text
 RELATION memberOf[ACTOR*Region]
 
 API ActorClaims ON Purchases : I[ACTOR] BOX
-  [ "name"   : actorName
-  , "region" : memberOf
+  [ "preferred_username" : actorName
+  , "region"             : memberOf
   ]
 
 ENFORCE draws >: memberOf;regionBasket
@@ -277,7 +278,7 @@ and what lies with any actor they draw from.
 An actor can draw from a colleague as well as from a basket.
 When an approver goes on holiday, a colleague stands in:
 
-```text no-check
+```text
 RELATION deputyOf[ACTOR*ACTOR]
 ENFORCE draws >: deputyOf
 ```
@@ -291,7 +292,7 @@ The work itself has not moved, so it is still with the absentee when they return
 A company often wants a request approved by someone other than the person who made it.
 That is a constraint on the data, so it is an ordinary invariant:
 
-```text no-check
+```text
 RULE fourEyes : approvedBy /\ requestedBy |- -V
 MEANING "Nobody approves their own purchase request."
 ```
@@ -306,16 +307,36 @@ because then it lies with someone who may not approve it, and the other approver
 A second invariant keeps a violation of `approved` away from its requester,
 so the application refuses such a `take`:
 
-```text no-check
+```text
 RULE notWithRequester : I[VIOLATION OF approved];liesWith /\ src;requestedBy |- -V
 MEANING "A request that awaits approval never lies with the person who made it."
 ```
 
+The invariant holds for new work too.
+A new violation without a place of its own lies with its causer, if the causer may work in the role.
+An employee who is also an approver would get their own new request that way,
+and the application would refuse the request itself.
+With this invariant the term after `TO` therefore gives a basket for every violation:
+the basket of the region, and the basket of the rule for a request without a region.
+
+```text
+ROLE Approver MAINTAINS approved
+  TO src[VIOLATION OF approved*Request];region;regionBasket
+     \/ (I - src[VIOLATION OF approved*Request];region;regionBasket;V[ACTOR*VIOLATION OF approved])
+        ;V[VIOLATION OF approved*ACTOR];"approved"
+```
+
+The first line is the basket of the region.
+The second starts from the violations that the first gives no basket, and sends each of them to the actor `"approved"`.
+The rule `hasAmount` has violations with a `src` to `Request` as well,
+so inside the union `src` is written with its signature.
+
 The basket can leave out one's own requests as well, with a difference in the term of the interface:
 
-```text no-check
+```text
 INTERFACE Basket ON Purchases FOR Approver :
-  ("_SESSION";V[SESSION*ACTOR];"approved";liesWith~ - "_SESSION";sessionActor;requestedBy~;src~)
+  ("_SESSION";V[SESSION*ACTOR];"approved";liesWith~
+     - "_SESSION";sessionActor;requestedBy~;src[VIOLATION OF approved*Request]~)
   ;I[VIOLATION OF approved] cRud BOX <TABLE>
   [ "Request"  : src        cRud
   , "Amount"   : src;amount cRud
@@ -325,6 +346,99 @@ INTERFACE Basket ON Purchases FOR Approver :
 ```
 
 The term subtracts from the basket of `approved` the violations of the requests that the actor of the session made.
+
+## The whole script
+
+```text title="purchases-with-baskets.adl"
+CONTEXT Purchases IN ENGLISH
+
+RELATION amount[Request*Amount] [UNI]
+RELATION isApproved[Request*Request] [PROP]
+RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+
+RULE hasAmount : I[Request] |- amount;amount~
+MEANING "Every purchase request has an amount."
+VIOLATION (TXT "Request ", SRC I, TXT " has no amount yet.")
+ROLE Employee MAINTAINS hasAmount
+
+RULE approved : I[Request] |- isApproved
+MEANING "Every purchase request is approved."
+VIOLATION (TXT "Request ", SRC I, TXT " awaits approval.")
+
+RELATION actorName[ACTOR*Name] [UNI]
+VIEW ActorName : ACTOR { name : actorName } ENDVIEW
+
+RELATION region[Request*Region] [UNI]
+RELATION regionBasket[Region*ACTOR] [UNI]
+POPULATION regionBasket[Region*ACTOR] CONTAINS
+  [ ("North", "Approvers North")
+  ; ("South", "Approvers South")
+  ]
+
+ROLE Approver MAINTAINS approved
+  TO src[VIOLATION OF approved*Request];region;regionBasket
+     \/ (I - src[VIOLATION OF approved*Request];region;regionBasket;V[ACTOR*VIOLATION OF approved])
+        ;V[VIOLATION OF approved*ACTOR];"approved"
+
+RELATION memberOf[ACTOR*Region]
+ENFORCE draws >: memberOf;regionBasket
+
+RELATION deputyOf[ACTOR*ACTOR]
+ENFORCE draws >: deputyOf
+
+RULE fourEyes : approvedBy /\ requestedBy |- -V
+MEANING "Nobody approves their own purchase request."
+
+RULE notWithRequester : I[VIOLATION OF approved];liesWith /\ src;requestedBy |- -V
+MEANING "A request that awaits approval never lies with the person who made it."
+
+ENDCONTEXT
+
+FRONTEND Office ON Purchases FOR Employee, Approver
+
+API ActorClaims ON Purchases : I[ACTOR] BOX
+  [ "preferred_username" : actorName
+  , "region"             : memberOf
+  ]
+
+INTERFACE NewRequest ON Purchases FOR Employee : "_SESSION";V[SESSION*Request] CRud BOX <TABLE>
+  [ "Request" : I      cRud
+  , "Amount"  : amount cRUd
+  ]
+
+INTERFACE Approve ON Purchases FOR Approver : "_SESSION";V[SESSION*Request] cRud BOX <TABLE>
+  [ "Request"     : I          cRud
+  , "Amount"      : amount     cRud
+  , "Approved"    : isApproved cRUd
+  , "Approved by" : approvedBy cRud
+  ]
+
+INTERFACE MyApprovals ON Purchases FOR Approver :
+  "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request"      : src             cRud
+  , "Amount"       : src;amount      cRud
+  , "Requested by" : src;requestedBy cRud
+  ]
+
+INTERFACE Basket ON Purchases FOR Approver :
+  ("_SESSION";V[SESSION*ACTOR];"approved";liesWith~
+     - "_SESSION";sessionActor;requestedBy~;src[VIOLATION OF approved*Request]~)
+  ;I[VIOLATION OF approved] cRud BOX <TABLE>
+  [ "Request"  : src        cRud
+  , "Amount"   : src;amount cRud
+  , "Take"     : take       cRUd
+  , "Give to"  : liesWith   cRUd
+  ]
+```
+
+## What it costs
+
+The application keeps an atom for every open violation and decides in every transaction where new work goes.
+That takes time, and the time grows with the amount of open work:
+with 4,000 open violations a new request takes about a quarter of a second, against 0.04 s for the same script without actors.
+The [reference](../reference-material/actors-and-violations.md#what-it-costs) has the measurements.
+A script that does not use actors does not pay for them.
 
 ## Summary
 

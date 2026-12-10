@@ -331,8 +331,7 @@ Notice the following features:
 ## Example: a rule that people maintain {#example-process-rule}
 
 A rule that the database satisfies at all times is an invariant, and the prototype refuses every change that would violate it.
-A rule that a role maintains may be violated for a while; the prototype shows each violation as work to do,
-to the person who caused it or, if nobody in that role caused it, to everyone in that role.
+A rule that a role maintains may be violated for a while; the prototype shows its violations to that role as work to do.
 In the script `library.adl`, the librarian sees to it that whoever borrows a book has a library card.
 
 ```ampersand title="library.adl"
@@ -369,13 +368,11 @@ The term `borrowedBy;card;card~` pairs a book with its borrower if the borrower 
 so the rule `hasCard` says that every loan is a loan to someone with a card.
 The statement `ROLE Librarian MAINTAINS hasCard` gives the rule to the librarian,
 and `VIOLATION` turns each violation into a sentence for that role.
-The interface `Loans` is `FOR Librarian`, so a librarian can change loans.
-The violation of Dune comes from the initial population, so nobody caused it,
-and it lies in the work basket of the rule `hasCard`, which every librarian sees.
-A loan that a librarian enters later lies with that librarian alone;
+The interface `Loans` is `FOR Librarian`, which makes Librarian a role that a user of the prototype can take.
+A role that only maintains a rule is not offered in a prototype without a login ([Ampersand#1792](https://github.com/AmpersandTarski/Ampersand/issues/1792)).
+Every librarian sees every violation of `hasCard`.
+A script can give each violation to one person instead, such as the librarian who entered the loan;
 the guide [Who gets which work](./guides/actors-and-work-baskets.md) explains how.
-That guide describes a design that Ampersand does not implement yet;
-until then, every librarian sees every violation of `hasCard`.
 
 In the prototype, the menu behind the three dots at the top right has **Roles**, where you choose **Librarian**.
 The page `http://localhost:8080/signals` then lists one violation of the rule `hasCard`, and opened it reads:
