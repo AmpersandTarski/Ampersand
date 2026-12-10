@@ -159,6 +159,7 @@ library
       Ampersand.FSpec.ToFSpec.Calc
       Ampersand.FSpec.ToFSpec.ConceptTables
       Ampersand.FSpec.ToFSpec.CreateFspec
+      Ampersand.FSpec.ToFSpec.ViolationAtoms
       Ampersand.FSpec.ToFSpec.NormalForms
       Ampersand.FSpec.ToFSpec.Populated
       Ampersand.FSpec.Transformers

@@ -630,21 +630,23 @@ pRuleDef =
         <$> posOf ((pKey . toText1Unsafe) "TXT")
         <*> pDoubleQuotedString
 
---- RelationDef ::= (RelationNew | RelationOld) Props? RelDefaults? ('PRAGMA' Text+)? Meaning* ('=' Content)? '.'?
+--- RelationDef ::= (RelationNew | RelationOld) Props? ('RECORDS' Term)? RelDefaults? ('PRAGMA' Text+)? Meaning* ('=' Content)? '.'?
 pRelationDef :: AmpParser (P_Relation, [P_Population])
 pRelationDef =
   reorder
     <$> currPos
     <*> pRelationNew -- was:   (pRelationNew <|> pRelationOld), but pRelationOld is now deprecated
     <*> optSet pProps
+    -- RECORDS is no keyword, so that scripts that use it as an identifier keep compiling.
+    <*> pMaybe (pPositionalWord "RECORDS" *> pTerm)
     <*> optList pRelDefaults
     <*> pMaybe pPragma
     <*> many pMeaning
     <*> optList ((pOperator . toText1Unsafe) "=" *> pContent)
     <* optional ((pOperator . toText1Unsafe) ".")
   where
-    reorder pos' (nm, sign, lbl, fun) prop dflts pragma meanings prs =
-      (P_Relation nm sign lbl props dflts pragma meanings pos', map pair2pop prs)
+    reorder pos' (nm, sign, lbl, fun) prop records dflts pragma meanings prs =
+      (P_Relation nm sign lbl props dflts pragma meanings records pos', map pair2pop prs)
       where
         props = prop `Set.union` fun
         pair2pop :: PAtomPair -> P_Population
@@ -1197,7 +1199,7 @@ pPopulation =
         <* (pKey . toText1Unsafe) "CONTAINS"
         <*> pBrackets (pAtomValue `sepBy` pComma)
 
---- RoleStatement ::= 'ROLE' RoleList ('MAINTAINS' ADLidList | 'ISA' Role)
+--- RoleStatement ::= 'ROLE' RoleList ('MAINTAINS' ADLidList ('TO' Term)? | 'ISA' Role)
 
 -- | Parses a statement that starts with ROLE: either a MAINTAINS statement or an ISA statement (issue #1376).
 --   Both share the prefix 'ROLE' RoleList, so the parser is left factored.
@@ -1208,15 +1210,19 @@ pRoleStatement =
     <*> try ((pKey . toText1Unsafe) "ROLE" *> pRole False `sepBy1` pComma)
     <*> ( Left
             <$ (pKey . toText1Unsafe) "MAINTAINS"
-            <*> pNameWithoutLabel RuleName
-            `sepBy1` pComma
+            <*> ( (,)
+                    <$> pNameWithoutLabel RuleName
+                    `sepBy1` pComma
+                    -- TO is no keyword, so that scripts that use it as an identifier keep compiling.
+                    <*> pMaybe (pPositionalWord "TO" *> pTerm)
+                )
             <|> Right
             <$ (pKey . toText1Unsafe) "ISA"
             <*> pRole False
         )
   where
-    build :: Origin -> NE.NonEmpty Role -> Either (NE.NonEmpty Name) Role -> Either P_RoleRule P_RoleIsa
-    build orig roles (Left rules) = Left (Maintain orig roles rules)
+    build :: Origin -> NE.NonEmpty Role -> Either (NE.NonEmpty Name, Maybe (Term TermPrim)) Role -> Either P_RoleRule P_RoleIsa
+    build orig roles (Left (rules, to)) = Left (Maintain orig roles rules to)
     build orig roles (Right gen) = Right (P_RoleIsa orig roles gen)
 
 --- ServiceRule ::= 'SERVICE' RoleList 'MAINTAINS' ADLidList
@@ -1233,6 +1239,7 @@ pServiceRule =
     )
     <*> pNameWithoutLabel RuleName
     `sepBy1` pComma
+    <*> pure Nothing
 
 --- Role ::= ADLid (LABEL doublequotedstring)?
 --- RoleList ::= Role (',' Role)*
@@ -1478,7 +1485,16 @@ pSign = pBrackets sign
 
 --- ConceptRef ::= 'ONE' | ConceptRef
 pConceptRef :: AmpParser P_Concept
-pConceptRef = P_ONE <$ (pKey . toText1Unsafe) "ONE" <|> PCpt <$> pNameWithoutLabel ConceptName
+pConceptRef =
+  P_ONE
+    <$ (pKey . toText1Unsafe) "ONE"
+    -- VIOLATION is the concept of all violations, and VIOLATION OF r the concept of the violations of rule r (issue #1802).
+    <|> PCpt
+    . maybe nameOfVIOLATION violationConceptName
+    <$ (pKey . toText1Unsafe) "VIOLATION"
+    <*> pMaybe (pPositionalWord "OF" *> pNameWithoutLabel RuleName)
+    <|> PCpt
+    <$> pNameWithoutLabel ConceptName
 
 pTex1AndColon :: AmpParser Text1
 pTex1AndColon = pUnrestrictedText1 <* pColon

@@ -30,6 +30,7 @@ import Ampersand.FSpec.SQL (SqlQuery (..), prettySQLQuery)
 import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.ToFSpec.ConceptTables (termsThatEnumerate)
 import Ampersand.FSpec.ToFSpec.NormalForms (conjNF)
+import Ampersand.FSpec.ToFSpec.ViolationAtoms (Machinery (..), addViolationAtoms)
 import Ampersand.FSpec.Transformers
 import Ampersand.Input
 import Ampersand.Input.Qualify (traverseNames)
@@ -86,10 +87,17 @@ createFspec =
   do
     env <- ask
     let recipe = view recipeL env
+        -- An application that runs needs the rules that make violation atoms; a check or a document needs their declarations only.
+        machinery = case recipe of
+          Prototype -> Running
+          RAP -> Running
+          Standard -> Declarations
+          Grind -> Declarations
     userScript <- do
       rootFiles <- view rootFileL
       -- the P_Context of the user's sourceFile, with what the compiler adds for relaxed invariants
-      (>>= hardenRelaxedInvariants env) . snd <$> parseFilesTransitive rootFiles
+      -- and for violations that lie with an actor (issue #1802)
+      (>>= addViolationAtoms env machinery) . (>>= hardenRelaxedInvariants env) . snd <$> parseFilesTransitive rootFiles
     pContext <-
       case recipe of
         Standard -> pure userScript

@@ -402,7 +402,9 @@ data P_RoleRule = Maintain
     -- | names of a role
     mRoles :: !(NE.NonEmpty Role),
     -- | names of a Rule
-    mRules :: !(NE.NonEmpty Name)
+    mRules :: !(NE.NonEmpty Name),
+    -- | the term after TO, which gives the actor that a new violation of the rule lies with (issue #1802)
+    mTo :: !(Maybe (Term TermPrim))
   }
   deriving (Show) -- deriving (Show) is just for debugging
 
@@ -707,6 +709,8 @@ data P_Relation = P_Relation
     dec_pragma :: !(Maybe Pragma),
     -- | the optional meaning of a relation, possibly more than one for different languages.
     dec_Mean :: ![PMeaning],
+    -- | the term after RECORDS: the relation records the actor in whose transaction an atom enters the domain of this term (issue #1802)
+    dec_records :: !(Maybe (Term TermPrim)),
     -- | the position in the Ampersand source file where this relation is declared. Not all relations come from the ampersand souce file.
     dec_pos :: !Origin
   }
@@ -764,6 +768,7 @@ mergeRels rs = map fun (eqCl signat rs)
             [] -> Nothing
             h : _ -> Just h,
           dec_Mean = L.nub $ concatMap dec_Mean rels,
+          dec_records = listToMaybe (mapMaybe dec_records (NE.toList rels)),
           dec_pos =
             case NE.filter (not . isFuzzyOrigin . origin) rels of
               [] -> origin r0

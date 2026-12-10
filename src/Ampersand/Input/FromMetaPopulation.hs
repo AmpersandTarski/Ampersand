@@ -222,6 +222,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
               dec_defaults = [],
               dec_pragma = pragma,
               dec_Mean = meaning <$> L.sort (image "decMean" "Relation" "Meaning" rel),
+              dec_records = Nothing,
               dec_pos = originOf "Relation" rel
             }
         )
@@ -321,7 +322,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     roleRule (rol, rul) = do
       rl <- role rol
       rnm <- toName RuleName (fromMaybe rul (one "name" "Rule" "RuleName" rul))
-      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []))
+      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []) Nothing)
     roleIsa :: (Text, Text) -> Guarded P_RoleIsa
     roleIsa (spc, gen) = do
       s <- role spc

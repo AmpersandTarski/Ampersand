@@ -132,6 +132,7 @@ mkContextOfPops ctxName pops1 =
                   dec_defaults = mempty,
                   dec_pragma = Nothing,
                   dec_Mean = mempty,
+                  dec_records = Nothing,
                   dec_pos = origin pop
                 }
             ]

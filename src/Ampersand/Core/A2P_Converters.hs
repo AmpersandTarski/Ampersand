@@ -121,6 +121,7 @@ aRelation2pRelation dcl =
       dec_defaults = aRelDefaults2pRelDefaults $ decDefaults dcl,
       dec_pragma = decpr dcl,
       dec_Mean = map aMeaning2pMeaning (decMean dcl),
+      dec_records = Nothing,
       dec_pos = decfpos dcl
     }
 
@@ -186,7 +187,8 @@ aRoleRule2pRoleRule rr =
   Maintain
     { pos = arPos rr,
       mRoles = arRole rr NE.:| [],
-      mRules = arRule rr NE.:| []
+      mRules = arRule rr NE.:| [],
+      mTo = Nothing
     }
 
 aViewDef2pViewDef :: ViewDef -> P_ViewDef

@@ -226,7 +226,12 @@ instance Arbitrary MetaData where
   arbitrary = MetaData <$> arbitrary <*> safeStr1 <*> safeText
 
 instance Arbitrary P_RoleRule where
-  arbitrary = Maintain <$> arbitrary <*> arbitrary <*> listOf1 arbitrary
+  arbitrary =
+    oneof
+      [ Maintain <$> arbitrary <*> arbitrary <*> listOf1 arbitrary <*> pure Nothing,
+        -- The term after TO belongs to a statement that names one rule (issue #1802).
+        Maintain <$> arbitrary <*> arbitrary <*> ((NE.:| []) <$> arbitrary) <*> (Just <$> genNonRuleTerm)
+      ]
 
 instance Arbitrary P_RoleIsa where
   arbitrary = P_RoleIsa <$> arbitrary <*> arbitrary <*> arbitrary
@@ -300,6 +305,7 @@ instance Arbitrary P_Relation where
       <*> arbitrary
       <*> arbitrary
       <*> arbitrary
+      <*> oneof [pure Nothing, Just <$> genNonRuleTerm]
       <*> arbitrary
 
 instance Arbitrary Pragma where
@@ -395,7 +401,7 @@ genRuleTerm :: Gen (Term TermPrim)
 genRuleTerm = sized (genTerm 0) -- accepts both pTerm and pRule.
 
 genNonRuleTerm :: Gen (Term TermPrim)
-genNonRuleTerm = sized (genTerm 1) -- only accepts pTerm, no pRule.
+genNonRuleTerm = genNonRuleTerm -- only accepts pTerm, no pRule.
 
 instance Arbitrary (PairViewTerm TermPrim) where
   arbitrary = PairViewTerm <$> arbitrary
