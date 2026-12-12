@@ -20,17 +20,18 @@
 module Ampersand.FSpec.ToFSpec.ViolationAtoms
   ( Machinery (..),
     addViolationAtoms,
+    declarationsOf,
   )
 where
 
 import Ampersand.ADL1
 import Ampersand.ADL1.P2A_Converters (pCtx2aCtx)
-import Ampersand.ADL1.PrettyPrinters (prettyPrint)
+import Ampersand.ADL1.PrettyPrinters (prettyPrint, prettyPrintQualified)
 import Ampersand.Basics
 import Ampersand.Classes
 import Ampersand.Classes.ConceptStructure (PConceptStructure (..))
 import Ampersand.Core.AbstractSyntaxTree (largerConcepts)
-import Ampersand.Core.ShowAStruct (showA)
+import Ampersand.Core.ShowAStruct (showAQualified)
 import Ampersand.Input
 import Ampersand.Misc.HasClasses
 import Ampersand.Types.Config (HasRunner)
@@ -56,8 +57,11 @@ data ProcessRule = ProcessRule
     prTo :: !(Maybe (Term TermPrim))
   }
 
-addViolationAtoms :: (HasFSpecGenOpts env, HasRunner env) => env -> Machinery -> P_Context -> Guarded P_Context
-addViolationAtoms env machinery pCtx
+-- | The contexts in @ambient@ are the ones that the recipe joins with the script afterwards, such as PrototypeContext
+--   for a prototype. Every type check on the way sees their declarations,
+--   so that a rule of the script may use their relations (issue #1807).
+addViolationAtoms :: (HasFSpecGenOpts env, HasRunner env) => env -> Machinery -> [P_Context] -> P_Context -> Guarded P_Context
+addViolationAtoms env machinery ambient pCtx
   | not usesActors = pure pCtx
   | otherwise = do
       checkStatements
@@ -82,9 +86,11 @@ addViolationAtoms env machinery pCtx
       case machinery of
         -- The rules of a running application are typechecked here as well, so that `ampersand check` reports
         -- what `ampersand proto` would report.
-        Declarations -> declared <$ (running >>= pCtx2aCtx env)
+        Declarations -> declared <$ (running >>= typecheck)
         Running -> running
   where
+    typecheck :: P_Context -> Guarded A_Context
+    typecheck ctx = pCtx2aCtx env (L.foldl' mergeContexts ctx (map declarationsOf ambient))
     scriptRules :: [P_Rule TermPrim]
     scriptRules = ctx_rs pCtx <> concatMap pt_rls (ctx_pats pCtx)
     allRelations :: [P_Relation]
@@ -210,7 +216,7 @@ addViolationAtoms env machinery pCtx
                 )
             _ -> do
               declarations <- parsed "the built-in concepts ACTOR and VIOLATION" (genericDeclarations <> concatMap ruleDeclarations known)
-              aCtx <- pCtx2aCtx env (skeleton (map prName ready) `mergeContexts` declarations)
+              aCtx <- typecheck (skeleton (map prName ready) `mergeContexts` declarations)
               let typed = [(pr, rule) | pr <- ready, rule <- take 1 (filter ((== prName pr) . name) (Set.toList (udefrules aCtx)))]
               case [pr | pr <- ready, prName pr `notElem` map (prName . fst) typed] of
                 missing : _ -> Errors (pure (CTXE (prOrigin missing) ("The rule " <> fullName (prName missing) <> " is maintained by a role, but the script has no rule of that name.")))
@@ -362,7 +368,7 @@ addViolationAtoms env machinery pCtx
     placement pr = case prTo pr of
       Nothing -> byCauser <> " \\/ (" <> own <> " - " <> dom byCauser <> ");" <> toBasket
       Just toTerm ->
-        let byTo = "((" <> single (own <> ";(" <> prettyPrint toTerm <> ")") <> ");" <> eligible pr <> ")"
+        let byTo = "((" <> single (own <> ";(" <> prettyPrintQualified toTerm <> ")") <> ");" <> eligible pr <> ")"
          in byTo
               <> " \\/ ("
               <> own
@@ -394,7 +400,7 @@ addViolationAtoms env machinery pCtx
       EEqu (l, r) -> ["(" <> par l <> " - " <> par r <> ")", "(" <> par r <> " - " <> par l <> ")"]
       expr -> ["(V[" <> written (source expr) <> "*" <> written (target expr) <> "] - " <> par expr <> ")"]
       where
-        par e = "(" <> showA e <> ")"
+        par e = "(" <> showAQualified e <> ")"
 
     -- The violations of a rule, as a term.
     violations :: Rule -> Text
@@ -527,7 +533,7 @@ addViolationAtoms env machinery pCtx
         noticed = "PrototypeContext.noticed" <> tag
         noticedSigned = noticed <> "[" <> src <> "*" <> src <> "]"
         generated prefix = "PrototypeContext." <> prefix <> tag
-        domain = "(I[" <> src <> "] /\\ (" <> prettyPrint term <> ");(" <> prettyPrint term <> ")~)"
+        domain = "(I[" <> src <> "] /\\ (" <> prettyPrintQualified term <> ");(" <> prettyPrintQualified term <> ")~)"
 
     -- The term after TO has the violations of its rule as source and ACTOR as target.
     probeTo :: P_Context -> (ProcessRule, Rule) -> Guarded ()
@@ -538,7 +544,7 @@ addViolationAtoms env machinery pCtx
           declared
           (prOrigin pr)
           ("The term after TO gives, for a violation of the rule " <> fullName (prName pr) <> ", the actor it lies with, so its type is [" <> violationOf pr <> "*ACTOR].")
-          ("I[" <> violationOf pr <> "];(" <> prettyPrint toTerm <> ") |- V[" <> violationOf pr <> "*ACTOR]")
+          ("I[" <> violationOf pr <> "];(" <> prettyPrintQualified toTerm <> ") |- V[" <> violationOf pr <> "*ACTOR]")
 
     -- The term after RECORDS has the source concept of its relation as source, and the relation has ACTOR as target.
     probeRecords :: P_Context -> (P_Relation, Term TermPrim) -> Guarded ()
@@ -550,7 +556,7 @@ addViolationAtoms env machinery pCtx
             declared
             (origin d)
             ("The term after RECORDS has the source concept of the relation " <> fullName (dec_nm d) <> " as its source.")
-            ("I[" <> src <> "];(" <> prettyPrint term <> ");(" <> prettyPrint term <> ")~ |- V[" <> src <> "*" <> src <> "]")
+            ("I[" <> src <> "];(" <> prettyPrintQualified term <> ");(" <> prettyPrintQualified term <> ")~ |- V[" <> src <> "*" <> src <> "]")
       where
         src = prettyPrint (pSrc (dec_sign d))
 
@@ -572,35 +578,36 @@ addViolationAtoms env machinery pCtx
                       }
                   ]
               }
-      case pCtx2aCtx env probing of
+      case typecheck probing of
         Checked _ _ -> pure ()
         Errors errs -> Errors (pure (CTXE orig (explanation <> "\n  " <> T.intercalate "\n  " (concatMap (T.lines . tshow) (NE.toList errs)))))
       where
         probeName = case try2Name RuleName "probeOfViolationAtoms" of
           Right (nm, _) -> nm
           Left msg -> fatal msg
-    declarationsOf :: P_Context -> P_Context
-    declarationsOf ctx =
-      ctx
-        { ctx_ds = map plain (ctx_ds ctx),
-          ctx_pats = [pat {pt_dcs = map plain (pt_dcs pat), pt_rls = [], pt_RRuls = [], pt_RIsas = [], pt_ids = [], pt_vds = [], pt_xps = [], pt_pop = [], pt_enfs = []} | pat <- ctx_pats ctx],
-          ctx_rs = [],
-          ctx_ks = [],
-          ctx_rrules = [],
-          ctx_risas = [],
-          ctx_vs = [],
-          ctx_ifcs = [],
-          ctx_ps = [],
-          ctx_pops = [],
-          ctx_enfs = []
-        }
-
-    -- A relation without its term after RECORDS, for a check that is not about that term:
-    -- the term may range over violation concepts that such a check does not declare yet.
-    plain :: P_Relation -> P_Relation
-    plain d = d {dec_records = Nothing}
-
     capitalise :: Text -> Text
     capitalise t = case T.uncons t of
       Just (c, rest) -> T.cons (toUpper c) rest
       Nothing -> ""
+
+-- | The concepts, relations and classifications of a context, without its rules, interfaces and population.
+declarationsOf :: P_Context -> P_Context
+declarationsOf ctx =
+  ctx
+    { ctx_ds = map plain (ctx_ds ctx),
+      ctx_pats = [pat {pt_dcs = map plain (pt_dcs pat), pt_rls = [], pt_RRuls = [], pt_RIsas = [], pt_ids = [], pt_vds = [], pt_xps = [], pt_pop = [], pt_enfs = []} | pat <- ctx_pats ctx],
+      ctx_rs = [],
+      ctx_ks = [],
+      ctx_rrules = [],
+      ctx_risas = [],
+      ctx_vs = [],
+      ctx_ifcs = [],
+      ctx_ps = [],
+      ctx_pops = [],
+      ctx_enfs = []
+    }
+
+-- | A relation without its term after RECORDS, for a check that is not about that term:
+--   the term may range over violation concepts that such a check does not declare yet.
+plain :: P_Relation -> P_Relation
+plain d = d {dec_records = Nothing}

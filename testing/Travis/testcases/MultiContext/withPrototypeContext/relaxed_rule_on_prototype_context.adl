@@ -1,0 +1,12 @@
+CONTEXT Onboarding INCLUDES Clients FROM "../contexts/clients.adl"
+CONTEXT Onboarding IN ENGLISH
+PURPOSE CONTEXT Onboarding
+{+ A context relaxes an invariant of the context it includes, and that invariant uses relations of PrototypeContext.
+The compiler type checks the relaxed rule on its way to a prototype, before it joins the script with PrototypeContext,
+and that check sees the declarations of PrototypeContext (issue #1807). +}
+
+ROLE Clerk MAINTAINS Clients.served
+
+POPULATION Clients.expects[Clients.Client*PrototypeContext.ConceptName] CONTAINS [ ("warehouse", "Order") ]
+
+ENDCONTEXT
