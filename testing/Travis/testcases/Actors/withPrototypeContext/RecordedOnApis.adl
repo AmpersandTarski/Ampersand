@@ -1,0 +1,14 @@
+CONTEXT RecordedOnApis IN ENGLISH
+PURPOSE CONTEXT RecordedOnApis
+{+ A script with a relation that RECORDS may use the relations of PrototypeContext in a rule (issue #1807). +}
+
+RELATION expects[Client*PrototypeContext.ConceptName]
+RELATION registeredBy[Client*ACTOR] [UNI] RECORDS I[Client]
+
+RULE servedByApi : expects |- expects;PrototypeContext.ifcConcept~;PrototypeContext.isAPI;PrototypeContext.ifcConcept
+MEANING "Every concept that a client expects is the concept of an API."
+ROLE Integrator MAINTAINS servedByApi
+
+POPULATION expects CONTAINS [ ("warehouse", "Order") ]
+
+ENDCONTEXT

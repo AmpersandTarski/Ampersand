@@ -2,7 +2,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
-module Ampersand.ADL1.PrettyPrinters (Pretty (..), prettyPrint) where
+module Ampersand.ADL1.PrettyPrinters (Pretty (..), prettyPrint, prettyPrintQualified) where
 
 import Ampersand.Basics hiding (view, (<$>))
 import Ampersand.Core.ParseTree
@@ -256,6 +256,20 @@ instance Pretty TermPrim where
     Pfull _ s1 s2 -> text "V" <~> P_Sign s1 s2
     PNamedR rel -> pretty rel
     PFlipped t -> pretty t <> text "~"
+
+-- | A term as the parser reads it back: a relation keeps its name space, also a reserved one such as PrototypeContext,
+--   which 'prettyPrint' leaves out for the files that the compiler generates (see 'printedName').
+--   The compiler prints a term this way into script text that it parses again (issue #1807).
+prettyPrintQualified :: Term TermPrim -> Text
+prettyPrintQualified = prettyPrint . fmap Qualified
+
+newtype Qualified = Qualified TermPrim
+
+instance Pretty Qualified where
+  pretty (Qualified prim) = case prim of
+    PNamedR (PNamedRel _ nm mpSign) -> (text . T.unpack . fullName) nm <> maybe empty pretty mpSign
+    PFlipped t -> pretty (Qualified t) <> text "~"
+    _ -> pretty prim
 
 instance Pretty PBinOp where
   pretty p = case p of

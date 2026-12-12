@@ -1,0 +1,10 @@
+CONTEXT Clients IN ENGLISH
+PURPOSE CONTEXT Clients
+{+ A context whose rule uses relations of PrototypeContext, for the script that relaxes that rule (issue #1807). +}
+
+RELATION expects[Client*PrototypeContext.ConceptName]
+
+RULE served : expects |- expects;PrototypeContext.ifcConcept~;PrototypeContext.ifcConcept
+MEANING "Every concept that a client expects is the concept of an interface."
+
+ENDCONTEXT
