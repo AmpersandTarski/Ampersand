@@ -705,6 +705,8 @@ Any other script stays as it is.
 
 *Impact on the specification:* `addViolationAtoms` in `Ampersand.FSpec.ToFSpec.ViolationAtoms` runs after the relaxed invariants and before the type check;
 `Machinery` says whether the rules for a running application are part of the result (`proto`, `validate`) or only type checked (`check`, the documentation).
+The type checks on the way see the declarations of the contexts that the recipe joins with the script afterwards, such as `PrototypeContext` for a prototype,
+and the added text keeps the name space of every relation (`prettyPrintQualified`), so a process rule may use the relations of `PrototypeContext` (issue #1807).
 
 *Impact in production:* the names `VIOLATION`, `VIOLATION OF r`, `ACTOR` and the relations of DC-29 are tables of the application.
 An application with many open violations of process rules has longer transactions and a longer installation than the same application without actors,
