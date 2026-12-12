@@ -2,12 +2,17 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE UndecidableInstances #-}
 
-module Ampersand.Core.ShowAStruct (AStruct (..)) where
+module Ampersand.Core.ShowAStruct (AStruct (..), showAQualified) where
 
+import Ampersand.ADL1.PrettyPrinters (prettyPrintQualified)
 import Ampersand.Basics
 import Ampersand.Core.A2P_Converters
 import Ampersand.Core.AbstractSyntaxTree
 import Ampersand.Core.ShowPStruct
+
+-- | A term as the parser reads it back, with the name space of every relation ('prettyPrintQualified').
+showAQualified :: Expression -> Text
+showAQualified = prettyPrintQualified . aExpression2pTermPrim
 
 class AStruct a where
   showA :: a -> Text

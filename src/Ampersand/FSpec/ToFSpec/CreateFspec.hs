@@ -22,7 +22,7 @@ import Ampersand.ADL1.P2A_Converters (pCtx2aCtx)
 import Ampersand.Basics
 import Ampersand.Core.A2P_Converters (aRelation2pRelation)
 import Ampersand.Core.ParseTree (mkPConcept, relaxedRules)
-import Ampersand.Core.ShowAStruct (showA)
+import Ampersand.Core.ShowAStruct (showA, showAQualified)
 import Ampersand.FSpec.FSpec
 import Ampersand.FSpec.Instances
 import Ampersand.FSpec.Oscillation (warnOscillationRisk)
@@ -30,7 +30,7 @@ import Ampersand.FSpec.SQL (SqlQuery (..), prettySQLQuery)
 import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.ToFSpec.ConceptTables (termsThatEnumerate)
 import Ampersand.FSpec.ToFSpec.NormalForms (conjNF)
-import Ampersand.FSpec.ToFSpec.ViolationAtoms (Machinery (..), addViolationAtoms)
+import Ampersand.FSpec.ToFSpec.ViolationAtoms (Machinery (..), addViolationAtoms, declarationsOf)
 import Ampersand.FSpec.Transformers
 import Ampersand.Input
 import Ampersand.Input.Qualify (traverseNames)
@@ -93,11 +93,15 @@ createFspec =
           RAP -> Running
           Standard -> Declarations
           Grind -> Declarations
-    userScript <- do
-      rootFiles <- view rootFileL
-      -- the P_Context of the user's sourceFile, with what the compiler adds for relaxed invariants
-      -- and for violations that lie with an actor (issue #1802)
-      (addViolationAtoms env machinery <=< hardenRelaxedInvariants env <=< snd) <$> parseFilesTransitive rootFiles
+    parsedScript <- snd <$> (parseFilesTransitive =<< view rootFileL)
+    -- The P_Context of the user's sourceFile, with what the compiler adds for relaxed invariants
+    -- and for violations that lie with an actor (issue #1802).
+    -- The argument holds the contexts that the recipe joins with the script afterwards.
+    -- The type checks that these additions need see the declarations of those contexts,
+    -- so that a rule of the script may use the relations of PrototypeContext (issue #1807).
+    let userScriptWith :: [P_Context] -> Guarded P_Context
+        userScriptWith ambient = parsedScript >>= hardenRelaxedInvariants env ambient >>= addViolationAtoms env machinery ambient
+        userScript = userScriptWith []
     pContext <-
       case recipe of
         Standard -> pure userScript
@@ -112,8 +116,8 @@ createFspec =
         Prototype -> do
           prototypeContextScript <- parsePrototypeContext
           let guardedOne = do
-                userPCtx <- userScript
                 pcScript <- prototypeContextScript
+                userPCtx <- userScriptWith [pcScript]
                 checkPrototypeContextTransformers env pcScript
                 pure $ userPCtx `mergeContexts` pcScript -- this is done to typecheck the combination
           let oneFspec = pCtx2Fspec env =<< guardedOne -- this is done to typecheck the combination
@@ -127,9 +131,9 @@ createFspec =
           formalAmpersandScript <- parseFormalAmpersand
           prototypeContextScript <- parsePrototypeContext
           let guardedOne = do
-                rapPCtx <- userScript
                 faScript <- formalAmpersandScript
                 pcScript <- prototypeContextScript
+                rapPCtx <- userScriptWith [pcScript, faScript]
                 pure $ rapPCtx `mergeContexts` pcScript `mergeContexts` faScript
           let oneFspec = pCtx2Fspec env =<< guardedOne -- this is done to typecheck the combination
           -- build a prototype with the combination
@@ -290,11 +294,14 @@ grindInto metamodel specification = do
 --
 --   The additions are made as script text, from the rule as the type checker understands it,
 --   because the signature of the relation is the signature of the rule.
-hardenRelaxedInvariants :: (HasFSpecGenOpts env, HasRunner env) => env -> P_Context -> Guarded P_Context
-hardenRelaxedInvariants env pCtx = case relaxedRules (ctx_metas pCtx) of
+--
+--   The contexts in @ambient@ are the ones that the recipe joins with the script afterwards;
+--   the type check of the rules sees their declarations (issue #1807).
+hardenRelaxedInvariants :: (HasFSpecGenOpts env, HasRunner env) => env -> [P_Context] -> P_Context -> Guarded P_Context
+hardenRelaxedInvariants env ambient pCtx = case relaxedRules (ctx_metas pCtx) of
   [] -> pure pCtx
   relaxed -> do
-    aCtx <- pCtx2aCtx env skeleton
+    aCtx <- pCtx2aCtx env (L.foldl' mergeContexts skeleton (map declarationsOf ambient))
     let rules = Set.toList (udefrules aCtx)
         additions =
           [ (ns, rule)
@@ -382,7 +389,7 @@ hardenRelaxedInvariants env pCtx = case relaxedRules (ctx_metas pCtx) of
         signature = "[" <> fullName (source expr) <> "*" <> fullName (target expr) <> "]"
         qualified prefix = localName' prefix rule
         fixed = qualified "fixed"
-        par e = "(" <> showA e <> ")"
+        par e = "(" <> showAQualified e <> ")"
         -- What satisfies the rule, and the rule restricted to what is registered.
         (satisfied, blocked) = case expr of
           EInc (l, r) -> (par l <> " /\\ " <> par r, fixed <> signature <> " /\\ " <> par l <> " |- " <> par r)

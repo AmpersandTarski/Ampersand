@@ -1,0 +1,16 @@
+CONTEXT PlacedOnApis IN ENGLISH
+PURPOSE CONTEXT PlacedOnApis
+{+ A process rule with TO may use the relations of PrototypeContext, as a rule without TO may (issue #1807).
+The compiler type checks the script on its way to a prototype, before it joins the script with PrototypeContext,
+and those checks see the declarations of PrototypeContext. +}
+
+RELATION expects[Client*PrototypeContext.ConceptName]
+
+RULE servedByApi : expects |- expects;PrototypeContext.ifcConcept~;PrototypeContext.isAPI;PrototypeContext.ifcConcept
+MEANING "Every concept that a client expects is the concept of an API."
+ROLE Integrator MAINTAINS servedByApi TO V[VIOLATION OF servedByApi*ACTOR];"Integration desk"[ACTOR]
+
+POPULATION ACTOR CONTAINS [ "Integration desk" ]
+POPULATION expects CONTAINS [ ("warehouse", "Order") ]
+
+ENDCONTEXT

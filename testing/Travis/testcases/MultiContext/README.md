@@ -13,6 +13,7 @@ under the name of the included context or its alias as a prefix.
 | `shouldFail/` | Scripts with a mistake in an inclusion or in the use of a prefix. | `ampersand check` has to refuse each of them (exit 10). |
 | `invariantViolations/` | Scripts whose population violates an invariant of an included context. | `ampersand check` has to refuse each of them (exit 10). |
 | `shouldFailAsContext/` | A system in which one context other than the first cannot be compiled. | `ampersand check --context Town` has to refuse it (exit 10). |
+| `withPrototypeContext/` | Scripts whose relaxed rule uses relations of PrototypeContext. | `ampersand proto --no-frontend` (exit 0): only a prototype joins the script with PrototypeContext. |
 
 Besides, `stack test` exports every script in `shouldSucceed/` with `ampersand export`, reads the export back, and requires the same compiled context,
 from the first context and from every included one on its own (DC-28, `Ampersand.Test.MultiContext.ExportRoundtripTests`).
@@ -51,6 +52,7 @@ from the first context and from every included one on its own (DC-28, `Ampersand
 | `shouldFail/named_database_without_includer.adl` | Two contexts share a database and neither includes the other, so no application installs it. |
 | `shouldFail/named_databases_read_each_other.adl` | A context on one database includes a context on another database that includes a context on the first one; the databases would read each other. |
 | `shouldFailAsContext/named_database_read_without_installer.adl` | The town includes the library, which shares the database of the school, and not the school itself; compiled as `Town` it is refused, because the school gives the tables their names. |
+| `withPrototypeContext/relaxed_rule_on_prototype_context.adl` | A relaxed invariant of an included context uses relations of PrototypeContext; the type check that finds its signature sees their declarations (issue #1807). |
 | `shouldFail/ambiguous_prefix.adl` | With aliases, the shared name is still ambiguous where a script uses it. |
 | `shouldFail/alias_for_two_files.adl` | One alias for two contexts. |
 | `shouldFail/alias_is_reserved.adl` | An alias that is a name space of Ampersand itself. |
