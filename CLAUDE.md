@@ -211,6 +211,14 @@ Stef took the one without a new exclusion: "B. De uitsluiting kan je immers met 
 The language therefore has no `EXCEPT` after `TO`; an interface on a basket uses the difference operator
 (item 6 of the actor choices in `memorybank/multi-context/DesignChoices.md`).
 
+A change of the language is documented for its users before it is built:
+a guide with worked examples and the reference material, both on the branch `documentation`.
+Writing that documentation can change the design while a change costs no code yet.
+Stef on 10 December 2026, after a proposal for `ACTOR`: "Schrijf eerst de documentatie voor gebruikers,
+voor studenten en zowel in de guides als in het reference material. Het kan zijn dat het schrijven van
+deze documentatie nog nieuwe inzichten oplevert, die nuttig kunnen zijn voordat je gaat bouwen.
+Zorg ook voor goede en begrijpelijke voorbeelden, vooral in de guides."
+
 A change of the syntax that breaks existing scripts comes with a script that rewrites them,
 such as `scripts/interfaces-outside-contexts.py` for v6.0.0,
 and that script runs on every Ampersand file of this repository, `memorybank/` included.
