@@ -205,6 +205,12 @@ Stef on 10 October 2026, about an extra "add" button in a demonstration:
 "Je hebt geprobeerd een transactie te 'faken' door met die 'add'-knop te werken.
 Maar je hebt in Ampersand gewoon een TRANSACTIONAL INTERFACE. Gebruik die".
 
+A language extension adds no keyword for what a term in the existing operators expresses.
+On 10 December 2026, choosing between two proposals for the work baskets of `ACTOR`,
+Stef took the one without a new exclusion: "B. De uitsluiting kan je immers met de - operator bouwen."
+The language therefore has no `EXCEPT` after `TO`; an interface on a basket uses the difference operator
+(item 6 of the actor choices in `memorybank/multi-context/DesignChoices.md`).
+
 A change of the syntax that breaks existing scripts comes with a script that rewrites them,
 such as `scripts/interfaces-outside-contexts.py` for v6.0.0,
 and that script runs on every Ampersand file of this repository, `memorybank/` included.
