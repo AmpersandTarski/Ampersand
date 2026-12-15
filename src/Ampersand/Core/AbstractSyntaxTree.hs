@@ -1983,7 +1983,6 @@ unsafePAtomVal2AtomValue typ mCpt pav =
       where
         roundedVal =
           case rawVal of
-            AAVDateTime _ (UTCTime _ 0) -> rawVal -- prevent devision by zero
             AAVDateTime t x ->
               -- Rounding is needed, to maximize the number of databases
               -- on wich this runs. (MySQL 5.5 only knows seconds)
@@ -1993,8 +1992,9 @@ unsafePAtomVal2AtomValue typ mCpt pav =
                 roundBySeconds :: UTCTime
                 roundBySeconds = x {utctDayTime = rounded (utctDayTime x)}
                   where
+                    -- Truncate the time of day to whole seconds (issue #1809).
                     rounded :: DiffTime -> DiffTime
-                    rounded = picosecondsToDiffTime . quot picosecondsInASecond . diffTimeToPicoseconds
+                    rounded = picosecondsToDiffTime . (* picosecondsInASecond) . (`quot` picosecondsInASecond) . diffTimeToPicoseconds
             _ -> rawVal
   where
     unsafePAtomVal2AtomValue' :: Either Text AAtomValue

@@ -1,0 +1,39 @@
+CONTEXT Issue1809
+PURPOSE CONTEXT Issue1809
+{+ Two DATETIME atoms on the same day with different times are different atoms,
+they compare by their time as well as their date,
+and one moment written with different offsets is one atom (issue #1809). +}
+
+REPRESENT Moment TYPE DATETIME
+RELATION occur[Event*Moment] [UNI]
+RELATION till[Event*Moment] [UNI]
+RELATION endsAfterStartOf[Event*Event]
+RELATION start[Meeting*Moment] [UNI]
+RELATION sameStart[Meeting*Meeting]
+
+POPULATION occur[Event*Moment] CONTAINS
+  [ ("a", 2026-12-21T10:45:00+01:00)
+  , ("b", 2026-12-21T14:00:00+01:00)
+  ]
+POPULATION till[Event*Moment] CONTAINS
+  [ ("a", 2026-12-21T15:00:00+01:00) ]
+POPULATION endsAfterStartOf[Event*Event] CONTAINS
+  [ ("b", "a") ]
+
+POPULATION start[Meeting*Moment] CONTAINS
+  [ ("Enschede", 2026-12-21T10:45:00+01:00)
+  , ("London", 2026-12-21T09:45:00Z)
+  , ("Boston", 2026-12-21T04:45:00-05:00)
+  ]
+POPULATION sameStart[Meeting*Meeting] CONTAINS
+  [ ("Enschede", "London"), ("London", "Boston"), ("Boston", "Enschede") ]
+
+-- Equality: a and b start on the same day at different times.
+RULE sameMoment : occur;occur~ |- I[Event]
+
+-- Comparison: b starts at 14:00, before a ends at 15:00 on the same day.
+RULE startsBeforeEnd : endsAfterStartOf |- occur;<;till~
+
+-- Offsets: 10:45+01:00, 09:45Z and 04:45-05:00 are one moment.
+RULE oneMomentThreeOffsets : sameStart |- start;start~
+ENDCONTEXT
