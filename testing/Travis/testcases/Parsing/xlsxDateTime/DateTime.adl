@@ -1,0 +1,21 @@
+CONTEXT XlsxDateTime IN ENGLISH
+{- Regression test for issue #1809.
+   DateTime.xlsx populates `occur` with two cells on one day: 10:45 and 14:00.
+   Excel stores a time as a fraction of a day, which a Double cannot hold exactly,
+   so the compiler rounds it to whole seconds. Each cell must give the same atom
+   as the time written in the script. -}
+
+REPRESENT Moment TYPE DATETIME
+RELATION occur[Event*Moment] [UNI]
+RELATION occurInScript[Event*Moment] [UNI]
+INCLUDE "DateTime.xlsx"
+
+POPULATION occurInScript[Event*Moment] CONTAINS
+  [ ("a", 2026-12-21T10:45:00Z)
+  , ("b", 2026-12-21T14:00:00Z)
+  ]
+
+RULE sameAsScript : occur = occurInScript
+MEANING "Every time read from the spreadsheet is the time written in the script."
+
+ENDCONTEXT

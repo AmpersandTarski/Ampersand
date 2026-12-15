@@ -2120,11 +2120,14 @@ unsafePAtomVal2AtomValue typ mCpt pav =
                     aadatetime =
                       UTCTime
                         (addDays daysSinceZero dayZeroExcel)
-                        (picosecondsToDiffTime . floor $ fractionOfDay * picosecondsPerDay)
+                        (secondsToDiffTime secondsOfDay)
                   }
               where
-                picosecondsPerDay = 24 * 60 * 60 * 1000000000000
-                (daysSinceZero, fractionOfDay) = properFraction d
+                -- Excel stores the time as a fraction of a day, which a Double
+                -- cannot hold exactly: 10:45:00 reads as 10:44:59.99999. So round
+                -- to whole seconds, as PhpSpreadsheet does (issue #1809).
+                secondsPerDay = 24 * 60 * 60 :: Integer
+                (daysSinceZero, secondsOfDay) = round (d * fromIntegral secondsPerDay) `divMod` secondsPerDay
             Boolean -> Left (message o d)
             Integer ->
               if frac == 0
