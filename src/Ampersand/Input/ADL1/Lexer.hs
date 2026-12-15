@@ -382,11 +382,14 @@ getFraction cs =
     [(a, str)] -> (a, length cs - length str, str) -- TODO: Make more efficient.
     _ -> (0, 0, cs)
 
+-- | The time to add to a local time to get UTC, in seconds.
+--   A local time with offset +01:00 is one hour ahead of UTC, so its UTC time
+--   is one hour earlier: 10:45+01:00 is 09:45Z (issue #1809).
 getTZD :: String -> Maybe (NominalDiffTime, Int, String)
 getTZD cs = case cs of
   'Z' : rest -> Just (0, 1, rest)
-  '+' : h1 : h2 : ':' : m1 : m2 : rest -> mkOffset [h1, h2] [m1, m2] rest (+)
-  '-' : h1 : h2 : ':' : m1 : m2 : rest -> mkOffset [h1, h2] [m1, m2] rest (-)
+  '+' : h1 : h2 : ':' : m1 : m2 : rest -> mkOffset [h1, h2] [m1, m2] rest (-)
+  '-' : h1 : h2 : ':' : m1 : m2 : rest -> mkOffset [h1, h2] [m1, m2] rest (+)
   _ -> Nothing
   where
     mkOffset :: String -> String -> String -> (Int -> Int -> Int) -> Maybe (NominalDiffTime, Int, String)
@@ -397,7 +400,7 @@ getTZD cs = case cs of
           minutes = case getNumber ms of
             (_, Left val, _, _) -> val
             _ -> fatal "Impossible, for m1 and m2 are digits"
-          total = hours * 60 + minutes
+          total = (hours * 60 + minutes) * 60
        in if hours <= 24 && minutes < 60
             then
               Just
