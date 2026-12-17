@@ -1,0 +1,31 @@
+CONTEXT Issue1812 IN ENGLISH
+-- Issue #1812: the SQL of I[A] /\ I[B] read a column B in the table of A,
+-- while B, a specialisation of the MULTITABLE concept A, has a table of its own.
+
+CONCEPT A ""
+CONCEPT B ""
+CONCEPT C ""
+CLASSIFY B ISA A
+REPRESENT A TYPE MULTITABLE
+
+RELATION r[A*C]
+RELATION s[A*C]
+RELATION q[B*C] [UNI]
+RELATION p[A*C] [UNI]
+
+ENFORCE S : s := r - (I[A] /\ I[B]);r
+
+POPULATION B CONTAINS [ "b1", "b2" ]
+POPULATION A CONTAINS [ "a1" ]
+POPULATION r[A*C] CONTAINS [ ("a1", "c1"), ("b1", "c1") ]
+POPULATION q[B*C] CONTAINS [ ("b1", "c1") ]
+POPULATION p[A*C] CONTAINS [ ("a1", "c1"), ("b2", "c2") ]
+
+RULE iscAB : I[A] /\ I[B] |- q;q~
+RULE iscBA : I[B] /\ I[A] |- q;q~
+RULE iscRel : I[A] /\ I[B] /\ p;p~ |- q;q~
+RULE iscRelFirst : p;p~ /\ I[B] /\ I[A] |- q;q~
+RULE leadingI : I[B];r |- q
+ROLE Tester MAINTAINS iscAB, iscBA, iscRel, iscRelFirst, leadingI
+
+ENDCONTEXT
