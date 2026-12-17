@@ -745,6 +745,10 @@ nonSpecialSelectExpr fSpec expr =
                         -- can be used to efficiently restrict the rows from that table.
                         -- If we still have expressions left over, these have to be dealt with
                         -- appropriatly.
+                        -- The wide table is that of the first I in the list, the anchor.
+                        -- Another I[c] joins esI only if c has a column in the anchor's table;
+                        -- a specialisation of a MULTITABLE concept has a table of its own and
+                        -- goes with the expressions left over (issue #1812).
                         case mapMaybe isI exprs of
                           [] -> nonOptimizedIntersectSelectExpr
                           esI@(hesI : tlesI) ->
@@ -801,7 +805,7 @@ nonSpecialSelectExpr fSpec expr =
                                 where
                                   isR :: Expression -> Maybe (Expression, Name)
                                   isR e = do
-                                    att <- attInBroadQuery fSpec (source hexprs) e
+                                    att <- attInBroadQuery fSpec anchorCpt e
                                     Just (e, qName . tshow . attSQLColName $ att)
                               optimizedIntersectSelectExpr :: BinQueryExpr
                               optimizedIntersectSelectExpr =
@@ -847,11 +851,22 @@ nonSpecialSelectExpr fSpec expr =
                       --             showComment :: Text -> (Expression, Name) -> Comment
                       --             showComment str (e,n) = BlockComment $ "   "<>str<>": ("<>showA e<>", "<>show n<>")"
 
+                      -- The concept of the first I in the list, whose table the optimized intersection reads.
+                      anchor :: Maybe A_Concept
+                      anchor = case [c | EDcI c <- exprs] of
+                        [] -> Nothing
+                        c : _ -> Just c
+                      anchorCpt :: A_Concept
+                      anchorCpt = fromMaybe (fatal "esR is only used when there is an I in the list.") anchor
                       isI :: Expression -> Maybe (Expression, Name)
                       isI e =
-                        case e of
-                          EDcI c -> Just (e, sqlAttConcept fSpec c)
+                        case (e, anchor) of
+                          (EDcI c, Just a) | c == a || sameTable a c -> Just (e, sqlAttConcept fSpec c)
                           _ -> Nothing
+                      sameTable :: A_Concept -> A_Concept -> Bool
+                      sameTable a c = case (lookupConceptTable fSpec a, lookupConceptTable fSpec c) of
+                        (Just (pa, _), Just (pc, _)) -> pa == pc
+                        _ -> False
                       nonOptimizedIntersectSelectExpr :: BinQueryExpr
                       nonOptimizedIntersectSelectExpr =
                         case map (selectExpr fSpec) exprs of
