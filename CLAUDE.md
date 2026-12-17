@@ -211,6 +211,17 @@ Stef took the one without a new exclusion: "B. De uitsluiting kan je immers met 
 The language therefore has no `EXCEPT` after `TO`; an interface on a basket uses the difference operator
 (item 6 of the actor choices in `memorybank/multi-context/DesignChoices.md`).
 
+A language extension adds no implicit name that the typechecker cannot give a signature.
+A predefined relation has a signature like any declared relation, such as `causer[VIOLATION*ACTOR]`;
+what has no single signature, such as the source and target of a violation of any rule,
+becomes syntax, as `SRC` and `TGT` already are in a `VIEW` and a `VIOLATION` statement.
+On 16 December 2026 a proposal had the relations `src` and `tgt` and a built-in concept `VIOLATION`;
+Stef: "Wat is hun signatuur? (Hoe ga je bijvoorbeeld om met `"Request" : src` in een INTERFACE definitie?)",
+then "Ik heb moeite met het concept `VIOLATION OF approved`. Dat breekt wel erg veel.
+We hebben dan alsnog "magische" relaties zoals src en tgt nodig.
+Ik heb ook moeite met een ingebouwd concept VIOLATION, omdat de magie dan nog groter wordt."
+He proposed syntax for product types instead, so that a script declares such a concept before it uses it.
+
 A change of the language is documented for its users before it is built:
 a guide with worked examples and the reference material, both on the branch `documentation`.
 Writing that documentation can change the design while a change costs no code yet.
