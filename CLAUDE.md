@@ -222,6 +222,11 @@ We hebben dan alsnog "magische" relaties zoals src en tgt nodig.
 Ik heb ook moeite met een ingebouwd concept VIOLATION, omdat de magie dan nog groter wordt."
 He proposed syntax for product types instead, so that a script declares such a concept before it uses it.
 
+A language extension changes nothing for a script that does not use it.
+Stef on 11 December 2026, about `ACTOR`: "Een script dat geen actoren specificeert moet draaien als vanouds.
+Elke gebruiker ziet alles. Maar een script dat een actor in een bepaalde rol definieert
+moet zich op de nieuwe manier gedragen."
+
 A change of the language is documented for its users before it is built:
 a guide with worked examples and the reference material, both on the branch `documentation`.
 Writing that documentation can change the design while a change costs no code yet.
