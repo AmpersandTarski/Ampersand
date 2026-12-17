@@ -133,6 +133,14 @@ Ampersand-repo doen. Dingen die FC5 wijzigen moet een agent daar doen. Dingen di
 het prototype-framework raken moet die repo daar doen", and later that day
 "Nee, het FC5-werk doen we bij FC5."
 
+A fix of a compiler bug includes a search of the prototype framework for code that compensates
+for that bug; such a compensation is reverted along with the fix, by the framework's session.
+Stef on 15 December 2026, after the fix of the DATETIME truncation (#1809):
+"Let speciaal op eventuele compensatie van de fout die je zojuist hersteld hebt.
+Het zou best kunnen dat het Framework daarin heeft geprobeerd jouw fout te compenseren.
+Dat moet dan teruggedraaid worden."
+That time the framework compensated nothing, and its own two errors went into prototype#602.
+
 ## Documentation
 
 - Text that is published from this repository (documentation, issues, release
