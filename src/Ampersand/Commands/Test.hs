@@ -13,6 +13,7 @@ import Ampersand.Misc.HasClasses (HasTestOpts (..))
 import Ampersand.Test.Enforce.EnforceOperationTests (doAllEnforceOperationTests)
 import Ampersand.Test.Express.ExpressParserTest (expressParserTest)
 import Ampersand.Test.FormalAmpersand.RoundtripTests (doAllFormalAmpersandRoundtripTests)
+import Ampersand.Test.FormalAmpersand.WarningsTest (formalAmpersandWarningsTest)
 import Ampersand.Test.IFC.IFCBinderTest (ifcBinderTest)
 import Ampersand.Test.IFC.IFCRegressionTest (ifcRegressionTest)
 import Ampersand.Test.IFC.IFCWiringTest (ifcWiringTest)
@@ -42,6 +43,7 @@ test = do
   conjunctSoundnessTest
   parserRoundtripTest
   formalAmpersandRoundtripTest
+  formalAmpersandWarningsTest'
   xlsxRoundtripTest
   incrementalPropertyTest
   candidatePropertyTest
@@ -229,6 +231,14 @@ formalAmpersandRoundtripTest = do
     else do
       logError "\x2757\x2757\x2757 Failed. The round trip over FormalAmpersand."
       exitWith (SomeTestsFailed ["The round trip over FormalAmpersand failed!"])
+
+-- | A script that RAP grinds with FormalAmpersand gets no warning about FormalAmpersand (issue #1814).
+formalAmpersandWarningsTest' :: (HasRunner env) => RIO env ()
+formalAmpersandWarningsTest' = do
+  logInfo "Starting the test that FormalAmpersand compiles without warnings."
+  success <- formalAmpersandWarningsTest
+  unless success
+    $ exitWith (SomeTestsFailed ["FormalAmpersand compiles with warnings!"])
 
 -- | A population makes the round trip through a spreadsheet: every pair comes back, in its direction.
 xlsxRoundtripTest :: (HasRunner env) => RIO env ()

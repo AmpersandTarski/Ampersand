@@ -1,0 +1,18 @@
+CONTEXT UnionLeft
+-- Issue #1814: a rule with a union on the left of |- has the violation term
+--   -(-(a \/ b) \/ c)  =  (a \/ b) /\ -c,
+-- in which a \/ b is a complement-free member ("anchor").
+-- The normalizer must keep that anchor, so the violations are computed as (a \/ b) - c,
+-- and not as V - (c \/ V - (a \/ b)), which enumerates V[A*B].
+-- The rules of FormalAmpersand that compute isaRfx and valid have this shape.
+-- With a union on the right as well, the violation term becomes (a \/ b) /\ V - (c \/ d),
+-- in which the anchor a \/ b must absorb V - (c \/ d) into (a \/ b) - (c \/ d).
+RELATION a[A*B]
+RELATION b[A*B]
+RELATION c[A*B]
+RELATION d[A*B]
+RULE unionLeft : a \/ b |- c
+RULE identityInUnion : I[A] \/ a;a~ |- a;a~
+RULE threeLeft : a \/ b \/ c |- d
+RULE unionBothSides : a \/ b |- c \/ d
+ENDCONTEXT

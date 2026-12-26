@@ -1,0 +1,6 @@
+-- The script of a beginner, as in issue #1814.
+-- Ground with the recipe Grind, as RAP grinds every script, it is compiled together with FormalAmpersand,
+-- and stack test requires that this gives no warning at all (Ampersand.Test.FormalAmpersand.WarningsTest).
+CONTEXT Try
+RELATION r[A*A]
+ENDCONTEXT

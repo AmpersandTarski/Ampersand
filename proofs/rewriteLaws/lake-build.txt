@@ -1,4 +1,4 @@
-Observed on 2026-11-30
+Observed on 2026-12-26
 $ lake build
 Build completed successfully (3 jobs).
 $ lake env lean Axioms.lean
@@ -13,3 +13,9 @@ $ lake env lean Axioms.lean
 'RewriteLaws.idLeft_unguarded_refuted' does not depend on any axioms
 'RewriteLaws.idLeft_general_changes_complement' depends on axioms: [propext, Quot.sound]
 'RewriteLaws.meet_changes_complement' does not depend on any axioms
+'RewriteLaws.cpl_cpl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RewriteLaws.cpl_union' depends on axioms: [propext, Quot.sound]
+'RewriteLaws.inter_cpl' depends on axioms: [propext, Quot.sound]
+'RewriteLaws.inter_comm' depends on axioms: [propext, Quot.sound]
+'RewriteLaws.unionLeft_violation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RewriteLaws.allNegative_old_term' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1414,7 +1414,12 @@ normStep
         -- apply to the full flattened EIsc list.
         -- The guard `all isNeg rs` ensures we only do this when the surrounding
         -- context also has no positive terms, so that no information is lost.
-        | null posList && not (null negList) && all isNeg rs =
+        -- A member -(V-x) is not negative, although it is a complement: the law -(V-x) = x makes
+        -- it the complement-free member x. Such a member arises from De Morgan on the violation term
+        -- of a rule  x |- y  whose x is a union, -(V-x \/ y) = -(V-x) /\ -y. Rewritten here, it would
+        -- become V-(V-x \/ y), and the anchor x would be lost (issue #1814). So the recursion below
+        -- rewrites it to x first, and the intersection becomes x - y.
+        | null posList && not (null negList) && all isNeg rs && not (any isCplOfFrameDif negList) =
             let negInners = map notCpl negList
              in ( EDif (EDcV (sign x), foldr1 (.\/.) (head negInners NE.:| tail negInners)),
                   ["All-negative intersection: -x/\\-y/\\... = V-(x\\/y\\/...)"],
@@ -1523,6 +1528,11 @@ normStep
           absorbAsyRfx :: [NE.NonEmpty Expression]
           absorbAsyRfx = eqClass same (NE.toList eList) where e `same` e' = isRfx e && isAsy e && isRfx e' && isAsy e' && e == flp e'
           (negList, posList) = NE.partition isNeg (exprIsc2list l <> exprIsc2list r)
+          -- A member of the form -(V-x), which the law -(V-x) = x rewrites to x.
+          isCplOfFrameDif :: Expression -> Bool
+          isCplOfFrameDif (ECpl (EDif (EDcV _, _))) = True
+          isCplOfFrameDif (ECpl (EBrk e)) = isCplOfFrameDif (ECpl e)
+          isCplOfFrameDif _ = False
           eList :: NE.NonEmpty Expression
           eList = appendLeft rs $ exprIsc2list l <> exprIsc2list r
       nM posCpl (EUni (ECpl x, r@(ELrs (z, y)))) _ =

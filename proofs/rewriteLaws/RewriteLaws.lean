@@ -232,4 +232,71 @@ theorem meet_changes_complement :
   have hr := Eq.mp (congrFun (congrFun h false) true) hl
   exact absurd hr.1.1 (by decide)
 
+/-!
+## The violation term of a rule with a union on the left (claim PRF-33)
+
+The violation term of a rule `x |- y` is `-(-x ∪ y)`.
+When `x` is a union, the conjunctive normal form writes `-x` as `V − x`,
+so De Morgan turns the violation term into the intersection `-(V − x) ∩ -y`.
+Both members are complements, and the rule "all-negative intersection" of the normaliser,
+`-p ∩ -q = V − (p ∪ q)`, turned it into `V − (y ∪ (V − x))`,
+whose SQL enumerates `V` (issue #1814).
+The normaliser now first applies `-(V − x) = x` (`cpl_cpl`), so the term becomes `x − y`.
+`allNegative_old_term` shows that the old term had the same pairs,
+so the change alters the shape of the term and keeps its meaning.
+-/
+
+/-- The law `-(V − x) = x`, for `x ⊆ V`. -/
+theorem cpl_cpl (V x : Rel α β) (hx : Sub x V) : cpl V (cpl V x) = x := by
+  apply ext
+  intro a b
+  constructor
+  · intro h
+    exact Classical.byContradiction fun hn => h.2 ⟨h.1, hn⟩
+  · intro h
+    exact ⟨hx a b h, fun hc => hc.2 h⟩
+
+/-- De Morgan: `-(r ∪ s) = -r ∩ -s`. -/
+theorem cpl_union (V r s : Rel α β) : cpl V (union r s) = inter (cpl V r) (cpl V s) := by
+  apply ext
+  intro a b
+  constructor
+  · intro h
+    exact ⟨⟨h.1, fun hr => h.2 (Or.inl hr)⟩, ⟨h.1, fun hs => h.2 (Or.inr hs)⟩⟩
+  · intro h
+    exact ⟨h.1.1, fun hu => hu.elim h.1.2 h.2.2⟩
+
+/-- An anchored complement: `x ∩ -y = x − y`, for `x ⊆ V`. -/
+theorem inter_cpl (V x y : Rel α β) (hx : Sub x V) : inter x (cpl V y) = diff x y := by
+  apply ext
+  intro a b
+  constructor
+  · intro h
+    exact ⟨h.1, h.2.2⟩
+  · intro h
+    exact ⟨h.1, ⟨hx a b h.1, h.2⟩⟩
+
+/-- `r ∩ s = s ∩ r`. -/
+theorem inter_comm (r s : Rel α β) : inter r s = inter s r := by
+  apply ext
+  intro a b
+  exact ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
+
+/-- The violation term of `x |- y` is `x − y`: the form the normaliser gives now. -/
+theorem unionLeft_violation (V x y : Rel α β) (hx : Sub x V) :
+    cpl V (union (cpl V x) y) = diff x y :=
+  calc cpl V (union (cpl V x) y)
+      = inter (cpl V (cpl V x)) (cpl V y) := cpl_union V (cpl V x) y
+    _ = inter x (cpl V y) := by rw [cpl_cpl V x hx]
+    _ = diff x y := inter_cpl V x y hx
+
+/-- The term `V − (y ∪ (V − x))` that the normaliser gave up to v6.7.3 has the same pairs as `x − y`. -/
+theorem allNegative_old_term (V x y : Rel α β) (hx : Sub x V) :
+    diff V (union y (cpl V x)) = diff x y :=
+  calc diff V (union y (cpl V x))
+      = inter (cpl V y) (cpl V (cpl V x)) := cpl_union V y (cpl V x)
+    _ = inter (cpl V y) x := by rw [cpl_cpl V x hx]
+    _ = inter x (cpl V y) := inter_comm (cpl V y) x
+    _ = diff x y := inter_cpl V x y hx
+
 end RewriteLaws
