@@ -11,6 +11,8 @@
 #   * anchor-test.adl   the ENFORCE reproducer from issue #562: the violation
 #                       term  x /\ ((-a \/ -(f;st~)) - (I-f;f~);a)  must
 #                       compile to anti-joins anchored on x, not to V[S*E]
+#   * union-left.adl    issue #1814: the violation term of  a \/ b |- c  must
+#                       compile to (a \/ b) - c, not to V - (c \/ V - (a \/ b))
 testCmds:
   - command: ampersand check --fail-on-cartesian-product
     exitcode: 0

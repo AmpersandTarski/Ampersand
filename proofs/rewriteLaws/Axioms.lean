@@ -10,3 +10,9 @@ import RewriteLaws
 #print axioms RewriteLaws.idLeft_unguarded_refuted
 #print axioms RewriteLaws.idLeft_general_changes_complement
 #print axioms RewriteLaws.meet_changes_complement
+#print axioms RewriteLaws.cpl_cpl
+#print axioms RewriteLaws.cpl_union
+#print axioms RewriteLaws.inter_cpl
+#print axioms RewriteLaws.inter_comm
+#print axioms RewriteLaws.unionLeft_violation
+#print axioms RewriteLaws.allNegative_old_term

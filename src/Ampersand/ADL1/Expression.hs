@@ -142,6 +142,8 @@ anchorComplements expr =
       EBrk x -> hasReachableCpl x
       EUni (l, r) -> hasReachableCpl l || hasReachableCpl r
       EIsc (l, r) -> hasReachableCpl l || hasReachableCpl r
+      -- V - x is the image of the complement -x under the conjunctive normal form (issue #1814).
+      EDif (EDcV {}, _) -> True
       EDif (l, _) -> hasReachableCpl l
       _ -> False
 
@@ -154,6 +156,7 @@ anchorComplements expr =
         | hasReachableCpl m -> g .-. x -- R1
       EUni (l, r)
         | hasReachableCpl m -> anchor g l .\/. anchor g r -- R2 (guarded)
+      EDif (EDcV {}, x) -> g .-. x -- R1, absorb: g /\ (V - x) = g - x
       EDif (l, r)
         | hasReachableCpl l -> anchor g l .-. r -- R3
       EIsc {} -> anchorIsc (g NE.<| exprIsc2list m)

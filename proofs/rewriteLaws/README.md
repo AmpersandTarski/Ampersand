@@ -1,9 +1,10 @@
 # The absorption laws and the identity laws of the normaliser
 
-Supports two groups of rewrite laws in `src/Ampersand/FSpec/ToFSpec/NormalForms.hs`.
+Supports three groups of rewrite laws in `src/Ampersand/FSpec/ToFSpec/NormalForms.hs`.
 The five absorption laws of the law set `tceDerivRules` are the artefact of claim PRF-22,
-and the identity laws of the function `nM` are the artefact of claim PRF-28,
-both in `docs/proofs/README.md`.
+the identity laws of the function `nM` are the artefact of claim PRF-28,
+and the laws that give the violation term of a rule with a union on the left are the artefact of claim PRF-33,
+all in `docs/proofs/README.md`.
 
 `RewriteLaws.lean` states the laws over relations as sets of pairs.
 The complement is typed as Ampersand types it: `-s` is `V − s`,
@@ -39,6 +40,16 @@ The theory proves:
 - **`meet_changes_complement`:** `-(I[A];I[B])` and `-I[B]` differ for a specialisation `B` of `A`,
   so the law `I[A];I[B] = I[meet(A,B)]` is false under a complement.
 
+For the violation term of a rule `x |- y` whose `x` is a union (issue #1814) the theory proves:
+
+- **`cpl_cpl`:** `-(V − x) = x`, for `x ⊆ V`.
+- **`cpl_union`:** `-(r ∪ s) = -r ∩ -s` (De Morgan).
+- **`inter_cpl`:** `x ∩ -y = x − y`, for `x ⊆ V`: the anchored complement.
+- **`unionLeft_violation`:** `-(-x ∪ y) = x − y`, the form the normaliser gives now.
+- **`allNegative_old_term`:** `V − (y ∪ (V − x)) = x − y`.
+  The normaliser gave that term up to v6.7.3, so the change keeps the meaning of the violation term
+  and changes only its shape, which decides whether the SQL enumerates `V`.
+
 ## Build
 
 ```
@@ -51,7 +62,7 @@ Lean 4.34.1, core library only, no `sorry`.
 `Axioms.lean` prints the axioms each theorem depends on;
 `lake-build.txt` records the last observed build.
 The theorems use `propext` and `Quot.sound` (through `funext`),
-and laws 4 and 5 use `Classical.choice` through the excluded middle.
+and laws 4 and 5, `cpl_cpl` and the two theorems that use it, use `Classical.choice` through the excluded middle.
 The refutations `idLeft_unguarded_refuted` and `meet_changes_complement` use no axiom.
 
 ## Boundary
