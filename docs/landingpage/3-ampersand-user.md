@@ -166,7 +166,7 @@ Each exit code has a meaning: 0 success, 10 invalid script, 20 inconsistent popu
 ### Deploying & operating your application
 
 **How do I deploy and run my prototype with Docker?**
-Let the compiler image write the Docker files with `ampersand deploy`, then run `docker compose up -d --build` and `./install.sh`, and open `http://localhost:8080`. The same commands work for a system of several contexts. [Learn more →](../guides/deploying-your-prototype.md)
+Run the Enrollment example or your own ADL script with the [project-template quickstart](https://github.com/AmpersandTarski/project-template#run-enrollment). The [deployment guide](../guides/deploying-your-prototype.md) explains how to generate the Docker files with `ampersand deploy`. The same command supports systems of several contexts.
 
 **Which services does `docker compose up` start locally?**
 The compose file that `ampersand deploy` generates starts your application on port 8080 and a MariaDB database that is not exposed on the host. `.env.example` lists the ports, database names and passwords you can change. [Learn more →](../the-command-line-tool.md#deploy)

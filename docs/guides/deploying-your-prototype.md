@@ -13,6 +13,10 @@ so the steps are nearly the same on Windows, macOS and Linux; where they differ,
 
 If you have never used Docker, [this video](https://youtu.be/XqHTJfTVnoQ) (8 minutes) shows what it does to bring up an Ampersand program as a web application on your own machine.
 
+To start with a working example, follow the [Ampersand project-template quickstart](https://github.com/AmpersandTarski/project-template#run-enrollment).
+It runs the Enrollment example locally or in GitHub Codespaces and shows how to run your own ADL script.
+The steps below walk through creating a project from an empty folder.
+
 ## What you need
 
 - [Docker Desktop](https://docs.docker.com/get-started/get-docker/), started, on a computer with an internet connection.
