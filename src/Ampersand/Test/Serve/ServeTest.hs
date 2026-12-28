@@ -284,7 +284,8 @@ endpointChecks service = do
               ]
          in not (null newRelations)
               && all (`elem` renamedPairs twinRenamed) newRelations
-              && length (renamedPairs twinRenamed) == 2
+              && length (renamedPairs twinRenamed)
+              == 2
               && any (("Purpose" `T.isPrefixOf`) . fst) (renamedPairs twinRenamed)
       ),
       ("an edit that changes nothing replaces no atom", field "renamed" twinSame == Just (JSON.Array mempty)),

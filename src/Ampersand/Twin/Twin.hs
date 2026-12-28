@@ -179,8 +179,8 @@ replacements old new =
           gone = [(a, place p) | (a, p) <- olds, a `Set.notMember` newAtoms]
           came = [(a, place p) | (a, p) <- news, a `Set.notMember` oldAtoms],
       (o, po) <- gone,
-      [n] <- [[a | (a, pn) <- came, pn == po]],
-      length [a | (a, p) <- gone, p == po] == 1
+      length [a | (a, p) <- gone, p == po] == 1,
+      [n] <- [[a | (a, pn) <- came, pn == po]]
   ]
   where
     isOrigin (rel, _, tgt) = rel `elem` ["FormalAmpersand.origin", "FormalAmpersand.ifcPos"] && tgt == "FormalAmpersand.Origin"
