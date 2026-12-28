@@ -29,6 +29,7 @@ import RIO.FilePath (takeDirectory, takeFileName, (</>))
 import qualified RIO.List as L
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Text as T
+import qualified RIO.Text.Partial as TP
 
 -- | A script that type-checks.
 goodScript :: Text
@@ -168,8 +169,28 @@ endpointChecks service = do
   twinRenamed <- edit key [rename owns "possesses"]
   twinClash <- edit key [rename owns "holds"]
   twinUnknown <- edit ("no such key" :: Text) ([] :: [JSON.Value])
-  let renamedAdl = fromMaybe "" (textField "adl" twinRenamed)
+  twinSameName <- edit key [rename owns "owns"]
+  twinOpenedBad <- ask' "POST" ["twin", "open"] (JSON.object ["script" JSON..= badScript])
+  -- A change of the script that breaks the rule, and the change back that repairs it.
+  let replace k s = ask' "POST" ["twin", "replace"] (JSON.object ["key" JSON..= k, "script" JSON..= s])
+      brokenScript = TP.replace "Person*Realty" "Firm*Realty" realtyScript
+  twinBroken <- replace key brokenScript
+  twinRepaired <- replace (textField "key" twinBroken) realtyScript
+  let adlOf a = fromMaybe "" (textField "adl" a)
+      renamedAdl = adlOf twinRenamed
       has t = t `T.isInfixOf` renamedAdl
+      sameAdl = adlOf twinSame
+      diagnostics a = case field "diagnostics" a of
+        Just (JSON.Array ds) -> toList ds
+        _ -> []
+      noPairs a = field "added" a == Just (JSON.Array mempty) && field "removed" a == Just (JSON.Array mempty)
+      atomIs atom d = case d of
+        JSON.Object o -> KM.lookup "atom" o == Just (JSON.String atom)
+        _ -> False
+      -- A script that never typechecked has no atoms yet, so a diagnostic names its element.
+      withElement d = case d of
+        JSON.Object o -> KM.lookup "element" o == Just (JSON.String "r")
+        _ -> False
   pure
     [ ("GET /health answers 200 with status ok", fst health == 200 && field "status" health == Just (JSON.String "ok")),
       ("an unknown path answers 404", fst unknown == 404),
@@ -204,10 +225,19 @@ endpointChecks service = do
       ( "/twin/edit without edits gives the same twin and no changed pairs",
         isOk twinSame && textField "key" twinSame == key && field "added" twinSame == Just (JSON.Array mempty)
       ),
+      ("/twin/open gives the script of the twin, which an empty edit leaves as it is", textField "adl" twinOpened == Just sameAdl),
+      ( "the script of a twin is the script as written: no signatures added, no REST, the purpose unchanged",
+        ": owns;owns~ |- drives;drives~"
+          `T.isInfixOf` sameAdl
+          && not ("REST" `T.isInfixOf` sameAdl)
+          && "To know who owns what."
+          `T.isInfixOf` sameAdl
+          && not ("> To know" `T.isInfixOf` sameAdl)
+      ),
       ( "renaming a relation renames its declaration, its rule, its purpose and its population",
         isOk twinRenamed
           && has "RELATION possesses[Person*Realty]"
-          && has "possesses[Person*Realty];possesses[Person*Realty]~"
+          && has "possesses;possesses~"
           && has "PURPOSE RELATION possesses[Person*Realty]"
           && has "POPULATION possesses[Person*Realty]"
           && not (has "owns[Person*Realty]")
@@ -215,7 +245,35 @@ endpointChecks service = do
       ("renaming a relation leaves a relation with the same name and another signature alone", has "RELATION owns[Company*Realty]"),
       ("renaming a relation keeps its MEANING", has "A person owns a realty."),
       ("renaming a relation to the name of another relation with its signature is refused", isNotOk twinClash),
-      ("/twin/edit on an unknown key answers 404", fst twinUnknown == 404)
+      ("/twin/edit on an unknown key answers 404", fst twinUnknown == 404),
+      ("renaming a relation to its own name changes nothing", isOk twinSameName && textField "key" twinSameName == key),
+      ( "/twin/open makes a twin of a script that does not typecheck, with its diagnostics",
+        isOk twinOpenedBad
+          && isJust (textField "key" twinOpenedBad)
+          && field "typed" twinOpenedBad
+          == Just (JSON.Bool False)
+          && not (null (diagnostics twinOpenedBad))
+          && all withElement (diagnostics twinOpenedBad)
+      ),
+      ( "/twin/replace keeps a script that breaks a rule, with diagnostics at the rule and no changed pairs",
+        isOk twinBroken
+          && field "typed" twinBroken
+          == Just (JSON.Bool False)
+          && noPairs twinBroken
+          && not (null (diagnostics twinBroken))
+          && all (atomIs "ownersDrive") (diagnostics twinBroken)
+      ),
+      ( "/twin/replace that repairs the rule gives the whole population and the script as before",
+        isOk twinRepaired
+          && field "typed" twinRepaired
+          == Just (JSON.Bool True)
+          && field "full" twinRepaired
+          == Just (JSON.Bool True)
+          && isJust (field "population" twinRepaired)
+          && null (diagnostics twinRepaired)
+          && textField "adl" twinRepaired
+          == Just sameAdl
+      )
     ]
   where
     post endpoint = ask' "POST" [endpoint] . JSON.object
@@ -236,17 +294,16 @@ textField key answer = case field key answer of
 
 -- | The pairs of a relation of FormalAmpersand in the population of a twin, named as @\/population@ names it.
 links :: Text -> Answer -> [(Text, Text)]
-links rel answer = case field "population" answer of
-  Just (JSON.Array rs) ->
-    [ (s, t)
-      | JSON.Object r <- toList rs,
-        KM.lookup "relation" r == Just (JSON.String rel),
-        Just (JSON.Array ls) <- [KM.lookup "links" r],
-        JSON.Object l <- toList ls,
-        Just (JSON.String s) <- [KM.lookup "src" l],
-        Just (JSON.String t) <- [KM.lookup "tgt" l]
-    ]
-  _ -> []
+links rel answer =
+  [ (s, t)
+    | Just (JSON.Array rs) <- [field "population" answer],
+      JSON.Object r <- toList rs,
+      KM.lookup "relation" r == Just (JSON.String rel),
+      Just (JSON.Array ls) <- [KM.lookup "links" r],
+      JSON.Object l <- toList ls,
+      Just (JSON.String s) <- [KM.lookup "src" l],
+      Just (JSON.String t) <- [KM.lookup "tgt" l]
+  ]
 
 -- | The atom of the relation with a name and a source concept, as the Atlas would find it.
 relationAtom :: Answer -> Text -> Text -> Maybe Text

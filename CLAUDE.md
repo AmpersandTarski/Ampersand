@@ -63,7 +63,6 @@ beschikbaar. Dan hoef je niet te wachten tot de hele regressie klaar is."
   (`docs/reference-material/metamodel-and-meatgrinder.md`).
   On 30 November 2026 a session that searched for the round trip found nothing;
   Stef: "Het verrast me dat je daar niets van hebt teruggevonden."
-  An older restore path, `src/Ampersand/Input/AtlasImport.hs`, reads the Atlas export of RAP.
 - `stack test` grinds a beginner's script with FormalAmpersand (`--build-recipe Grind`, as RAP does)
   and fails on any warning (`src/Ampersand/Test/FormalAmpersand/WarningsTest.hs`),
   because RAP shows every warning about FormalAmpersand to a user who never wrote that rule (issue #1814).
@@ -83,6 +82,23 @@ Every pull request that changes a file **outside `docs/`** must add an entry to
 (the `dangoslen/changelog-enforcer` action) fails. Add a bullet under an
 `## Unreleased` section at the top of `ReleaseNotes.md`.
 
+A fix that a session releases on its own has its release in the pull request of the fix:
+the version in `package.yaml` and `ampersand.cabal`,
+and the heading `## vX.Y.Z (date)` above its bullet instead of `## Unreleased`.
+No workflow asks for a separate release pull request: the changelog enforcer wants
+a change of `ReleaseNotes.md` under any heading, and `release.yml` starts on
+`gh release create`, which follows the merge either way.
+Before the push that sets the version, `git fetch --tags` and `gh release list --limit 5` show
+whether the version number is still free; after `gh pr merge --auto` GitHub merges on its own.
+A release that bundles pull requests that are already merged keeps a pull request of its own.
+On 26 December 2026 the fix of #1814 went to `main` as PR #1815 and its release as PR #1816.
+The release commit changed three lines, the version twice and the heading,
+and its required checks ran for 57m5s on Linux and 1h4m13s on Windows.
+Stef on 27 December 2026: "Waarom deed je deze fix met twee PR's?
+Kan een fix zoals deze ook met één pull request gedaan worden?
+Moet je workflow daarvoor iets worden aangepast?
+Kan dat zonder de bruikbaarheid van die workflow aan te tasten?"
+
 Pull requests that touch **only** `docs/**` are exempt — that workflow sets
 `paths-ignore: docs/**` — so pure documentation changes need no ReleaseNotes entry.
 
@@ -99,6 +115,14 @@ Pull requests that touch **only** `docs/**` are exempt — that workflow sets
   merge-base with `main`; a skipped job counts as passed. A PR whose head
   commit predates that job (before PR #1752) and changed only text has no
   checks on its head and needs a new push, such as a merge of `main`.
+- The required checks of a pull request that changes a build input take about an hour:
+  for PR #1816 on 26 December 2026 "Build and test on Linux" took 57m5s
+  and "Build and test on Windows" 1h4m13s.
+  A wait for such a pull request is one background command with a time limit above that hour,
+  which ends with a message when the limit passes.
+  That day a session waited in the foreground with a limit of 560 seconds:
+  five calls in a row ended with exit 1 and "PR 1816 still open after 560s",
+  and the sixth saw the merge.
 - A job chooses its runner with `runs-on: ${{ vars.UBUNTU_RUNNER || 'ubuntu-latest' }}`
   (or `vars.WINDOWS_RUNNER`), and the name of a required check holds no runner
   version ("Build and test on Linux", "Build and test on Windows").
@@ -234,6 +258,8 @@ then "Ik heb moeite met het concept `VIOLATION OF approved`. Dat breekt wel erg 
 We hebben dan alsnog "magische" relaties zoals src en tgt nodig.
 Ik heb ook moeite met een ingebouwd concept VIOLATION, omdat de magie dan nog groter wordt."
 He proposed syntax for product types instead, so that a script declares such a concept before it uses it.
+A product type has any number of relations, not only two.
+Stef on 27 December 2026: "Ik wil dat je n-aire producttypes ontwerpt, dus voor een willekeurig aantal relaties."
 
 A language extension changes nothing for a script that does not use it.
 Stef on 11 December 2026, about `ACTOR`: "Een script dat geen actoren specificeert moet draaien als vanouds.

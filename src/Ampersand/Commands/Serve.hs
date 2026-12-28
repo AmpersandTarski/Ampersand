@@ -22,6 +22,7 @@
 --   * @POST \/population@ {script[,name]} — the population of the script in terms of FormalAmpersand
 --   * @POST \/twin\/open@  {script[,name]} — make a twin of the script; its key and its population
 --   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs and the script
+--   * @POST \/twin\/replace@ {key,script[,name]} — replace the script of a twin by another; answers as @\/twin\/edit@
 module Ampersand.Commands.Serve
   ( runServe,
     newService,
@@ -41,7 +42,7 @@ import Ampersand.Input.FromMetaPopulation (RelKey, parseJsonScript)
 import Ampersand.Input.Parsing (parseFilesTransitive)
 import Ampersand.Misc.HasClasses
 import Ampersand.Output.ToJSON.ToJson (populationToJSON)
-import Ampersand.Twin.Twin (Delta (..), Edit (..), Twin (..), applyEdits, compileTwin, delta)
+import Ampersand.Twin.Twin (Delta (..), Edit (..), Located (..), Twin (..), applyEdits, compileTwin, delta, locate)
 import Ampersand.Types.Config (ExtendedRunner, HasRunner)
 import Data.Aeson ((.:), (.:?), (.=))
 import qualified Data.Aeson as JSON
@@ -114,6 +115,7 @@ newService env0 = do
     ("POST", ["population"]) -> runRIO env (handlePopulation busy body)
     ("POST", ["twin", "open"]) -> runRIO env (handleTwinOpen busy twins body)
     ("POST", ["twin", "edit"]) -> runRIO env (handleTwinEdit twins body)
+    ("POST", ["twin", "replace"]) -> runRIO env (handleTwinReplace busy twins body)
     _ -> pure $ jsonResp status404 (JSON.object ["error" .= ("not found" :: Text)])
 
 waiApp :: (Method -> [Text] -> BL.ByteString -> IO Reply) -> Wai.Application
@@ -135,6 +137,13 @@ instance JSON.FromJSON CheckReq where
 --   the command yields on a file of that name, passes the name along.
 data PopulationReq = PopulationReq Text (Maybe Text)
 
+-- | @{key, script[, name]}@: the twin with that key gets the context of the script.
+data TwinReplaceReq = TwinReplaceReq Text Text (Maybe Text)
+
+instance JSON.FromJSON TwinReplaceReq where
+  parseJSON = JSON.withObject "TwinReplaceReq" $ \v ->
+    TwinReplaceReq <$> v .: "key" <*> v .: "script" <*> v .:? "name"
+
 instance JSON.FromJSON PopulationReq where
   parseJSON = JSON.withObject "PopulationReq" $ \v ->
     PopulationReq <$> v .: "script" <*> v .:? "name"
@@ -151,6 +160,7 @@ instance JSON.FromJSON TranslateReq where
     TranslateReq <$> v .: "script" <*> v .: "term"
 
 -- | @{key, edits: [{op: "renameRelation", relation, name}]}@: the edits apply in order, as one transaction.
+--   An edit names its relation by its atom in the population of the twin.
 data TwinEditReq = TwinEditReq Text [Edit]
 
 instance JSON.FromJSON TwinEditReq where
@@ -215,27 +225,38 @@ handlePopulation busy = withDecoded $ \(PopulationReq script mName) ->
             status200
             (JSON.object ["ok" .= False, "diagnostics" .= map tshow (NE.toList errs)])
 
--- | Make a twin of a script, keep it, and answer its key and its population,
---   as pairs per relation of FormalAmpersand.
+-- | Make a twin of a script that parses, keep it, and answer its key, its population
+--   as pairs per relation of FormalAmpersand, and what the typechecker found.
+--   A script that does not typecheck still makes a twin, with an empty population.
 handleTwinOpen :: (ServeEnv env) => Busy -> Twins -> BL.ByteString -> RIO env Reply
 handleTwinOpen busy twins = withDecoded $ \(PopulationReq script mName) -> do
   result <- withScript busy (safeName mName) script $ \fp -> do
     let roots = Roots (fp NE.:| [])
     (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
     env <- ask
-    pure (parsed >>= compileTwin env)
+    pure (compileTwin env Nothing <$> parsed)
   case result of
     Checked twin _ -> do
       remember twins twin
       pure
         $ jsonResp status200
-        $ JSON.object ["ok" .= True, "key" .= twinKey twin, "population" .= pairsJSON (twinPopulation twin)]
+        $ JSON.object
+          [ "ok" .= True,
+            "key" .= twinKey twin,
+            "typed" .= twinTyped twin,
+            "adl" .= showP (twinContext twin),
+            "population" .= pairsJSON (twinPopulation twin),
+            "diagnostics" .= twinDiagnosticsJSON twin
+          ]
     Errors errs -> pure (diagnosticsResp (NE.toList errs))
 
--- | Apply edits to the twin with the given key.
---   When the result typechecks, the service keeps it as a new twin next to the old one,
---   and answers its key, the pairs the Atlas must add and remove, and the script.
---   Otherwise it answers the diagnostics, and the old twin stays as it was.
+-- | Apply edits to the twin with the given key, keep the result as a new twin next to the old one,
+--   and answer its key, the script, what the typechecker found, and how the Atlas follows.
+--   From a twin that typechecks to one that typechecks, the Atlas adds and removes the pairs in @added@ and @removed@.
+--   To a twin that does not typecheck, both are empty: the Atlas holds the edit already.
+--   From a twin that does not typecheck to one that does, @full@ is true and @population@ holds the whole population,
+--   because the Atlas may hold pairs from the time in between that no delta would remove.
+--   Only edits that cannot be applied, such as one on an atom the twin does not know, answer @ok: false@.
 handleTwinEdit :: (ServeEnv env) => Twins -> BL.ByteString -> RIO env Reply
 handleTwinEdit twins = withDecoded $ \(TwinEditReq key edits) -> do
   mTwin <- recall twins key
@@ -244,19 +265,61 @@ handleTwinEdit twins = withDecoded $ \(TwinEditReq key edits) -> do
     Just twin -> do
       env <- ask
       case applyEdits env edits twin of
-        Checked twin' _ -> do
-          remember twins twin'
-          let d = delta (twinPopulation twin) (twinPopulation twin')
-          pure
-            $ jsonResp status200
-            $ JSON.object
-              [ "ok" .= True,
-                "key" .= twinKey twin',
-                "added" .= pairsJSON (added d),
-                "removed" .= pairsJSON (removed d),
-                "adl" .= showP (twinContext twin')
-              ]
+        Checked twin' _ -> followUp twins twin twin'
         Errors errs -> pure (diagnosticsResp (NE.toList errs))
+
+-- | Replace the script of the twin with the given key by another script, as an edit of the whole script.
+--   The answer is that of '/twin/edit', so a change of the script reaches the Atlas as the pairs it adds and removes.
+--   Only a script that does not parse is refused.
+handleTwinReplace :: (ServeEnv env) => Busy -> Twins -> BL.ByteString -> RIO env Reply
+handleTwinReplace busy twins = withDecoded $ \(TwinReplaceReq key script mName) -> do
+  mTwin <- recall twins key
+  case mTwin of
+    Nothing -> pure $ jsonResp status404 (JSON.object ["ok" .= False, "error" .= ("no twin with key " <> key)])
+    Just twin -> do
+      result <- withScript busy (safeName mName) script $ \fp -> do
+        let roots = Roots (fp NE.:| [])
+        (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
+        env <- ask
+        pure (compileTwin env (Just twin) <$> parsed)
+      case result of
+        Checked twin' _ -> followUp twins twin twin'
+        Errors errs -> pure (diagnosticsResp (NE.toList errs))
+
+-- | Keep the twin that follows from another, and answer how the Atlas follows.
+followUp :: (MonadIO m) => Twins -> Twin -> Twin -> m Reply
+followUp twins twin twin' = do
+  remember twins twin'
+  let full = twinTyped twin' && not (twinTyped twin)
+      d
+        | twinTyped twin' && twinTyped twin = delta (twinPopulation twin) (twinPopulation twin')
+        | otherwise = Delta Map.empty Map.empty
+  pure
+    $ jsonResp status200
+    $ JSON.object
+    $ [ "ok" .= True,
+        "key" .= twinKey twin',
+        "typed" .= twinTyped twin',
+        "full" .= full,
+        "added" .= pairsJSON (added d),
+        "removed" .= pairsJSON (removed d),
+        "adl" .= showP (twinContext twin'),
+        "diagnostics" .= twinDiagnosticsJSON twin'
+      ]
+    <> ["population" .= pairsJSON (twinPopulation twin') | full]
+
+-- | What the typechecker found in a twin, each with the element it concerns:
+--   @{message, atom}@ for an element the Atlas holds, @{message, element}@ for one it does not hold yet.
+twinDiagnosticsJSON :: Twin -> JSON.Value
+twinDiagnosticsJSON twin =
+  JSON.toJSON
+    [ JSON.object
+        ( ["message" .= locMessage l]
+            <> ["atom" .= a | Just a <- [locAtom l]]
+            <> ["element" .= e | Just e <- [locElement l]]
+        )
+      | l <- locate twin <$> twinDiagnostics twin
+    ]
 
 -- | Keep a twin, and forget the one asked for longest ago when there are too many.
 remember :: (MonadIO m) => Twins -> Twin -> m ()
