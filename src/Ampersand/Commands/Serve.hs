@@ -160,8 +160,16 @@ instance JSON.FromJSON TranslateReq where
   parseJSON = JSON.withObject "TranslateReq" $ \v ->
     TranslateReq <$> v .: "script" <*> v .: "term"
 
--- | @{key, edits: [{op: "renameRelation", relation, name}]}@: the edits apply in order, as one transaction.
---   An edit names its relation by its atom in the population of the twin.
+-- | @{key, edits: [...]}@: the edits apply in order, as one transaction. An edit is one of
+--
+--   * @{op: "renameRelation", relation, name}@ — rename a relation, named by its atom, and every place bound to it;
+--   * @{element, nonterminal, text}@ — replace the text of the element with that atom by @text@, which the parser
+--     reads as the nonterminal @RelationDef@, @Meaning@ or @Purpose@; the rest of the script keeps its text,
+--     and the origins after the element move by the difference in length (claim PRF-34);
+--   * @{nonterminal, text[, pattern]}@ — add a new @RelationDef@ or @Purpose@ at the end of the context, or at
+--     the end of the pattern with that atom; a meaning is added by an update of its relation.
+--
+--   A text with a comment or with white space around it is refused.
 data TwinEditReq = TwinEditReq Text [Edit]
 
 instance JSON.FromJSON TwinEditReq where

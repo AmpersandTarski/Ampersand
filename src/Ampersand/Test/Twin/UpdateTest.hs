@@ -16,7 +16,6 @@ import Ampersand.Basics
 import Ampersand.Core.ParseTree
 import Ampersand.Core.ShowPStruct (showP)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.ADL1.FilePos (FilePos (..), Origin (..))
 import Ampersand.Input.Parsing (parseCtx)
 import Ampersand.Test.Parser.ArbitraryTree ()
 import Ampersand.Twin.Update
