@@ -10,14 +10,17 @@ module Ampersand.Twin.Span
   ( Span (..),
     offsetOf,
     spanOf,
+    meaningSpans,
     sliceOf,
     hasComment,
   )
 where
 
 import Ampersand.Basics
+import Ampersand.Core.ParseTree (PMeaning, P_Relation (..))
 import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
 import Ampersand.Input.ADL1.FilePos (FilePos (..), Origin (OriginAtlas))
+import Ampersand.Input.ADL1.Parser (pRelationDefWithMeanings)
 import Ampersand.Input.ADL1.ParsingLib (AmpParser, parseAt)
 import qualified RIO.Text as T
 
@@ -34,7 +37,7 @@ offsetOf :: Text -> (Int, Int) -> Int
 offsetOf txt target = go 0 (1, 1) (T.unpack txt)
   where
     go :: Int -> (Int, Int) -> String -> Int
-    go n pos cs | pos >= target = n
+    go n pos _ | pos >= target = n
     go n _ [] = n
     go n pos (c : cs) = go (n + 1) (step pos c) cs
     step (ln, _) '\n' = (ln + 1, 1)
@@ -49,6 +52,16 @@ spanOf parser fileName txt start = do
   case mEnd of
     Just (FilePos _ ln col) -> pure (a, Span (offsetOf txt start) (offsetOf txt (ln, col)))
     Nothing -> mkGenericParserError OriginAtlas "The element has no text."
+
+-- | The meanings of the relation declared at a line and column, each with the span of its text.
+--   A meaning has no origin of its own, so the twin finds its text through the relation it belongs to.
+meaningSpans :: FilePath -> Text -> (Int, Int) -> Guarded [(PMeaning, Span)]
+meaningSpans fileName txt start = do
+  (((rel, _), places), _) <- parseAt pRelationDefWithMeanings fileName txt start
+  pure
+    [ (m, Span (offsetOf txt (bl, bc)) (offsetOf txt (el, ec)))
+      | (m, (FilePos _ bl bc, Just (FilePos _ el ec))) <- zip (dec_Mean rel) places
+    ]
 
 -- | The text of a span.
 sliceOf :: Text -> Span -> Text

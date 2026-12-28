@@ -38,6 +38,7 @@ module Ampersand.Input.ADL1.ParsingLib
     valPosOf,
     withEnd,
     parseAt,
+    parseFrom,
 
     -- * Basic parsers
     pAmpersandMarkup,
@@ -90,6 +91,7 @@ import Ampersand.Input.ADL1.Lexer
   ( Token,
     keywords,
     lexer,
+    lexerFrom,
   )
 import Ampersand.Input.ADL1.LexerToken
   ( Lexeme (..),
@@ -600,10 +602,33 @@ parseAt ::
 parseAt parser filename input (line, col) =
   case lexer filename (T.unpack input) of
     Left err -> Errors . pure $ lexerError2CtxError err
-    Right (tokens', _) ->
-      ampParse (withEnd parser) filename (dropWhile before tokens')
+    Right (tokens', _) -> case dropWhile before tokens' of
+      rest@(Tok _ (FilePos _ l c) _ : _) -> ampParse (setPosition (newPos filename l c) *> withEnd parser) filename rest
+      [] -> ampParse (withEnd parser) filename []
   where
     before (Tok _ (FilePos _ l c) _) = (l, c) < (line, col)
+
+-- | Run a parser on all of a text that stands at the given line and column of a file,
+--   so that the origins in its result are the places the text has in that file.
+--   The text must be one whole element: the parser fails when tokens are left.
+parseFrom ::
+  -- | The parser to run
+  AmpParser a ->
+  -- | Name of the file, as in the origins of the text
+  FilePath ->
+  -- | The text
+  Text ->
+  -- | Line and column where the text stands in the file
+  (Int, Int) ->
+  -- | The result and the end of the text it accepted
+  Guarded (a, Maybe FilePos)
+parseFrom parser filename input (line, col) =
+  case lexerFrom (FilePos filename line col) (T.unpack input) of
+    Left err -> Errors . pure $ lexerError2CtxError err
+    Right (tokens', lexerWarnings) ->
+      addWarnings
+        (map lexerWarning2Warning lexerWarnings)
+        (ampParse (setPosition (newPos filename line col) *> withEnd (parser <* P.eof)) filename tokens')
 
 ampParse :: AmpParser a -> FilePath -> [Token] -> Guarded a
 ampParse p fn ts =

@@ -18,6 +18,7 @@ module Ampersand.Input.ADL1.Parser
     pTerm,
     pRule,
     pRelationDef,
+    pRelationDefWithMeanings,
     pPurpose,
     pMeaning,
   )
@@ -635,7 +636,12 @@ pRuleDef =
 
 --- RelationDef ::= (RelationNew | RelationOld) Props? ('RECORDS' Term)? RelDefaults? ('PRAGMA' Text+)? Meaning* ('=' Content)? '.'?
 pRelationDef :: AmpParser (P_Relation, [P_Population])
-pRelationDef =
+pRelationDef = fst <$> pRelationDefWithMeanings
+
+-- | A relation declaration, with the place where the text of each of its meanings begins and ends,
+--   so that the twin of a script can replace the text of one meaning (issue #1781).
+pRelationDefWithMeanings :: AmpParser ((P_Relation, [P_Population]), [(FilePos, Maybe FilePos)])
+pRelationDefWithMeanings =
   reorder
     <$> currPos
     <*> pRelationNew -- was:   (pRelationNew <|> pRelationOld), but pRelationOld is now deprecated
@@ -644,13 +650,21 @@ pRelationDef =
     <*> pMaybe (pPositionalWord "RECORDS" *> pTerm)
     <*> optList pRelDefaults
     <*> pMaybe pPragma
-    <*> many pMeaning
+    <*> many spannedMeaning
     <*> optList ((pOperator . toText1Unsafe) "=" *> pContent)
     <* optional ((pOperator . toText1Unsafe) ".")
   where
-    reorder pos' (nm, sign, lbl, fun) prop records dflts pragma meanings prs =
-      (P_Relation nm sign lbl props dflts pragma meanings records pos', map pair2pop prs)
+    spannedMeaning = do
+      begin <- currPos
+      (m, end) <- withEnd pMeaning
+      pure (m, (begin, end))
+    reorder pos' (nm, sign, lbl, fun) prop records dflts pragma spannedMeanings prs =
+      ((P_Relation nm sign lbl props dflts pragma meanings records pos', map pair2pop prs), [(filePosOf b, e) | (_, (b, e)) <- spannedMeanings])
       where
+        meanings = map fst spannedMeanings
+        filePosOf o = case o of
+          FileLoc fp _ -> fp
+          _ -> fatal "currPos gives a FileLoc"
         props = prop `Set.union` fun
         pair2pop :: PAtomPair -> P_Population
         pair2pop a = P_RelPopu Nothing Nothing (origin a) rel [a]

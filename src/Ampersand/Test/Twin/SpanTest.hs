@@ -14,8 +14,8 @@ import Ampersand.Basics
 import Ampersand.Core.ParseTree
 import Ampersand.Core.ShowPStruct (Pretty, showP)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
-import Ampersand.Input.ADL1.Parser (AmpParser, pPurpose, pRelationDef)
-import Ampersand.Input.ADL1.ParsingLib (pEndOfFile, runParser)
+import Ampersand.Input.ADL1.Parser (AmpParser, pMeaning, pPurpose, pRelationDef)
+import Ampersand.Input.ADL1.ParsingLib (pEndOfFile, parseFrom, runParser)
 import Ampersand.Input.Parsing (parseCtx)
 import Ampersand.Twin.Span
 import qualified RIO.List as L
@@ -71,10 +71,35 @@ checks =
     ),
     ( "a comment inside the text of an element is seen, and one inside a string is not",
       hasComment "RELATION r[A*B] -- c\n MEANING \"x\"" && not (hasComment "RELATION r[A*B] MEANING \"a -- b\"")
+    ),
+    ( "an element found by its span has the origin it has in the script",
+      [(ln, col) | (r, _) <- relationsOf realty, FileLoc (FilePos _ ln col) _ <- [dec_pos r]] == [(3, 1), (6, 1)]
+    ),
+    ( "an escaped quote in a string counts as two characters, so the span after it is right",
+      relationTexts "CONTEXT C\nRELATION r[A*B] MEANING \"say \\\"hi\\\" now\" RELATION s[A*B]\nENDCONTEXT\n"
+        == Right ["RELATION r[A*B] MEANING \"say \\\"hi\\\" now\"", "RELATION s[A*B]"]
+    ),
+    ( "the span of a meaning is the text of the MEANING alone",
+      [sliceOf realty s | Checked ms _ <- [meaningSpans "script.adl" realty (3, 1)], (_, s) <- ms] == ["MEANING \"A person owns a realty.\""]
+    ),
+    ( "a text parsed at a place in a file gets the origins of that place",
+      case parseFrom pRelationDef "script.adl" "RELATION owns[Person*Realty] [UNI]" (3, 1) of
+        Checked ((r, _), Just (FilePos _ 3 35)) _ -> case dec_pos r of
+          FileLoc (FilePos "script.adl" 3 1) _ -> True
+          _ -> False
+        _ -> False
+    ),
+    ( "a text with tokens after its element is refused",
+      case parseFrom pRelationDef "script.adl" "RELATION r[A*B] RELATION s[A*B]" (3, 1) of
+        Errors _ -> True
+        Checked _ _ -> False
     )
   ]
   where
     relationTexts = textsOf "script.adl" pRelationDef (map dec_pos . allRelations)
+    relationsOf script = case parseCtx "script.adl" script of
+      Checked (ctx, _) _ -> [(fst r, s) | (r, s) <- spansIn "script.adl" script pRelationDef (map dec_pos (allRelations ctx))]
+      Errors _ -> []
     purposeTexts = textsOf "script.adl" pPurpose (map origin . allPurposes)
     textsOf fn parser places script = case parseCtx fn script of
       Checked (ctx, _) _ -> Right [sliceOf script s | (_, s) <- spansIn fn script parser (places ctx)]
@@ -104,7 +129,7 @@ measure :: (HasLogFunc env) => FilePath -> RIO env Bool
 measure listFile = do
   files <- filter (not . T.null) . T.lines . fromRight "" <$> readFileUtf8 listFile
   counts <- mapM (one . T.unpack) files
-  let total = foldl' (zipWith (+)) [0, 0, 0, 0, 0, 0] counts
+  let total = foldl' (zipWith (+)) (replicate 9 0) counts
   logInfo . display . T.intercalate "\t" $ "SPANS-TOTAL" : map tshow total
   pure True
   where
@@ -119,10 +144,11 @@ measure listFile = do
           Checked (ctx, _) _ -> do
             let rels = judge file script pRelationDef (map dec_pos (allRelations ctx)) (allRelations ctx) fst
                 prps = judge file script pPurpose (map origin (allPurposes ctx)) (allPurposes ctx) id
-            report file "ok" (rels <> prps)
+                means = judgeMeanings file script [dec_pos r | r <- allRelations ctx]
+            report file "ok" (rels <> prps <> means)
     report file status counts = do
       logInfo . display . T.intercalate "\t" $ "SPANS" : T.pack file : status : map tshow counts
-      pure (if length counts == 6 then counts else [0, 0, 0, 0, 0, 0])
+      pure (if length counts == 9 then counts else replicate 9 0)
     -- How many elements, how many of them do not come back from the text of their span, and how many hold a comment.
     judge :: (Pretty b) => FilePath -> Text -> AmpParser a -> [Origin] -> [b] -> (a -> b) -> [Int]
     judge file script parser origins elems pick =
@@ -133,5 +159,16 @@ measure listFile = do
             Errors _ -> False
        in [ length inFile,
             length inFile - length (filter back spans),
+            length (filter (hasComment . sliceOf script . snd) spans)
+          ]
+    -- The same for the meanings of the relations declared in the file.
+    judgeMeanings :: FilePath -> Text -> [Origin] -> [Int]
+    judgeMeanings file script origins =
+      let spans = concat [ms | FileLoc (FilePos f ln col) _ <- origins, f == file, Checked ms _ <- [meaningSpans file script (ln, col)]]
+          back (m, s) = case runParser (pMeaning <* pEndOfFile) file (sliceOf script s) of
+            Checked m' _ -> showP m' == showP m
+            Errors _ -> False
+       in [ length spans,
+            length (filter (not . back) spans),
             length (filter (hasComment . sliceOf script . snd) spans)
           ]
