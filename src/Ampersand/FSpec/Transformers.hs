@@ -15,11 +15,12 @@ where
 import Ampersand.ADL1
 import Ampersand.Basics hiding (first, second)
 import Ampersand.Classes
-import Ampersand.Core.ParseTree (DefinitionContainer (..))
+import Ampersand.Core.ParseTree (DefinitionContainer (..), originFiles, readOrigin, sortKeyIn)
 import Ampersand.Core.ShowAStruct (AStruct (showA))
 import Ampersand.FSpec.FSpec
 import Ampersand.FSpec.Instances
 import Data.Typeable (typeOf)
+import qualified RIO.List as L
 import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
@@ -107,7 +108,29 @@ nameSpaceFormalAmpersand =
 
 -- | The list of all transformers, one for each and every relation in Formal Ampersand.
 transformersFormalAmpersand :: FSpec -> [Transformer]
-transformersFormalAmpersand fSpec =
+transformersFormalAmpersand = withSortKeys . transformersFormalAmpersand'
+
+-- | The transformers, with the sort key of every origin that one of them writes (issue #1781).
+--   The Atlas sorts the elements of a context by the keys of their origins, in the order of the script.
+withSortKeys :: [Transformer] -> [Transformer]
+withSortKeys ts =
+  ts
+    <> [ toTransformer
+           ( "FormalAmpersand.sortKey",
+             "FormalAmpersand.Origin",
+             "FormalAmpersand.SortKey",
+             [ (PopAlphaNumeric txt, PopAlphaNumeric key)
+               | (txt, o) <- origins,
+                 Just key <- [sortKeyIn (originFiles (snd <$> origins)) o]
+             ]
+           )
+       ]
+  where
+    originConcept = tTrg (toTransformer ("FormalAmpersand.origin", "FormalAmpersand.Rule", "FormalAmpersand.Origin", []))
+    origins = [(txt, readOrigin txt) | txt <- L.nub [txt | t <- ts, tTrg t == originConcept, PPair _ _ (ScriptString _ txt) <- tPairs t]]
+
+transformersFormalAmpersand' :: FSpec -> [Transformer]
+transformersFormalAmpersand' fSpec =
   map
     toTransformer
     [ {-
@@ -644,6 +667,38 @@ transformersFormalAmpersand fSpec =
         [ (dirtyId' rel, popatom)
           | rel :: Relation <- instanceList fSpec,
             Just popatom <- [originToPopAtom rel]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.ConceptDef",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' cd, popatom)
+          | cd :: AConceptDef <- instanceList fSpec,
+            Just popatom <- [originToPopAtom cd]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.Isa",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' isa, popatom)
+          | isa@Isa {} <- instanceList fSpec,
+            Just popatom <- [originToPopAtom isa]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.IsE",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' ise, popatom)
+          | ise@IsE {} <- instanceList fSpec,
+            Just popatom <- [originToPopAtom ise]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.Pattern",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' pat, popatom)
+          | pat :: Pattern <- instanceList fSpec,
+            Just popatom <- [originToPopAtom pat]
         ]
       ),
       ( "FormalAmpersand.origin",
@@ -2056,6 +2111,7 @@ originToPopAtom :: (Traced a) => a -> Maybe PopAtom
 originToPopAtom x = case origin x of
   OriginUnknown -> Nothing
   OriginAtlas -> Nothing
+  AtlasLoc {} -> standard
   Origin txt -> Just (PopAlphaNumeric txt)
   PropertyRule {} -> standard
   FileLoc {} -> standard

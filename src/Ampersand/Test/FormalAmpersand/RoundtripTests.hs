@@ -24,6 +24,7 @@ import Ampersand.ADL1
 import Ampersand.ADL1.P2A_Converters (pCtx2aCtx)
 import Ampersand.Basics
 import Ampersand.Core.ShowAStruct (AStruct (showA))
+import Ampersand.Core.ShowPStruct (showP)
 import Ampersand.FSpec.FSpec (violationsOfInvariants)
 import Ampersand.FSpec.ToFSpec.ADL2FSpec (makeFSpec)
 import Ampersand.FSpec.ToFSpec.CreateFspec (MetaModel (..), grindInto)
@@ -35,6 +36,7 @@ import Ampersand.Input.Parsing (parseFilesTransitive, parseFormalAmpersand)
 import Ampersand.Misc.HasClasses (Roots (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Types.Config (HasRunner, extendWith)
+import RIO.Char (isSpace)
 import RIO.Directory (listDirectory)
 import RIO.FilePath (takeExtension, takeFileName, (</>))
 import qualified RIO.List as L
@@ -67,8 +69,13 @@ data Outcome
     Unreadable Text
   | -- | The script could not be restored, or the restored script does not compile.
     NotRestored Text
-  | -- | The script was restored, with the differences that the comparisons found.
-    Restored [Finding]
+  | -- | The script was restored, with the differences that the comparisons found,
+    --   and the first line where the restored script, as 'showP' writes it, differs from the parsed script.
+    --   The second difference compares only the headings of the statements, so it shows the order of the elements alone.
+    Restored [Finding] (Maybe ScriptDifference) (Maybe ScriptDifference)
+
+-- | The first line where two scripts differ: its number, counted from 1, the line of the original and the line of the restored script.
+type ScriptDifference = (Int, Text, Text)
 
 outcomeOf :: (HasRunner env) => FilePath -> RIO env Outcome
 outcomeOf file = do
@@ -83,17 +90,50 @@ outcomeOf file = do
           aCtx <- addViolationAtoms env Declarations [] pCtx >>= pCtx2aCtx env
           pure (aCtx, metaPopulation (transformersFormalAmpersand (makeFSpec env aCtx)))
         errorsOf es = T.intercalate "; " (tshow <$> NE.toList es)
-    pure $ case parsed >>= compile of
+    pure $ case parsed >>= \p -> (,) p <$> compile p of
       Errors es -> Unreadable (errorsOf es)
-      Checked (aCtx1, mp1) _ -> case restoreContext mp1 >>= compile of
+      Checked (pCtx1, (aCtx1, mp1)) _ -> case restoreContext mp1 >>= \p -> (,) p <$> compile p of
         Errors es -> NotRestored (errorsOf es)
-        Checked (aCtx2, mp2) _ ->
+        Checked (pCtx2, (aCtx2, mp2)) _ ->
           Restored
             ( populationFindings file mp1 mp2
                 <> exportFindings file (showA (withoutPopulations aCtx1)) (showA (withoutPopulations aCtx2))
                 <> metaFindings file aCtx1 aCtx2
                 <> boxOrderFindings file mp1
             )
+            (scriptDifference (T.lines (originalScript pCtx1)) (T.lines (showP pCtx2)))
+            (scriptDifference (headings (originalScript pCtx1)) (headings (showP pCtx2)))
+
+-- | The parsed script as 'showP' writes it, without its populations.
+originalScript :: P_Context -> Text
+originalScript = showP . withoutPPopulations
+
+-- | The populations stay out of the comparison of the scripts, as the way back does not restore them.
+withoutPPopulations :: P_Context -> P_Context
+withoutPPopulations ctx = ctx {ctx_pops = [], ctx_pats = [pat {pt_pop = []} | pat <- ctx_pats ctx]}
+
+-- | The first line where two scripts differ, or nothing when they are the same line for line.
+scriptDifference :: [Text] -> [Text] -> Maybe ScriptDifference
+scriptDifference = go 1
+  where
+    go :: Int -> [Text] -> [Text] -> Maybe ScriptDifference
+    go _ [] [] = Nothing
+    go n (x : xs) (y : ys)
+      | x == y = go (n + 1) xs ys
+      | otherwise = Just (n, x, y)
+    go n xs ys = Just (n, fromMaybe "" (listToMaybe xs), fromMaybe "" (listToMaybe ys))
+
+-- | The heading of every statement of a script, as its first three words, in the order of the script.
+--   A line that starts a statement has no indentation and starts with the keyword of the statement.
+headings :: Text -> [Text]
+headings script =
+  [ T.unwords (take 3 (T.words line))
+    | line <- T.lines script,
+      maybe False (not . isSpace . fst) (T.uncons line),
+      maybe False (`elem` keywords) (listToMaybe (T.words line))
+  ]
+  where
+    keywords = ["CONTEXT", "PATTERN", "ENDPATTERN", "RULE", "RELATION", "CONCEPT", "PURPOSE", "IDENT", "VIEW", "CLASSIFY", "REPRESENT", "ROLE", "SERVICE", "INTERFACE", "API", "ENFORCE", "META", "POPULATION"]
 
 -- | The meta-population of a script, together with FormalAmpersand, violates no invariant of FormalAmpersand.
 --   This validates the meatgrinder: a transformer that writes a wrong pair, or misses one, breaks a rule.
@@ -128,17 +168,17 @@ roundtripOnly :: (HasRunner env) => FilePath -> RIO env Bool
 roundtripOnly file = do
   outcome <- outcomeOf file
   case (lookup (takeFileName file) knownGaps, outcome) of
-    (Nothing, Restored []) -> do
+    (Nothing, Restored [] _ _) -> do
       logInfo . display $ "✅ Passed: the round trip over FormalAmpersand of " <> T.pack file
       pure True
-    (Nothing, Restored findings) -> do
+    (Nothing, Restored findings _ _) -> do
       mapM_ (\(_, leg, what) -> logError . display $ "❗ " <> T.pack file <> " (" <> leg <> "): " <> what) findings
       pure False
     -- A known gap is a restored script that differs; a script that cannot be restored is a failure, known gap or not.
-    (Just reason, Restored (_ : _)) -> do
+    (Just reason, Restored (_ : _) _ _) -> do
       logInfo . display $ "✅ Passed: " <> T.pack file <> " differs, as known: " <> reason
       pure True
-    (Just _, Restored []) -> do
+    (Just _, Restored [] _ _) -> do
       logError . display $ "❗ " <> T.pack file <> " makes the round trip now, so remove it from knownGaps."
       pure False
     (_, Unreadable msg) -> failWith ("does not compile: " <> msg)
@@ -165,14 +205,22 @@ measure listFile = do
         Left e -> ["exception", T.take 200 (tshow e)]
         Right (Unreadable msg) -> ["unreadable", T.take 200 msg]
         Right (NotRestored msg) -> ["not-restored", T.take 200 msg]
-        Right (Restored []) -> ["restored", ""]
-        Right (Restored fs@((_, leg, what) : _)) -> ["differs", tshow (length fs) <> " findings; first (" <> leg <> "): " <> T.take 200 what]
+        Right (Restored [] sd od) -> ["restored", "", scriptColumn sd, orderColumn od]
+        Right (Restored fs@((_, leg, what) : _) sd od) -> ["differs", tshow (length fs) <> " findings; first (" <> leg <> "): " <> T.take 200 what, scriptColumn sd, orderColumn od]
       case result of
-        Right (Restored fs) | detailed -> mapM_ (\(_, leg, what) -> logInfo . display $ "  (" <> leg <> ") " <> what) fs
+        Right (Restored fs _ _) | detailed -> mapM_ (\(_, leg, what) -> logInfo . display $ "  (" <> leg <> ") " <> what) fs
         _ -> pure ()
+    -- Whether the restored script, as showP writes it, equals the parsed script line for line.
+    scriptColumn :: Maybe ScriptDifference -> Text
+    scriptColumn Nothing = "script-same"
+    scriptColumn (Just (n, x, y)) = "script-differs at line " <> tshow n <> ": " <> T.take 100 x <> " | " <> T.take 100 y
+    -- Whether the statements of the restored script come in the order of the parsed script.
+    orderColumn :: Maybe ScriptDifference -> Text
+    orderColumn Nothing = "order-same"
+    orderColumn (Just (n, x, y)) = "order-differs at statement " <> tshow n <> ": " <> x <> " | " <> y
     -- The outcome is evaluated completely, so that an exception in it is caught here.
     force' o = case o of
-      Restored fs -> fs `deepseq` o
+      Restored fs sd od -> (fs, sd, od) `deepseq` o
       Unreadable m -> m `deepseq` o
       NotRestored m -> m `deepseq` o
 

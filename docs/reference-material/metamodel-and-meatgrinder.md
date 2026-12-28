@@ -75,9 +75,23 @@ On 30 November 2026, 167 of the 232 scripts of the regression set that should co
 Of the 61 that differed, 44 use a part of the language in the list above.
 The other 17 show smaller losses that are still to be resolved: the order of the roles after `FOR`, two patterns with one name, `PURPOSE ROLE`, a `REPRESENT ... TYPE INTEGER` of a concept in a pattern, escapes in Markdown, and the text of some terms.
 
-The identifiers of atoms in the meta-population are made of what a thing contains and its own position in the script,
+The identifiers of atoms in the meta-population are made of what a thing contains, and for some things also of their own position in the script,
 and FormalAmpersand holds both, so a restored thing gets the identifier of the original.
+A purpose has no position in its identifier, so that it keeps its atom when the script around it changes;
+the objects, boxes and text items of an interface still have one.
 A markup is identified by its language and its text in Markdown, which is also how the meatgrinder writes it.
+
+The way back keeps the order of the script.
+Every element that FormalAmpersand gives an origin, such as a relation, a rule, a purpose, a pattern, a concept definition and a classification, has a sort key in `FormalAmpersand.sortKey[Origin*SortKey]`:
+a text of digits that sorts as text in the order of the places in the script, made of the rank of the file, the line and the column,
+each written as the count of its digits followed by the digits, so that line 12 sorts after line 9.
+Files rank by their paths, so that a key does not depend on the `CONTEXT` statements that the way back does not know.
+`showP` writes the elements of a context and of a pattern in the order of these keys, across their kinds.
+An Atlas that puts an element between two others gives it the origin `Atlas@<key>`, with a key strictly between theirs from `keyBetween` in `Ampersand.Input.ADL1.FilePos`;
+no key ends in 0, so there is always room for another one, and no element is renumbered.
+`REPRESENT`, `ROLE ... MAINTAINS`, `META` and `VIEW` have no sort key yet, and come after the ordered elements.
+The round trip measure reports for every script whether its statements come back in the same order:
+on 28 December 2026 that held for 137 of 253 scripts of the regression set that should compile, where it held for 77 before the sort keys.
 
 ## Why This Matters
 

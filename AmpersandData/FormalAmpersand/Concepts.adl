@@ -9,6 +9,8 @@ PATTERN FormalAmpersand.Concepts
     MEANING "A label is the text by which a user sees a concept, relation, rule, pattern or interface instead of its name."
     REPRESENT FormalAmpersand.Label TYPE ALPHANUMERIC
     RELATION FormalAmpersand.definedIn[FormalAmpersand.ConceptDef*FormalAmpersand.Pattern] [UNI]
+    RELATION FormalAmpersand.origin[FormalAmpersand.ConceptDef*FormalAmpersand.Origin]
+    MEANING "The place in the script where a concept is defined, which keeps the order of the script."
     MEANING "A concept that is defined inside a pattern has its definition there; otherwise its definition is in the context."
     RELATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] [UNI,SUR]
 
@@ -54,12 +56,19 @@ PATTERN FormalAmpersand.Concepts
     RELATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
     RELATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
     RELATION FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin] [UNI]
+    REPRESENT FormalAmpersand.SortKey TYPE ALPHANUMERIC
+    RELATION FormalAmpersand.sortKey[FormalAmpersand.Origin*FormalAmpersand.SortKey] [UNI]
+    MEANING "An origin that is a place in a script has a key of digits, and the keys sort as text in the order of the places in the script (issue #1781)."
     RELATION FormalAmpersand.label[FormalAmpersand.Relation*FormalAmpersand.Label] [UNI]
     RELATION FormalAmpersand.unionMember[FormalAmpersand.Concept*FormalAmpersand.Concept]
     RELATION FormalAmpersand.unionOrigin[FormalAmpersand.Concept*FormalAmpersand.Origin] [UNI]
     RELATION FormalAmpersand.definedIn[FormalAmpersand.Isa*FormalAmpersand.Pattern] [UNI]
     MEANING "A classification that is stated inside a pattern stands there; otherwise it stands in the context."
     RELATION FormalAmpersand.definedIn[FormalAmpersand.IsE*FormalAmpersand.Pattern] [UNI]
+    RELATION FormalAmpersand.origin[FormalAmpersand.Isa*FormalAmpersand.Origin]
+    MEANING "The place in the script where a classification is stated, which keeps the order of the script."
+    RELATION FormalAmpersand.origin[FormalAmpersand.IsE*FormalAmpersand.Origin]
+    MEANING "The place in the script where a classification is stated, which keeps the order of the script."
     MEANING "The position in the script of the statement CLASSIFY C IS A \\/ B that makes C a union."
     MEANING "CLASSIFY C IS A \\/ B says that C is the union of A and B: the pairs (C, A) and (C, B) are in unionMember."
     MEANING "The position in the script where a relation is declared (filename, line number and column number)."

@@ -21,7 +21,7 @@
 --   * @POST \/import@     {dump}          — reconstruct an .adl script from a meta-population
 --   * @POST \/population@ {script[,name]} — the population of the script in terms of FormalAmpersand
 --   * @POST \/twin\/open@  {script[,name]} — make a twin of the script; its key and its population
---   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs and the script
+--   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs, the atoms that replace others and the script
 --   * @POST \/twin\/replace@ {key,script[,name]} — replace the script of a twin by another; answers as @\/twin\/edit@
 module Ampersand.Commands.Serve
   ( runServe,
@@ -293,7 +293,7 @@ followUp twins twin twin' = do
   let full = twinTyped twin' && not (twinTyped twin)
       d
         | twinTyped twin' && twinTyped twin = delta (twinPopulation twin) (twinPopulation twin')
-        | otherwise = Delta Map.empty Map.empty
+        | otherwise = Delta Map.empty Map.empty []
   pure
     $ jsonResp status200
     $ JSON.object
@@ -303,6 +303,7 @@ followUp twins twin twin' = do
         "full" .= full,
         "added" .= pairsJSON (added d),
         "removed" .= pairsJSON (removed d),
+        "renamed" .= [JSON.object ["from" .= o, "to" .= n] | (o, n) <- renamed d],
         "adl" .= showP (twinContext twin'),
         "diagnostics" .= twinDiagnosticsJSON twin'
       ]
