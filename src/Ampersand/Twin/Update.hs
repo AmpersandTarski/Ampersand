@@ -9,6 +9,8 @@
 -- which the property in "Ampersand.Test.Twin.UpdateTest" checks and a Lean proof states for a model of the grammar.
 module Ampersand.Twin.Update
   ( Nonterminal (..),
+    Shift,
+    shiftText,
     updateRelation,
     updatePurpose,
     updateMeaning,
@@ -33,7 +35,7 @@ data Nonterminal = RelationDef | Meaning | Purpose
 
 -- | Replace the declaration of a relation that begins at a place in a script by the declaration in a text.
 --   The populations written in the old declaration, as @= [...]@, go, and those of the new one come.
-updateRelation :: FilePath -> Text -> P_Context -> (Int, Int) -> Text -> Guarded (Text, P_Context)
+updateRelation :: FilePath -> Text -> P_Context -> (Int, Int) -> Text -> Guarded (Shift, P_Context)
 updateRelation fn script ctx start txt = do
   (sh, ((rel, pops), _)) <- replaceText pRelationDef fn script start txt
   let s = shiftSpan sh
@@ -53,10 +55,10 @@ updateRelation fn script ctx start txt = do
                   let p' = shiftOrigins sh p
               ]
           }
-  pure (shiftText sh, ctx')
+  pure (sh, ctx')
 
 -- | Replace a purpose that begins at a place in a script by the purpose in a text.
-updatePurpose :: FilePath -> Text -> P_Context -> (Int, Int) -> Text -> Guarded (Text, P_Context)
+updatePurpose :: FilePath -> Text -> P_Context -> (Int, Int) -> Text -> Guarded (Shift, P_Context)
 updatePurpose fn script ctx start txt = do
   (sh, (prp, _)) <- replaceText pPurpose fn script start txt
   let inOld = within fn script (shiftSpan sh)
@@ -67,11 +69,11 @@ updatePurpose fn script ctx start txt = do
           }
       -- The purpose is found by its place in the old script, before its origin moves.
       replaceIn' xs = [if inOld (origin x) then prp else shiftOrigins sh x | x <- xs]
-  pure (shiftText sh, ctx')
+  pure (sh, ctx')
 
 -- | Replace the meaning with the given number (counted from 0) of the relation that begins at a place in a script
 --   by the meaning in a text.
-updateMeaning :: FilePath -> Text -> P_Context -> (Int, Int) -> Int -> Text -> Guarded (Text, P_Context)
+updateMeaning :: FilePath -> Text -> P_Context -> (Int, Int) -> Int -> Text -> Guarded (Shift, P_Context)
 updateMeaning fn script ctx start n txt = do
   spans <- meaningSpans fn script start
   case drop n spans of
@@ -87,12 +89,12 @@ updateMeaning fn script ctx start n txt = do
               { ctx_ds = map change (ctx_ds ctx),
                 ctx_pats = [(shiftOrigins sh p) {pt_dcs = map change (pt_dcs p)} | p <- ctx_pats ctx]
               }
-      pure (shiftText sh, ctx')
+      pure (sh, ctx')
     [] -> mkGenericParserError OriginAtlas ("The relation has no meaning number " <> tshow n <> ".")
 
 -- | Add an element, given as the text of its nonterminal, at the end of the context, or at the end of the pattern with the given name.
 --   It goes on a line of its own, just before @ENDCONTEXT@ or @ENDPATTERN@.
-insertElement :: FilePath -> Text -> P_Context -> Maybe Name -> Nonterminal -> Text -> Guarded (Text, P_Context)
+insertElement :: FilePath -> Text -> P_Context -> Maybe Name -> Nonterminal -> Text -> Guarded (Shift, P_Context)
 insertElement fn script ctx mPat nt txt = do
   endKeyword <- case mPat of
     Nothing -> do
@@ -123,7 +125,7 @@ insertElement fn script ctx mPat nt txt = do
         Nothing -> ctx0 {ctx_ps = ctx_ps ctx0 <> [prp]}
         Just _ -> ctx0 {ctx_pats = intoPattern (\p -> p {pt_xps = pt_xps p <> [prp]})}
     Meaning -> mkGenericParserError OriginAtlas "A meaning belongs to a relation, so it is added by an update of that relation."
-  pure (shiftText sh, ctx')
+  pure (sh, ctx')
   where
     placeOf o = case o of
       FileLoc (FilePos _ ln col) _ -> pure (ln, col)

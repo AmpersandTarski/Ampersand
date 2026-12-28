@@ -87,10 +87,10 @@ checks =
   ]
   where
     update script start txt = case parseCtx fileName script of
-      Checked (ctx, _) _ -> guarded (updateRelation fileName script ctx start txt)
+      Checked (ctx, _) _ -> first shiftText <$> guarded (updateRelation fileName script ctx start txt)
       Errors e -> Left (tshow e)
     inserted script mPat nt txt = case parseCtx fileName script of
-      Checked (ctx, _) _ -> guarded (insertElement fileName script ctx (either (const Nothing) (Just . fst) . try2Name PatternName =<< mPat) nt txt)
+      Checked (ctx, _) _ -> first shiftText <$> guarded (insertElement fileName script ctx (either (const Nothing) (Just . fst) . try2Name PatternName =<< mPat) nt txt)
       Errors e -> Left (tshow e)
 
 -- | A text with the first occurrence of one text replaced by another.
@@ -127,8 +127,8 @@ withScript ctx0 k =
         Errors _ -> discard
 
 -- | The update and the parse of the script it gives have the same 'show', up to the order of the populations.
-sameAsParse :: Guarded (Text, P_Context) -> Property
-sameAsParse result = case result of
+sameAsParse :: Guarded (Shift, P_Context) -> Property
+sameAsParse result = case first shiftText <$> result of
   Errors e -> counterexample ("the update was refused: " <> show e) False
   Checked (script', ctx') _ -> case parseCtx fileName script' of
     Errors e -> counterexample ("the new script does not parse: " <> show e <> "\n" <> T.unpack script') False

@@ -1,3 +1,4 @@
+{-# LANGUAGE MonoLocalBinds #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
 
@@ -22,7 +23,6 @@ where
 import Ampersand.Basics
 import Ampersand.Input.ADL1.FilePos (FilePos (..), Origin (..))
 import Ampersand.Twin.Span (Span (..), offsetOf)
-import Data.Data (Data, gmapT)
 import Data.Typeable (eqT, (:~:) (Refl))
 import qualified RIO.Text as T
 
