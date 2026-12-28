@@ -51,7 +51,7 @@ import Ampersand.Input.FromMetaPopulation (MetaPopulation, RelKey, metaPopulatio
 import Ampersand.Misc.HasClasses (HasFSpecGenOpts)
 import Ampersand.Twin.Bindings (Bindings, bindings)
 import Ampersand.Twin.Context
-import Ampersand.Twin.Shift (mkShift, shiftOrigin, shiftOrigins)
+import Ampersand.Twin.Shift (mkShift, moveOrigin, shiftOrigin, shiftOrigins)
 import Ampersand.Twin.Span (Span (..), offsetOf)
 import Ampersand.Twin.Update
 import Ampersand.Types.Config (HasRunner)
@@ -84,8 +84,8 @@ data Twin = Twin
     twinFile :: !FilePath,
     -- | The moves of the places in the script since the last context that typechecked, oldest first:
     --   they bring an origin in the population to its place in the script.
-    --   Nothing after a replacement of the whole script that does not typecheck, because then no move is known.
-    twinShifts :: !(Maybe [Shift]),
+    --   A replacement of the whole script adds the shifts that compare the two scripts, in which a place can be lost.
+    twinShifts :: ![Shift],
     -- | The moves of the edits that made this twin from the one before it, oldest first.
     twinStepShifts :: ![Shift]
   }
@@ -113,10 +113,12 @@ data Edit
 
 -- | Typecheck a context and make it a twin of a script.
 --   The twin it came from, if any, gives the population and the bindings when the context does not typecheck.
---   The shifts are the moves of the places in the script since that twin, oldest first, empty for a new script,
---   and Nothing for a script that replaces the whole script, whose moves are not known.
-compileTwin :: (HasFSpecGenOpts env, HasRunner env) => env -> Maybe Twin -> FilePath -> Text -> Maybe [Shift] -> P_Context -> Twin
-compileTwin env previous file0 script shifts pCtx = case pCtx2aCtx env pCtx of
+--   The step shifts are the moves of the edits since that twin, oldest first, which 'delta' uses to pair atoms;
+--   the tracked shifts are the moves that bring an origin of the last population to its place in this script.
+--   They are the same for edits; for a replacement of the whole script there are no step shifts,
+--   and the tracked shifts compare the two scripts ('diffShifts').
+compileTwin :: (HasFSpecGenOpts env, HasRunner env) => env -> Maybe Twin -> FilePath -> Text -> [Shift] -> [Shift] -> P_Context -> Twin
+compileTwin env previous file0 script steps tracked pCtx = case pCtx2aCtx env pCtx of
   Checked aCtx _ ->
     let key = tshow (abs (hash script))
      in Twin
@@ -129,8 +131,8 @@ compileTwin env previous file0 script shifts pCtx = case pCtx2aCtx env pCtx of
             twinTypedKey = key,
             twinScript = script,
             twinFile = file,
-            twinShifts = Just [],
-            twinStepShifts = fromMaybe [] shifts
+            twinShifts = [],
+            twinStepShifts = steps
           }
   Errors errs ->
     let typedKey = maybe "" twinTypedKey previous
@@ -144,8 +146,8 @@ compileTwin env previous file0 script shifts pCtx = case pCtx2aCtx env pCtx of
             twinTypedKey = typedKey,
             twinScript = script,
             twinFile = file,
-            twinShifts = (<>) <$> maybe (Just []) twinShifts previous <*> shifts,
-            twinStepShifts = fromMaybe [] shifts
+            twinShifts = maybe [] twinShifts previous <> tracked,
+            twinStepShifts = steps
           }
   where
     -- The path of the script as the origins of the context name it, which may differ from the path it was written to,
@@ -161,7 +163,7 @@ compileTwin env previous file0 script shifts pCtx = case pCtx2aCtx env pCtx of
 applyEdits :: (HasFSpecGenOpts env, HasRunner env) => env -> [Edit] -> Twin -> Guarded Twin
 applyEdits env edits twin = do
   (ctx', script', shifts) <- foldM step (twinContext twin, twinScript twin, []) edits
-  pure (compileTwin env (Just twin) file script' (Just shifts) ctx')
+  pure (compileTwin env (Just twin) file script' shifts shifts ctx')
   where
     mp = twinPopulation twin
     file = twinFile twin
@@ -201,7 +203,8 @@ applyEdits env edits twin = do
           Nothing -> pure Nothing
           Just pat -> do
             o <- originOf "Pattern" pat
-            case [pt_nm p | p <- ctx_pats ctx, sameOrigin (tshow (origin p)) (tshow (moved shifts o))] of
+            o' <- moved shifts o
+            case [pt_nm p | p <- ctx_pats ctx, sameOrigin (tshow (origin p)) (tshow o')] of
               nm : _ -> pure (Just nm)
               [] -> mkGenericParserError OriginAtlas ("The pattern " <> pat <> " of the Atlas is not in the script.")
         (sh, ctx') <- insertElement file script ctx patName nt txt
@@ -209,20 +212,22 @@ applyEdits env edits twin = do
     -- The declaration of the relation with this atom, found through its origin, moved to its place in the script.
     declarationOf :: P_Context -> [Shift] -> Text -> Guarded P_Relation
     declarationOf ctx shifts rel = do
-      o <- originOf "Relation" rel
-      case [d | d <- declarations ctx, sameOrigin (tshow (origin d)) (tshow (moved shifts o))] of
+      o <- moved shifts =<< originOf "Relation" rel
+      case [d | d <- declarations ctx, sameOrigin (tshow (origin d)) (tshow o)] of
         d : _ -> pure d
         [] -> mkGenericParserError OriginAtlas ("The relation " <> rel <> " of the Atlas has no declaration in the script.")
     -- The origin of an element of the Atlas, as the population that typechecked last gives it.
     originOf :: Text -> Text -> Guarded Origin
     originOf kind atom = case [o | (a, o) <- pairsOf "origin" kind "Origin", a == atom] of
-      _ | isNothing (twinShifts twin) -> mkGenericParserError OriginAtlas "The script was replaced by one that does not typecheck, so the places of the Atlas are not known in it. Make the script typecheck first."
       o : _ -> pure (readOrigin o)
       [] -> mkGenericParserError OriginAtlas ("The Atlas has no " <> kind <> " " <> atom <> " with an origin.")
     -- An origin of the population, moved by the shifts since that population and by those of this list of edits.
-    moved :: [Shift] -> Origin -> Origin
-    moved shifts o = foldl' (flip shiftOrigin) o (fromMaybe [] (twinShifts twin) <> shifts)
-    placeIn shifts o = placeOf (moved shifts o)
+    --   A place in text that the user replaced is lost until the next typecheck gives the element a new place.
+    moved :: [Shift] -> Origin -> Guarded Origin
+    moved shifts o = case foldM (flip moveOrigin) o (twinShifts twin <> shifts) of
+      Just o' -> pure o'
+      Nothing -> mkGenericParserError OriginAtlas "The element of the Atlas was in text of the script that was replaced, so its place is not known until the script typechecks again."
+    placeIn shifts o = placeOf =<< moved shifts o
     placeOf o = case o of
       FileLoc (FilePos _ ln col) _ -> pure (ln, col)
       _ -> mkGenericParserError OriginAtlas "The element has no place in the script."
@@ -349,7 +354,7 @@ data Located = Located
 --   otherwise it is the statement in which its position lies: the last statement of the script that starts at or before that position.
 locate :: Twin -> CtxError -> Located
 locate twin err = case container of
-  Just (o, nm) -> case [a | ((r, _, _), ps) <- Map.toList (twinPopulation twin), r == "FormalAmpersand.origin", (a, t) <- ps, sameOrigin (moved t) (tshow o)] of
+  Just (o, nm) -> case [a | ((r, _, _), ps) <- Map.toList (twinPopulation twin), r == "FormalAmpersand.origin", (a, t) <- ps, Just m <- [moved t], sameOrigin m (tshow o)] of
     a : _ -> Located msg (Just a) Nothing
     [] -> Located msg Nothing (Just nm)
   Nothing -> Located msg Nothing Nothing
@@ -357,7 +362,7 @@ locate twin err = case container of
     msg = tshow err
     ctx = twinContext twin
     -- An origin of the population is at the place the edits since then moved it to.
-    moved t = tshow (foldl' (flip shiftOrigin) (readOrigin t) (fromMaybe [] (twinShifts twin)))
+    moved t = tshow <$> foldM (flip moveOrigin) (readOrigin t) (twinShifts twin)
     pats = ctx_pats ctx
     container = case [s | s@(o, _) <- statements, o == origin err] of
       s : _ -> Just s

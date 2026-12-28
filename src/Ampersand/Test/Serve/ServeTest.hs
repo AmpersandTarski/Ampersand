@@ -235,6 +235,15 @@ endpointChecks service = do
       breakDrives = relationAtom breakOpened "drives" "Person"
   breakBroken <- edit (textField "key" breakOpened) [update breakOwns "RelationDef" "RELATION owns[Firm*Realty]\n  MEANING \"A firm owns a realty.\""]
   breakRepaired <- edit (textField "key" breakBroken) [update breakDrives "RelationDef" "RELATION drives[Firm*Car]"]
+  -- The same break typed in the text of the script, through /twin/replace: the Atlas repairs it by an atom all the same (issue #1781).
+  -- Then a new line that repeats the start of drives goes in before it: drives is lost, and owns stays editable.
+  let typedBreak = TP.replace "owns[Person" "owns[Firm" breakScript
+      typedInsert = TP.replace "RELATION drives[Person*Car]" "RELATION drives[Person*Bike]\nRELATION drives[Person*Car]" typedBreak
+  replaceBroken <- replace (textField "key" breakOpened) typedBreak
+  replaceRepaired <- edit (textField "key" replaceBroken) [update breakDrives "RelationDef" "RELATION drives[Firm*Car]"]
+  replaceInserted <- replace (textField "key" replaceBroken) typedInsert
+  replaceLost <- edit (textField "key" replaceInserted) [update breakDrives "RelationDef" "RELATION drives[Firm*Car]"]
+  replaceOwns <- edit (textField "key" replaceInserted) [update breakOwns "RelationDef" "RELATION owns[Person*Realty]"]
   -- The Atlas puts relation d between a and b by giving its origin a sort key between theirs, and the way back keeps that place.
   -- The script that comes back has d in its text there, and a second round trip keeps the order (issue #1781).
   orderPopulation <- post "population" ["script" JSON..= orderScript]
@@ -407,6 +416,21 @@ endpointChecks service = do
           == Just (JSON.Bool True)
           && textField "script" breakRepaired
           == Just (TP.replace "RELATION drives[Person*Car]" "RELATION drives[Firm*Car]" (TP.replace "RELATION owns[Person*Realty]" "RELATION owns[Firm*Realty]\n  MEANING \"A firm owns a realty.\"" breakScript))
+      ),
+      ( "after /twin/replace with a script that does not typecheck, an update by atom repairs it",
+        field "typed" replaceBroken
+          == Just (JSON.Bool False)
+          && isOk replaceRepaired
+          && field "typed" replaceRepaired
+          == Just (JSON.Bool True)
+          && textField "script" replaceRepaired
+          == Just (TP.replace "drives[Person" "drives[Firm" typedBreak)
+      ),
+      ( "an element whose start lies in text that /twin/replace changed is refused, not confused with the new element there",
+        field "typed" replaceInserted == Just (JSON.Bool False) && isNotOk replaceLost
+      ),
+      ( "an element before the changed text stays editable after /twin/replace",
+        isOk replaceOwns && textField "script" replaceOwns == Just (TP.replace "owns[Firm" "owns[Person" typedInsert)
       )
     ]
   where

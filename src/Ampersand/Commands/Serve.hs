@@ -42,6 +42,7 @@ import Ampersand.Input.FromMetaPopulation (RelKey, parseJsonScript)
 import Ampersand.Input.Parsing (parseFilesTransitive)
 import Ampersand.Misc.HasClasses
 import Ampersand.Output.ToJSON.ToJson (populationToJSON)
+import Ampersand.Twin.Shift (diffShifts)
 import Ampersand.Twin.Twin (Delta (..), Edit (..), Located (..), Nonterminal (..), Twin (..), applyEdits, compileTwin, delta, locate)
 import Ampersand.Types.Config (ExtendedRunner, HasRunner)
 import Data.Aeson ((.:), (.:?), (.=))
@@ -256,7 +257,7 @@ handleTwinOpen busy twins = withDecoded $ \(PopulationReq script mName) -> do
     let roots = Roots (fp NE.:| [])
     (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
     env <- ask
-    pure (compileTwin env Nothing fp script (Just []) <$> parsed)
+    pure (compileTwin env Nothing fp script [] [] <$> parsed)
   case result of
     Checked twin _ -> do
       remember twins twin
@@ -294,6 +295,8 @@ handleTwinEdit twins = withDecoded $ \(TwinEditReq key edits) -> do
 -- | Replace the script of the twin with the given key by another script, as an edit of the whole script.
 --   The answer is that of '/twin/edit', so a change of the script reaches the Atlas as the pairs it adds and removes.
 --   Only a script that does not parse is refused.
+--   The twin compares the two scripts ('diffShifts'), so an element of the Atlas outside the text that changed
+--   can still be edited by its atom when the new script does not typecheck.
 handleTwinReplace :: (ServeEnv env) => Busy -> Twins -> BL.ByteString -> RIO env Reply
 handleTwinReplace busy twins = withDecoded $ \(TwinReplaceReq key script mName) -> do
   mTwin <- recall twins key
@@ -304,7 +307,7 @@ handleTwinReplace busy twins = withDecoded $ \(TwinReplaceReq key script mName) 
         let roots = Roots (fp NE.:| [])
         (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
         env <- ask
-        pure (compileTwin env (Just twin) fp script Nothing <$> parsed)
+        pure (compileTwin env (Just twin) fp script [] (diffShifts (twinFile twin) (twinScript twin) script) <$> parsed)
       case result of
         Checked twin' _ -> followUp twins twin twin'
         Errors errs -> pure (diagnosticsResp (NE.toList errs))
