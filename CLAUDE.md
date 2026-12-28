@@ -88,8 +88,8 @@ and the heading `## vX.Y.Z (date)` above its bullet instead of `## Unreleased`.
 No workflow asks for a separate release pull request: the changelog enforcer wants
 a change of `ReleaseNotes.md` under any heading, and `release.yml` starts on
 `gh release create`, which follows the merge either way.
-Just before the merge, `git fetch --tags` and `gh release list --limit 5` show
-whether the version number is still free.
+Before the push that sets the version, `git fetch --tags` and `gh release list --limit 5` show
+whether the version number is still free; after `gh pr merge --auto` GitHub merges on its own.
 A release that bundles pull requests that are already merged keeps a pull request of its own.
 On 26 December 2026 the fix of #1814 went to `main` as PR #1815 and its release as PR #1816.
 The release commit changed three lines, the version twice and the heading,
