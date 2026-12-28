@@ -116,7 +116,7 @@ data Edit
 --   The shifts are the moves of the places in the script since that twin, oldest first, empty for a new script,
 --   and Nothing for a script that replaces the whole script, whose moves are not known.
 compileTwin :: (HasFSpecGenOpts env, HasRunner env) => env -> Maybe Twin -> FilePath -> Text -> Maybe [Shift] -> P_Context -> Twin
-compileTwin env previous file script shifts pCtx = case pCtx2aCtx env pCtx of
+compileTwin env previous file0 script shifts pCtx = case pCtx2aCtx env pCtx of
   Checked aCtx _ ->
     let key = tshow (abs (hash script))
      in Twin
@@ -147,6 +147,12 @@ compileTwin env previous file script shifts pCtx = case pCtx2aCtx env pCtx of
             twinShifts = (<>) <$> maybe (Just []) twinShifts previous <*> shifts,
             twinStepShifts = fromMaybe [] shifts
           }
+  where
+    -- The path of the script as the origins of the context name it, which may differ from the path it was written to,
+    -- such as @/private/var@ for @/var@ on macOS, so that the origins of an update are those of the rest of the context.
+    file = case ctx_pos pCtx of
+      FileLoc (FilePos f _ _) _ : _ -> f
+      _ -> file0
 
 -- | Apply a list of edits in order, and typecheck the result once.
 --   Each edit looks up its element in the population of the twin it started from,
@@ -343,13 +349,15 @@ data Located = Located
 --   otherwise it is the statement in which its position lies: the last statement of the script that starts at or before that position.
 locate :: Twin -> CtxError -> Located
 locate twin err = case container of
-  Just (o, nm) -> case [a | ((r, _, _), ps) <- Map.toList (twinPopulation twin), r == "FormalAmpersand.origin", (a, t) <- ps, sameOrigin t (tshow o)] of
+  Just (o, nm) -> case [a | ((r, _, _), ps) <- Map.toList (twinPopulation twin), r == "FormalAmpersand.origin", (a, t) <- ps, sameOrigin (moved t) (tshow o)] of
     a : _ -> Located msg (Just a) Nothing
     [] -> Located msg Nothing (Just nm)
   Nothing -> Located msg Nothing Nothing
   where
     msg = tshow err
     ctx = twinContext twin
+    -- An origin of the population is at the place the edits since then moved it to.
+    moved t = tshow (foldl' (flip shiftOrigin) (readOrigin t) (fromMaybe [] (twinShifts twin)))
     pats = ctx_pats ctx
     container = case [s | s@(o, _) <- statements, o == origin err] of
       s : _ -> Just s
