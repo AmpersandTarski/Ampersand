@@ -1,0 +1,5 @@
+name = "twinUpdate"
+defaultTargets = ["TwinUpdate"]
+
+[[lean_lib]]
+name = "TwinUpdate"

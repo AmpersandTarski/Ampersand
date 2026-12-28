@@ -149,7 +149,7 @@ data P_Context = PCtx
     -- | The Enforce statements defined in this context, outside the scope of patterns
     ctx_enfs :: ![P_Enforce TermPrim]
   }
-  deriving (Show) -- for QuickCheck
+  deriving (Show, Data) -- for QuickCheck
 
 instance Eq P_Context where
   c1 == c2 = name c1 == name c2
@@ -166,7 +166,7 @@ data MetaData = MetaData
     mtName :: !Text1,
     mtVal :: !Text
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 -- | The metadata by which a joined context says which other contexts it contains.
 --   The compiler adds one for every context that the compiled context reaches by inclusion.
@@ -367,7 +367,7 @@ data EnforceOperator
   = IsSuperSet !Origin
   | IsSubSet !Origin
   | IsSameSet !Origin
-  deriving (Show, Eq)
+  deriving (Show, Eq, Data)
 
 data P_Enforce a = P_Enforce
   { pos :: !Origin,
@@ -380,7 +380,7 @@ data P_Enforce a = P_Enforce
     penfOp :: !EnforceOperator,
     penfExpr :: !(Term a)
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Traced (P_Enforce a) where
   origin P_Enforce {pos = orig} = orig
@@ -406,7 +406,7 @@ data P_RoleRule = Maintain
     -- | the term after TO, which gives the actor that a new violation of the rule lies with (issue #1802)
     mTo :: !(Maybe (Term TermPrim))
   }
-  deriving (Show) -- deriving (Show) is just for debugging
+  deriving (Show, Data) -- deriving (Show) is just for debugging
 
 instance Traced P_RoleRule where
   origin Maintain {pos = orig} = orig
@@ -421,7 +421,7 @@ data P_RoleIsa = P_RoleIsa
     -- | the generic role
     risaGen :: !Role
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Traced P_RoleIsa where
   origin P_RoleIsa {pos = orig} = orig
@@ -434,7 +434,7 @@ data RoleTerm
   | RoleUnion !RoleTerm !RoleTerm
   | RoleIsect !RoleTerm !RoleTerm
   | RoleDiff !RoleTerm !RoleTerm
-  deriving (Show)
+  deriving (Show, Data)
 
 -- | The roles that a role term mentions.
 rolesInRoleTerm :: RoleTerm -> [Role]
@@ -500,7 +500,7 @@ data P_Pattern = P_Pat
     -- | The Enforce statements defined in this pattern
     pt_enfs :: ![P_Enforce TermPrim]
   }
-  deriving (Show) -- for QuickCheck
+  deriving (Show, Data) -- for QuickCheck
 
 instance Ord P_Pattern where
   compare a b = case compare (name a) (name b) of
@@ -541,12 +541,13 @@ data PConceptDef = PConceptDef
     -- | The name of the pattern or context in which this concept definition was made
     cdfrom :: !DefinitionContainer
   }
-  deriving (Show, Typeable)
+  deriving (Show, Typeable, Data)
 
 data DefinitionContainer
   = CONTEXT !Name
   | PATTERN !Name
   | Module !Name
+  deriving (Data)
 
 instance Show DefinitionContainer where
   show x = case x of
@@ -615,7 +616,7 @@ data PCDDef
   | PCDDefNew
       { pcdmean :: !PMeaning
       }
-  deriving (Show, Typeable)
+  deriving (Show, Typeable, Data)
 
 -- P_Representation binds a technical type to one or more concepts.
 data P_Representation =
@@ -627,7 +628,7 @@ data P_Representation =
     -- | the type of the concept the atom is in
     reprdom :: !TType
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Traced P_Representation where
   origin Repr {pos = orig} = orig
@@ -714,7 +715,7 @@ data P_Relation = P_Relation
     -- | the position in the Ampersand source file where this relation is declared. Not all relations come from the ampersand souce file.
     dec_pos :: !Origin
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Eq P_Relation where
   a == b = compare a b == EQ
@@ -783,7 +784,7 @@ data PAtomPair = PPair
     ppLeft :: PAtomValue,
     ppRight :: PAtomValue
   }
-  deriving (Show) -- Show is for QuickCheck error messages and/or input redundancy removal only!
+  deriving (Show, Data) -- Show is for QuickCheck error messages and/or input redundancy removal only!
 
 instance Ord PAtomPair where
   compare a b = compare (ppLeft a, ppRight a) (ppLeft b, ppRight b)
@@ -885,7 +886,7 @@ data TermPrim
     --   At parse time, there may be zero or one element in the list of concepts.
     --   Reason: when making eqClasses, the least element of that class is used as a witness of that class
     --   to know whether an eqClass represents a concept, we only look at its witness
-    --   By making Pid the first in the data decleration, it becomes the least element for "deriving Ord".
+    --   By making Pid the first in the data decleration, it becomes the least element for "deriving (Ord, Data)".
     PI !Origin
   | -- | identity element restricted to a type
     Pid !Origin !P_Concept
@@ -909,14 +910,14 @@ data TermPrim
     PNamedR !P_NamedRel
   | -- | the flipped primitive
     PFlipped !TermPrim
-  deriving (Show) -- For QuickCheck error messages only!
+  deriving (Show, Data) -- For QuickCheck error messages only!
 
 data P_NamedRel = PNamedRel
   { pos :: !Origin,
     p_nrnm :: !Name,
     p_mbSign :: !(Maybe P_Sign)
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Ord P_NamedRel where
   compare a b = compare (name a, p_mbSign a) (name b, p_mbSign b)
@@ -960,7 +961,7 @@ data Term a
     PCpl !Origin !(Term a)
   | -- | bracketed term ( ... )
     PBrk !Origin !(Term a)
-  deriving (Show) -- deriving Show for debugging purposes
+  deriving (Show, Data) -- deriving Show for debugging purposes
 
 instance Functor Term where fmap = fmapDefault
 
@@ -1104,7 +1105,7 @@ instance Flippable SrcOrTgt where
 --   For example:
 --     RULE ExampleRule: expression1 |- expression2
 --     VIOLATION (TXT "Custom violation display: ", SRC expression3, TXT " conflicts with ", TGT expression4)
-newtype PairView a = PairView {ppv_segs :: NE.NonEmpty (PairViewSegment a)} deriving (Show, Typeable, Eq, Ord, Generic)
+newtype PairView a = PairView {ppv_segs :: NE.NonEmpty (PairViewSegment a)} deriving (Show, Typeable, Eq, Ord, Generic, Data)
 
 instance (Hashable a) => Hashable (PairView a)
 
@@ -1121,7 +1122,7 @@ data PairViewSegment a
         pvsSoT :: SrcOrTgt,
         pvsExp :: a
       }
-  deriving (Show, Typeable, Generic)
+  deriving (Show, Typeable, Generic, Data)
 
 instance Eq (PairViewSegment a) where
   a == b = compare a b == EQ
@@ -1146,8 +1147,10 @@ instance Traced (PairViewSegment a) where
 
 -- | the newtype to make it possible for a PairView to be disambiguatable: it must be of the form "d a" instead of "d (Term a)"
 newtype PairViewTerm a = PairViewTerm (PairView (Term a))
+  deriving (Data)
 
 newtype PairViewSegmentTerm a = PairViewSegmentTerm (PairViewSegment (Term a))
+  deriving (Data)
 
 instance Traversable PairViewSegmentTerm where
   traverse f (PairViewSegmentTerm x) = PairViewSegmentTerm <$> traverse (traverse f) x
@@ -1194,7 +1197,7 @@ data P_Rule a = P_Rule
     -- | Custom presentation for violations, currently only in a single language
     rr_viol :: !(Maybe (PairView (Term a)))
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Ord (P_Rule a) where
   compare a b = case compare (name a) (name b) of
@@ -1228,17 +1231,17 @@ instance Named (P_Rule a) where
   name = rr_nm
 
 newtype PMeaning = PMeaning P_Markup
-  deriving (Show, Eq, Ord)
+  deriving (Show, Eq, Ord, Data)
 
 newtype PMessage = PMessage P_Markup
-  deriving (Show, Eq, Ord)
+  deriving (Show, Eq, Ord, Data)
 
 data P_Markup = P_Markup
   { mLang :: Maybe Lang,
     mFormat :: Maybe PandocFormat,
     mString :: Text
   }
-  deriving (Show, Eq, Ord)
+  deriving (Show, Eq, Ord, Data)
 
 data P_Population
   = P_RelPopu
@@ -1253,7 +1256,7 @@ data P_Population
         p_cpt :: P_Concept, -- the concept the population belongs to
         p_popas :: [PAtomValue] -- atoms in the initial population of that concept
       }
-  deriving (Show) -- For QuickCheck error messages only!
+  deriving (Show, Data) -- For QuickCheck error messages only!
   -- NOTE :: Do NOT make instance Eq P_Population, for this is causing problems with merging.
 
 instance Named P_Population where
@@ -1279,7 +1282,7 @@ data P_Interface = P_Ifc
     pos :: !Origin,
     ifc_Prp :: !Text
   }
-  deriving (Show) -- For QuickCheck error messages only!
+  deriving (Show, Data) -- For QuickCheck error messages only!
 
 instance Ord P_Interface where -- Required for merge of P_Contexts
   compare a b = case compare (name a) (name b) of
@@ -1318,7 +1321,7 @@ data P_SubIfc a
         si_isLink :: !Bool, -- True iff LINKTO is used. (will display as hyperlink)
         si_str :: !Name -- Name of the interface that is reffered to
       }
-  deriving (Show)
+  deriving (Show, Data)
 
 -- | Key-value pairs used to supply attributes into an HTML template that is used to render a subinterface
 data HTMLtemplateCall = HTMLtemplateCall
@@ -1364,7 +1367,7 @@ instance Traced TemplateKeyValue where
   origin TemplateKeyValue {pos = orig} = orig
 
 data ObjectKind = InterfaceKind | SubInterfaceKind {siMaxDepth :: !Int} | IdentSegmentKind | ViewSegmentKind
-  deriving (Show)
+  deriving (Show, Data)
 
 data P_BoxItem a
   = P_BoxItemTerm
@@ -1390,7 +1393,7 @@ data P_BoxItem a
         pos :: !Origin,
         box_txt :: !Text
       }
-  deriving (Show) -- just for debugging (zie ook instance Show BoxItem)
+  deriving (Show, Data) -- just for debugging (zie ook instance Show BoxItem)
 
 instance Ord (P_BoxItem a) where
   compare a b =
@@ -1411,7 +1414,7 @@ instance Traced (P_BoxItem a) where
   origin P_BoxItemTerm {pos = orig} = orig
   origin P_BxTxt {pos = orig} = orig
 
-data P_Cruds = P_Cruds Origin Text1 deriving (Show)
+data P_Cruds = P_Cruds Origin Text1 deriving (Show, Data)
 
 type P_IdentDef = P_IdentDf TermPrim -- this is what is returned by the parser, but we need to change the "TermPrim" for disambiguation
 
@@ -1428,7 +1431,7 @@ data P_IdentDf a -- so this is the parametric data-structure
     -- | the constituent segments of this identity. TODO: refactor to a list of terms
     ix_ats :: !(NE.NonEmpty (Term a))
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Named (P_IdentDf a) where
   name = ix_name
@@ -1477,7 +1480,7 @@ data P_ViewD a = P_Vd
     -- | the constituent segments of this view.
     vd_ats :: ![P_ViewSegment a]
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Ord (P_ViewD a) where
   compare a b = case compare (name a) (name b) of
@@ -1514,7 +1517,7 @@ data P_ViewSegment a = P_ViewSegment
     pos :: !Origin,
     vsm_load :: !(P_ViewSegmtPayLoad a)
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 instance Traced (P_ViewSegment a) where
   origin P_ViewSegment {pos = orig} = orig
@@ -1529,7 +1532,7 @@ instance Traversable P_ViewSegment where
 data P_ViewSegmtPayLoad a
   = P_ViewExp {vs_expr :: !(Term a)}
   | P_ViewText {vs_txt :: !Text}
-  deriving (Show)
+  deriving (Show, Data)
 
 newtype ViewHtmlTemplate = ViewHtmlTemplateFile FilePath
   --              | ViewHtmlTemplateInline Text -- Future extension
@@ -1556,7 +1559,7 @@ data PRef2Obj
   | PRef2Context !Name
   | PRef2Enforce !Name
   | PRef2Role !Name
-  deriving (Show, Eq, Ord) -- only for fatal error messages
+  deriving (Show, Eq, Ord, Data) -- only for fatal error messages
 
 -- instance Named PRef2Obj where
 --   name pe = case pe of
@@ -1575,7 +1578,7 @@ data PPurpose = PPurpose
     pexMarkup :: P_Markup, -- the piece of text, including markup and language info
     pexRefIDs :: [Text] -- the references (for traceability)
   }
-  deriving (Show, Eq, Ord)
+  deriving (Show, Eq, Ord, Data)
 
 instance Traced PPurpose where
   origin PPurpose {pos = orig} = orig
@@ -1588,6 +1591,7 @@ data P_Concept
       }
   | -- | The universal Singleton: 'I'['Anything'] = 'V'['Anything'*'Anything']
     P_ONE
+  deriving (Data)
 
 instance Eq P_Concept where
   -- (Stef June 17th, 2016)   P_Concept is defined Eq, because P_Relation must be Eq on name and signature.
@@ -1650,7 +1654,7 @@ data P_Sign = P_Sign
     pTgt :: P_Concept
   }
   -- (Stef June 17th, 2016)   P_Sign is defined Ord,Eq, because P_Relation must be Ord,Eq on name and signature.
-  deriving (Ord, Eq)
+  deriving (Ord, Eq, Data)
 
 instance Show P_Sign where
   show sgn = "[" <> show (pSrc sgn) <> "*" <> show (pTgt sgn) <> "]"
@@ -1673,7 +1677,7 @@ data PClassify = PClassify
     --   is a specialisation of it, and it has no atoms of its own.
     pc_isUnion :: Bool
   }
-  deriving (Show)
+  deriving (Show, Data)
 
 -- (Stef April 29th, 2020) Eq PClassify is used to generate P-contexts without duplicate PClassify's in it.
 instance Eq PClassify where

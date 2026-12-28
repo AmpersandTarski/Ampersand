@@ -1,0 +1,8 @@
+Observed on 2026-12-28
+$ lake build
+Build completed successfully (3 jobs).
+$ lake env lean Axioms.lean
+'TwinUpdate.update_eq_parse' depends on axioms: [propext, Quot.sound]
+'TwinUpdate.insert_eq_parse' depends on axioms: [propext, Quot.sound]
+'TwinUpdate.parseFrom_add' depends on axioms: [propext, Quot.sound]
+'TwinUpdate.parseFrom_append' depends on axioms: [propext]

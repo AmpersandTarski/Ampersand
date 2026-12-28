@@ -17,11 +17,13 @@ data Token = Tok
   { -- | The lexeme
     tokLex :: !Lexeme,
     -- | The position where the lexeme was found
-    tokPos :: !FilePos
+    tokPos :: !FilePos,
+    -- | The position just after the lexeme, so that a parser knows where the text of an element ends (issue #1781)
+    tokEnd :: !FilePos
   }
 
 instance Show Token where
-  show (Tok lx p) = show lx ++ " " ++ show p
+  show (Tok lx p _) = show lx ++ " " ++ show p
 
 -- | The Ampersand Lexemes
 data Lexeme

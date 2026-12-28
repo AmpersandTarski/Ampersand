@@ -61,6 +61,30 @@ realtyScript =
       "ENDCONTEXT"
     ]
 
+-- | The script of issue #1781, comment "RAP replaces the text of the edited element": an update keeps both comments.
+commentScript :: Text
+commentScript =
+  T.unlines
+    [ "CONTEXT Realty IN ENGLISH",
+      "-- Commentaar van de gebruiker.",
+      "RELATION owns[Person*Realty]",
+      "  MEANING \"A person owns a realty.\"",
+      "-- Nog een commentaar.",
+      "RELATION rents[Person*Realty]",
+      "ENDCONTEXT"
+    ]
+
+-- | A script with a rule over two relations: an update of the first breaks the rule, an update of the second repairs it.
+breakScript :: Text
+breakScript =
+  T.unlines
+    [ "CONTEXT Break IN ENGLISH",
+      "RELATION owns[Person*Realty]",
+      "RELATION drives[Person*Car]",
+      "RULE ownersDrive : owns;owns~ |- drives;drives~",
+      "ENDCONTEXT"
+    ]
+
 -- | A script with four relations, for the order that the Atlas gives the elements of a script (issue #1781).
 orderScript :: Text
 orderScript =
@@ -189,6 +213,28 @@ endpointChecks service = do
       brokenScript = TP.replace "Person*Realty" "Firm*Realty" realtyScript
   twinBroken <- replace key brokenScript
   twinRepaired <- replace (textField "key" twinBroken) realtyScript
+  -- Update commands: the text of one nonterminal replaces the text of one element, and the rest of the script stays (issue #1781).
+  let update el nt txt = JSON.object ["element" JSON..= el, "nonterminal" JSON..= (nt :: Text), "text" JSON..= (txt :: Text)]
+      insert nt txt = JSON.object ["nonterminal" JSON..= (nt :: Text), "text" JSON..= (txt :: Text)]
+      open sc = ask' "POST" ["twin", "open"] (JSON.object ["script" JSON..= (sc :: Text)])
+  commentOpened <- open commentScript
+  let commentKey = textField "key" commentOpened
+      ownsC = relationAtom commentOpened "owns" "Person"
+      meaningOfOwns = listToMaybe [m | (r, m) <- links "FormalAmpersand.decMean[FormalAmpersand.Relation*FormalAmpersand.Meaning]" commentOpened, Just r == ownsC]
+      purposeOfOwns = listToMaybe [pp | (pp, _) <- links "FormalAmpersand.origin[FormalAmpersand.Purpose*FormalAmpersand.Origin]" twinOpened]
+  commentRenamed <- edit commentKey [rename ownsC "possesses"]
+  commentUni <- edit commentKey [update ownsC "RelationDef" "RELATION owns[Person*Realty] [UNI]\n  MEANING \"A person owns a realty.\""]
+  commentLonger <- edit commentKey [update ownsC "RelationDef" "RELATION owns[Person*Realty]\n  [UNI]\n  MEANING \"A person owns a realty.\""]
+  commentMeaning <- edit commentKey [update meaningOfOwns "Meaning" "MEANING \"A person holds a realty.\""]
+  commentInsert <- edit commentKey [insert "RelationDef" "RELATION leases[Person*Realty]"]
+  commentTrailing <- edit commentKey [update ownsC "RelationDef" "RELATION owns[Person*Realty] -- mine"]
+  purposeUpdated <- edit key [update purposeOfOwns "Purpose" "PURPOSE RELATION owns[Person*Realty] {+To know who holds what.+}"]
+  -- The breaking update adds a line above drives, so the repair finds drives by an origin that moved.
+  breakOpened <- open breakScript
+  let breakOwns = relationAtom breakOpened "owns" "Person"
+      breakDrives = relationAtom breakOpened "drives" "Person"
+  breakBroken <- edit (textField "key" breakOpened) [update breakOwns "RelationDef" "RELATION owns[Firm*Realty]\n  MEANING \"A firm owns a realty.\""]
+  breakRepaired <- edit (textField "key" breakBroken) [update breakDrives "RelationDef" "RELATION drives[Firm*Car]"]
   -- The Atlas puts relation d between a and b by giving its origin a sort key between theirs, and the way back keeps that place.
   -- The script that comes back has d in its text there, and a second round trip keeps the order (issue #1781).
   orderPopulation <- post "population" ["script" JSON..= orderScript]
@@ -318,6 +364,49 @@ endpointChecks service = do
           && null (diagnostics twinRepaired)
           && textField "adl" twinRepaired
           == Just sameAdl
+      ),
+      ("/twin/open answers the script as the user wrote it", textField "script" commentOpened == Just commentScript),
+      ( "a rename through /twin/edit changes only the name of owns in the script, and both comments stay",
+        textField "script" commentRenamed == Just (TP.replace "RELATION owns[" "RELATION possesses[" commentScript)
+      ),
+      ( "an update of the properties of owns changes only its declaration in the script, and both comments stay",
+        textField "script" commentUni
+          == Just (TP.replace "RELATION owns[Person*Realty]\n" "RELATION owns[Person*Realty] [UNI]\n" commentScript)
+          && field "typed" commentUni
+          == Just (JSON.Bool True)
+      ),
+      ( "an update that adds a line moves the origin of rents, and rents keeps its atom",
+        let rents = relationAtom commentOpened "rents" "Person"
+            originsIn k = [o | (r, o) <- linksIn k "FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin]" commentLonger, Just r == rents]
+         in any (":6:1" `T.isSuffixOf`) (originsIn "removed")
+              && any (":7:1" `T.isSuffixOf`) (originsIn "added")
+              && null (renamedPairs commentLonger)
+      ),
+      ( "an update of a meaning replaces only the text of that MEANING",
+        textField "script" commentMeaning == Just (TP.replace "A person owns a realty." "A person holds a realty." commentScript)
+      ),
+      ( "a new relation goes on a line of its own just before ENDCONTEXT",
+        textField "script" commentInsert == Just (TP.replace "ENDCONTEXT" "RELATION leases[Person*Realty]\nENDCONTEXT" commentScript)
+      ),
+      ("an update whose text ends in a comment is refused", isNotOk commentTrailing),
+      ( "an update of a purpose replaces only the text of that PURPOSE",
+        textField "script" purposeUpdated == Just (TP.replace "To know who owns what." "To know who holds what." realtyScript)
+      ),
+      ( "an update that breaks a rule keeps the script, with a diagnostic at the rule",
+        isOk breakBroken
+          && field "typed" breakBroken
+          == Just (JSON.Bool False)
+          && all (atomIs "ownersDrive") (diagnostics breakBroken)
+          && not (null (diagnostics breakBroken))
+      ),
+      ( "the next update repairs the rule, found by the origin that the breaking update moved",
+        isOk breakRepaired
+          && field "typed" breakRepaired
+          == Just (JSON.Bool True)
+          && field "full" breakRepaired
+          == Just (JSON.Bool True)
+          && textField "script" breakRepaired
+          == Just (TP.replace "RELATION drives[Person*Car]" "RELATION drives[Firm*Car]" (TP.replace "RELATION owns[Person*Realty]" "RELATION owns[Firm*Realty]\n  MEANING \"A firm owns a realty.\"" breakScript))
       )
     ]
   where

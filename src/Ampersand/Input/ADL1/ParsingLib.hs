@@ -2,6 +2,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
+{-# LANGUAGE TupleSections #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Use newtype instead of data" #-}
@@ -35,6 +36,9 @@ module Ampersand.Input.ADL1.ParsingLib
     currPos,
     posOf,
     valPosOf,
+    withEnd,
+    parseAt,
+    parseFrom,
 
     -- * Basic parsers
     pAmpersandMarkup,
@@ -87,6 +91,7 @@ import Ampersand.Input.ADL1.Lexer
   ( Token,
     keywords,
     lexer,
+    lexerFrom,
   )
 import Ampersand.Input.ADL1.LexerToken
   ( Lexeme (..),
@@ -114,17 +119,20 @@ type AmpParser a =
 
 -- | the state of the parser. Note: the position in the text is managed by the lexer: Every Token has a position in it
 data ParserState = ParserState
-  { parseMessages :: ![(Origin, Text)]
+  { parseMessages :: ![(Origin, Text)],
+    -- | The position just after the last token the parser consumed.
+    --   Parsec restores it when it backtracks, so it is the end of what a parser accepted.
+    lastEnd :: !(Maybe FilePos)
   }
 
 initialParserState :: ParserState
-initialParserState = ParserState []
+initialParserState = ParserState [] Nothing
 
 addParserWarning :: Origin -> Text -> AmpParser ()
 addParserWarning orig msg = modifyState update
   where
     update :: ParserState -> ParserState
-    update (ParserState xs) = ParserState (xs <> [(orig, msg)])
+    update st = st {parseMessages = parseMessages st <> [(orig, msg)]}
 
 -----------------------------------------------------------
 -- Useful functions
@@ -214,16 +222,19 @@ pDot = pOperator (Text1 '.' mempty)
 
 -- | given a predicate for a token, return a parser for tokens that comply to that predicate
 check :: (Lexeme -> Maybe a) -> AmpParser a
-check predicate = tokenPrim showTok nextPos matchTok
+check predicate = do
+  (a, end) <- tokenPrim showTok nextPos matchTok
+  modifyState (\st -> st {lastEnd = Just end})
+  pure a
   where
     -- Token pretty-printing function
     showTok :: Token -> String
-    showTok (Tok lx _) = show lx
+    showTok (Tok lx _ _) = show lx
     -- Next position calculating function
     nextPos :: SourcePos -> Token -> [Token] -> SourcePos
     nextPos pos _ [] = pos
-    nextPos _ _ (Tok _ (FilePos file line col) : _) = newPos file line col
-    matchTok (Tok l _) = predicate l
+    nextPos _ _ (Tok _ (FilePos file line col) _ : _) = newPos file line col
+    matchTok (Tok l _ end) = (,end) <$> predicate l
 
 -- | a parser for a given @Lexeme@
 match :: Lexeme -> AmpParser Text
@@ -568,6 +579,56 @@ posOf parser = do pos <- getPosition; a <- parser; return (posOrigin a pos)
 
 valPosOf :: (Show a) => AmpParser a -> AmpParser (a, Origin)
 valPosOf parser = do pos <- getPosition; a <- parser; return (a, posOrigin a pos)
+
+-- | Run a parser, and give with its result the position just after the last token it consumed:
+--   the end of the text it accepted, without the white space and comments that follow.
+withEnd :: AmpParser a -> AmpParser (a, Maybe FilePos)
+withEnd parser = do a <- parser; st <- getState; return (a, lastEnd st)
+
+-- | Run a parser on a text from the token that starts at the given line and column,
+--   and give its result with the end of the text it accepted.
+--   The twin of a script uses it to find where the text of an element ends (issue #1781).
+parseAt ::
+  -- | The parser to run
+  AmpParser a ->
+  -- | Name of the file, as in the origins of the text
+  FilePath ->
+  -- | The text
+  Text ->
+  -- | Line and column where the parser starts
+  (Int, Int) ->
+  -- | The result and the end of the text it accepted
+  Guarded (a, Maybe FilePos)
+parseAt parser filename input (line, col) =
+  case lexer filename (T.unpack input) of
+    Left err -> Errors . pure $ lexerError2CtxError err
+    Right (tokens', _) -> case dropWhile before tokens' of
+      rest@(Tok _ (FilePos _ l c) _ : _) -> ampParse (setPosition (newPos filename l c) *> withEnd parser) filename rest
+      [] -> ampParse (withEnd parser) filename []
+  where
+    before (Tok _ (FilePos _ l c) _) = (l, c) < (line, col)
+
+-- | Run a parser on all of a text that stands at the given line and column of a file,
+--   so that the origins in its result are the places the text has in that file.
+--   The text must be one whole element: the parser fails when tokens are left.
+parseFrom ::
+  -- | The parser to run
+  AmpParser a ->
+  -- | Name of the file, as in the origins of the text
+  FilePath ->
+  -- | The text
+  Text ->
+  -- | Line and column where the text stands in the file
+  (Int, Int) ->
+  -- | The result and the end of the text it accepted
+  Guarded (a, Maybe FilePos)
+parseFrom parser filename input (line, col) =
+  case lexerFrom (FilePos filename line col) (T.unpack input) of
+    Left err -> Errors . pure $ lexerError2CtxError err
+    Right (tokens', lexerWarnings) ->
+      addWarnings
+        (map lexerWarning2Warning lexerWarnings)
+        (ampParse (setPosition (newPos filename line col) *> withEnd (parser <* P.eof)) filename tokens')
 
 ampParse :: AmpParser a -> FilePath -> [Token] -> Guarded a
 ampParse p fn ts =

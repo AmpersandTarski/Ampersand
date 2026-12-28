@@ -123,11 +123,11 @@ scriptDifference = go 1
       | otherwise = Just (n, x, y)
     go n xs ys = Just (n, fromMaybe "" (listToMaybe xs), fromMaybe "" (listToMaybe ys))
 
--- | The heading of every statement of a script, as its first three words, in the order of the script.
+-- | The heading of every statement of a script, as its keyword and name, in the order of the script.
 --   A line that starts a statement has no indentation and starts with the keyword of the statement.
 headings :: Text -> [Text]
 headings script =
-  [ T.unwords (take 3 (T.words line))
+  [ T.unwords (take 2 (T.words line))
     | line <- T.lines script,
       maybe False (not . isSpace . fst) (T.uncons line),
       maybe False (`elem` keywords) (listToMaybe (T.words line))
