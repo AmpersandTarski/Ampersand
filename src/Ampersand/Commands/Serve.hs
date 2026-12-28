@@ -21,7 +21,7 @@
 --   * @POST \/import@     {dump}          — reconstruct an .adl script from a meta-population
 --   * @POST \/population@ {script[,name]} — the population of the script in terms of FormalAmpersand
 --   * @POST \/twin\/open@  {script[,name]} — make a twin of the script; its key and its population
---   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs and the script
+--   * @POST \/twin\/edit@  {key,edits}     — apply edits of the Atlas to a twin; the new key, the changed pairs, the atoms that replace others and the script
 --   * @POST \/twin\/replace@ {key,script[,name]} — replace the script of a twin by another; answers as @\/twin\/edit@
 module Ampersand.Commands.Serve
   ( runServe,
