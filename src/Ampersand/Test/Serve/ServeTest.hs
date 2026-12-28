@@ -17,6 +17,7 @@ where
 
 import Ampersand.Basics
 import Ampersand.Commands.Serve (Reply, newService, safeName, spliceProbe)
+import Ampersand.Input.ADL1.FilePos (keyBetween)
 import Ampersand.Misc.HasClasses (DaemonOpts (..))
 import Ampersand.Options.FSpecGenOptsParser (defFSpecGenOpts)
 import Ampersand.Types.Config (HasRunner, extendWith)
@@ -57,6 +58,18 @@ realtyScript =
       "RULE ownersDrive : owns;owns~ |- drives;drives~",
       "PURPOSE RELATION owns[Person*Realty] {+To know who owns what.+}",
       "POPULATION owns[Person*Realty] CONTAINS [ (\"ann\", \"house1\") ]",
+      "ENDCONTEXT"
+    ]
+
+-- | A script with four relations, for the order that the Atlas gives the elements of a script (issue #1781).
+orderScript :: Text
+orderScript =
+  T.unlines
+    [ "CONTEXT Order IN ENGLISH",
+      "RELATION a[X*Y]",
+      "RELATION b[X*Y]",
+      "RELATION c[X*Y]",
+      "RELATION d[X*Y]",
       "ENDCONTEXT"
     ]
 
@@ -176,6 +189,12 @@ endpointChecks service = do
       brokenScript = TP.replace "Person*Realty" "Firm*Realty" realtyScript
   twinBroken <- replace key brokenScript
   twinRepaired <- replace (textField "key" twinBroken) realtyScript
+  -- The Atlas puts relation d between a and b by giving its origin a sort key between theirs, and the way back keeps that place.
+  -- The script that comes back has d in its text there, and a second round trip keeps the order (issue #1781).
+  orderPopulation <- post "population" ["script" JSON..= orderScript]
+  orderImported <- post "import" ["dump" JSON..= maybe "" (decodeUtf8Lenient . BL.toStrict . JSON.encode) (placedBetween "d" "a" "b" orderPopulation)]
+  orderAgain <- post "population" ["script" JSON..= fromMaybe "" (textField "adl" orderImported)]
+  orderReimported <- post "import" ["dump" JSON..= decodeUtf8Lenient (BL.toStrict (snd orderAgain))]
   let adlOf a = fromMaybe "" (textField "adl" a)
       renamedAdl = adlOf twinRenamed
       has t = t `T.isInfixOf` renamedAdl
@@ -243,6 +262,15 @@ endpointChecks service = do
           && not (has "owns[Person*Realty]")
       ),
       ("renaming a relation leaves a relation with the same name and another signature alone", has "RELATION owns[Company*Realty]"),
+      ( "after a rename the statements of the script come in the order in which the user wrote them",
+        statementKinds renamedAdl == statementKinds realtyScript
+      ),
+      ( "/import puts an element that the Atlas placed between two others there",
+        isOk orderImported && relationOrder (fromMaybe "" (textField "adl" orderImported)) == ["a", "d", "b", "c"]
+      ),
+      ( "the order stays when the element that the Atlas placed stands in the text of the script",
+        isOk orderReimported && relationOrder (fromMaybe "" (textField "adl" orderReimported)) == ["a", "d", "b", "c"]
+      ),
       ("renaming a relation keeps its MEANING", has "A person owns a realty."),
       ("renaming a relation to the name of another relation with its signature is refused", isNotOk twinClash),
       ("/twin/edit on an unknown key answers 404", fst twinUnknown == 404),
@@ -291,6 +319,56 @@ textField :: JSON.Key -> Answer -> Maybe Text
 textField key answer = case field key answer of
   Just (JSON.String t) -> Just t
   _ -> Nothing
+
+-- | The keywords of the statements of a script in their order, for the statements that stand on a line of their own.
+statementKinds :: Text -> [Text]
+statementKinds script =
+  [ w
+    | line <- T.lines script,
+      Just w <- [listToMaybe (T.words line)],
+      not (" " `T.isPrefixOf` line),
+      w `elem` ["CONTEXT", "RELATION", "RULE", "PURPOSE", "POPULATION", "ENDCONTEXT"]
+  ]
+
+-- | The names of the relations that a script declares, in the order of the script.
+relationOrder :: Text -> [Text]
+relationOrder script = [T.takeWhile (/= '[') rest | line <- T.lines script, Just rest <- [T.stripPrefix "RELATION " line]]
+
+-- | The answer of @\/population@ with the origin of one relation changed into a place of an Atlas
+--   between the places of two other relations, as the Atlas does when a user drags a relation there.
+placedBetween :: Text -> Text -> Text -> Answer -> Maybe JSON.Value
+placedBetween moved before after answer = do
+  JSON.Object top <- JSON.decode (snd answer)
+  JSON.Array rels <- KM.lookup "links" top
+  let pairsOf rel =
+        [ (src, tgt)
+          | JSON.Object r <- toList rels,
+            KM.lookup "relation" r == Just (JSON.String rel),
+            Just (JSON.Array ls) <- [KM.lookup "links" r],
+            JSON.Object l <- toList ls,
+            Just (JSON.String src) <- [KM.lookup "src" l],
+            Just (JSON.String tgt) <- [KM.lookup "tgt" l]
+        ]
+      originRel = "FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin]"
+      atomOf n = listToMaybe [a | (a, m) <- pairsOf "FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]", m == n]
+      keyOf n = do
+        a <- atomOf n
+        o <- lookup a (pairsOf originRel)
+        lookup o (pairsOf "FormalAmpersand.sortKey[FormalAmpersand.Origin*FormalAmpersand.SortKey]")
+  atom <- atomOf moved
+  lo <- keyOf before
+  hi <- keyOf after
+  let place = JSON.String ("Atlas@" <> keyBetween (Just lo) (Just hi))
+      retarget r = case r of
+        JSON.Object o | KM.lookup "relation" o == Just (JSON.String originRel) -> JSON.Object (maybe o (\ls -> KM.insert "links" (relink ls) o) (KM.lookup "links" o))
+        other -> other
+      relink v = case v of
+        JSON.Array ls -> JSON.Array (setPlace <$> ls)
+        other -> other
+      setPlace v = case v of
+        JSON.Object l | KM.lookup "src" l == Just (JSON.String atom) -> JSON.Object (KM.insert "tgt" place l)
+        other -> other
+  pure (JSON.Object (KM.insert "links" (JSON.Array (retarget <$> rels)) top))
 
 -- | The pairs of a relation of FormalAmpersand in the population of a twin, named as @\/population@ names it.
 links :: Text -> Answer -> [(Text, Text)]
