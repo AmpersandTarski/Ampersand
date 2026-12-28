@@ -42,10 +42,11 @@ import Ampersand.Input.FromMetaPopulation (RelKey, parseJsonScript)
 import Ampersand.Input.Parsing (parseFilesTransitive)
 import Ampersand.Misc.HasClasses
 import Ampersand.Output.ToJSON.ToJson (populationToJSON)
-import Ampersand.Twin.Twin (Delta (..), Edit (..), Located (..), Twin (..), applyEdits, compileTwin, delta, locate)
+import Ampersand.Twin.Twin (Delta (..), Edit (..), Located (..), Nonterminal (..), Twin (..), applyEdits, compileTwin, delta, locate)
 import Ampersand.Types.Config (ExtendedRunner, HasRunner)
 import Data.Aeson ((.:), (.:?), (.=))
 import qualified Data.Aeson as JSON
+import qualified Data.Aeson.Types as JSONTypes
 import Data.Text (splitOn)
 import Network.HTTP.Types (Method, Status, hContentType, status200, status400, status404)
 import qualified Network.Wai as Wai
@@ -159,8 +160,16 @@ instance JSON.FromJSON TranslateReq where
   parseJSON = JSON.withObject "TranslateReq" $ \v ->
     TranslateReq <$> v .: "script" <*> v .: "term"
 
--- | @{key, edits: [{op: "renameRelation", relation, name}]}@: the edits apply in order, as one transaction.
---   An edit names its relation by its atom in the population of the twin.
+-- | @{key, edits: [...]}@: the edits apply in order, as one transaction. An edit is one of
+--
+--   * @{op: "renameRelation", relation, name}@ — rename a relation, named by its atom, and every place bound to it;
+--   * @{element, nonterminal, text}@ — replace the text of the element with that atom by @text@, which the parser
+--     reads as the nonterminal @RelationDef@, @Meaning@ or @Purpose@; the rest of the script keeps its text,
+--     and the origins after the element move by the difference in length (claim PRF-34);
+--   * @{nonterminal, text[, pattern]}@ — add a new @RelationDef@ or @Purpose@ at the end of the context, or at
+--     the end of the pattern with that atom; a meaning is added by an update of its relation.
+--
+--   A text with a comment or with white space around it is refused.
 data TwinEditReq = TwinEditReq Text [Edit]
 
 instance JSON.FromJSON TwinEditReq where
@@ -168,10 +177,23 @@ instance JSON.FromJSON TwinEditReq where
     TwinEditReq <$> v .: "key" <*> (v .: "edits" >>= traverse edit)
     where
       edit = JSON.withObject "Edit" $ \e -> do
-        op <- e .: "op"
-        case op :: Text of
-          "renameRelation" -> RenameRelation <$> e .: "relation" <*> e .: "name"
-          _ -> fail ("unknown edit " <> T.unpack op)
+        op <- e .:? "op"
+        case op :: Maybe Text of
+          Just "renameRelation" -> RenameRelation <$> e .: "relation" <*> e .: "name"
+          Just other -> fail ("unknown edit " <> T.unpack other)
+          Nothing -> do
+            nt <- e .: "nonterminal" >>= nonterminal
+            element <- e .:? "element"
+            txt <- e .: "text"
+            case element of
+              Just atom -> pure (Update atom nt txt)
+              Nothing -> Insert nt txt <$> e .:? "pattern"
+      nonterminal :: Text -> JSONTypes.Parser Nonterminal
+      nonterminal nt = case nt of
+        "RelationDef" -> pure RelationDef
+        "Meaning" -> pure Meaning
+        "Purpose" -> pure Purpose
+        _ -> fail ("unknown nonterminal " <> T.unpack nt <> "; known are RelationDef, Meaning and Purpose")
 
 -- Handlers ------------------------------------------------------------------
 
@@ -234,7 +256,7 @@ handleTwinOpen busy twins = withDecoded $ \(PopulationReq script mName) -> do
     let roots = Roots (fp NE.:| [])
     (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
     env <- ask
-    pure (compileTwin env Nothing <$> parsed)
+    pure (compileTwin env Nothing fp script (Just []) <$> parsed)
   case result of
     Checked twin _ -> do
       remember twins twin
@@ -244,6 +266,7 @@ handleTwinOpen busy twins = withDecoded $ \(PopulationReq script mName) -> do
           [ "ok" .= True,
             "key" .= twinKey twin,
             "typed" .= twinTyped twin,
+            "script" .= twinScript twin,
             "adl" .= showP (twinContext twin),
             "population" .= pairsJSON (twinPopulation twin),
             "diagnostics" .= twinDiagnosticsJSON twin
@@ -281,7 +304,7 @@ handleTwinReplace busy twins = withDecoded $ \(TwinReplaceReq key script mName) 
         let roots = Roots (fp NE.:| [])
         (_, parsed) <- local (set rootFileL roots) (parseFilesTransitive roots)
         env <- ask
-        pure (compileTwin env (Just twin) <$> parsed)
+        pure (compileTwin env (Just twin) fp script Nothing <$> parsed)
       case result of
         Checked twin' _ -> followUp twins twin twin'
         Errors errs -> pure (diagnosticsResp (NE.toList errs))
@@ -292,7 +315,7 @@ followUp twins twin twin' = do
   remember twins twin'
   let full = twinTyped twin' && not (twinTyped twin)
       d
-        | twinTyped twin' && twinTyped twin = delta (twinPopulation twin) (twinPopulation twin')
+        | twinTyped twin' && twinTyped twin = delta (twinStepShifts twin') (twinPopulation twin) (twinPopulation twin')
         | otherwise = Delta Map.empty Map.empty []
   pure
     $ jsonResp status200
@@ -304,6 +327,7 @@ followUp twins twin twin' = do
         "added" .= pairsJSON (added d),
         "removed" .= pairsJSON (removed d),
         "renamed" .= [JSON.object ["from" .= o, "to" .= n] | (o, n) <- renamed d],
+        "script" .= twinScript twin',
         "adl" .= showP (twinContext twin'),
         "diagnostics" .= twinDiagnosticsJSON twin'
       ]

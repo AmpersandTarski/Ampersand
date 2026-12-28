@@ -19,7 +19,7 @@ import qualified RIO.Text as T
 import Text.Pandoc hiding (Meta)
 import Text.Pandoc.Builder hiding (str)
 
-data PandocFormat = HTML | ReST | LaTeX | Markdown deriving (Eq, Show, Ord, Enum, Bounded)
+data PandocFormat = HTML | ReST | LaTeX | Markdown deriving (Eq, Show, Ord, Enum, Bounded, Data)
 
 data Markup = Markup
   { amLang :: Lang, -- No Maybe here!  In the A-structure, it will be defined by the default if the P-structure does not define it. In the P-structure, the language is optional.

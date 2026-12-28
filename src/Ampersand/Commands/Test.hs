@@ -31,7 +31,9 @@ import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
 import Ampersand.Test.Twin.OriginTest (twinOriginTest)
+import Ampersand.Test.Twin.SpanTest (twinSpanTest)
 import Ampersand.Test.Twin.TermsTest (twinTermsTest)
+import Ampersand.Test.Twin.UpdateTest (twinUpdateTest)
 import Ampersand.Test.TypeChecker.AmbiguousGeneralisationTests (doAllAmbiguousGeneralisationTests)
 import Ampersand.Types.Config (HasRunner)
 
@@ -59,6 +61,8 @@ test = do
   serveTest'
   twinTermsTest'
   twinOriginTest'
+  twinSpanTest'
+  twinUpdateTest'
   regressionTest
 
 -- | The text by which the JSON files of a prototype name a concept keeps the dots of its name space.
@@ -75,6 +79,20 @@ twinTermsTest' = do
   success <- twinTermsTest
   unless success
     $ exitWith (SomeTestsFailed ["Test of the edits on terms of a twin failed!"])
+
+-- | The spans of elements, by which the twin replaces the text of one element in a script.
+twinSpanTest' :: (HasRunner env) => RIO env ()
+twinSpanTest' = do
+  success <- twinSpanTest
+  unless success
+    $ exitWith (SomeTestsFailed ["Test of the spans of elements failed!"])
+
+-- | The updates of a twin, each equal to the parse of the script it gives.
+twinUpdateTest' :: (HasRunner env) => RIO env ()
+twinUpdateTest' = do
+  success <- twinUpdateTest
+  unless success
+    $ exitWith (SomeTestsFailed ["Test of the updates of a twin failed!"])
 
 -- | The sort keys by which the Atlas keeps the order of the elements of a script.
 twinOriginTest' :: (HasRunner env) => RIO env ()

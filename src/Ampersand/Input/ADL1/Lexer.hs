@@ -5,6 +5,7 @@ module Ampersand.Input.ADL1.Lexer
     operators,
     symbols,
     lexer,
+    lexerFrom,
     -- LexerMessage
     LexerError (..),
     LexerErrorInfo (..),
@@ -179,6 +180,11 @@ lexer ::
   -- | Either an error or a list of tokens and warnings
   Either LexerError ([Token], [LexerWarning])
 lexer file input = runLexerMonad file (mainLexer (initPos file) input)
+
+-- | Lex a text that stands at a given position in a file, so that its tokens get the positions they have in that file.
+--   The twin of a script lexes the text of an update this way (issue #1781).
+lexerFrom :: FilePos -> String -> Either LexerError ([Token], [LexerWarning])
+lexerFrom start@(FilePos file _ _) input = runLexerMonad file (mainLexer start input)
 
 -----------------------------------------------------------
 -- Help functions
@@ -538,7 +544,7 @@ getEscChar s@(x : xs)
         | val >= 0 && val <= ord (maxBound :: Char) -> (Just (Partial.chr val), length s - length rest, rest)
         | otherwise -> (Nothing, 1, rest)
       _ -> fatal $ "Impossible! first char is a digit.. " <> T.take 40 (T.pack s)
-  | x `elem` ['\"', '\''] = (Just x, 2, xs)
+  | x `elem` ['\"', '\''] = (Just x, 1, xs)
   | otherwise = case x `lookup` cntrChars of
       Nothing -> (Nothing, 0, s)
       Just c -> (Just c, 1, xs)
@@ -560,6 +566,6 @@ getEscChar s@(x : xs)
 
 returnToken :: Lexeme -> FilePos -> Lexer -> Lexer
 returnToken lx fpos continue posi input = do
-  let token = Tok lx fpos
+  let token = Tok lx fpos posi
   tokens <- continue posi input
   return (token : tokens)
