@@ -16,8 +16,11 @@ import Ampersand.Basics
 import Ampersand.Core.ParseTree
 import Ampersand.Core.ShowPStruct (showP)
 import Ampersand.Input.ADL1.CtxError (Guarded (..))
+import Ampersand.Input.ADL1.Parser (pRelationDef)
 import Ampersand.Input.Parsing (parseCtx)
 import Ampersand.Test.Parser.ArbitraryTree ()
+import Ampersand.Twin.Shift (diffShifts, moveOrigin)
+import Ampersand.Twin.Span (Span (..), offsetOf, spanOf)
 import Ampersand.Twin.Update
 import qualified Data.Text as DT
 import qualified RIO.Text as T
@@ -112,7 +115,9 @@ properties =
   [ ("an update of a relation equals the parse of the new script", property prop_relation),
     ("an update of a purpose equals the parse of the new script", property prop_purpose),
     ("an update of a meaning equals the parse of the new script", property prop_meaning),
-    ("a relation added at the end of the context equals the parse of the new script", property prop_insert)
+    ("a relation added at the end of the context equals the parse of the new script", property prop_insert),
+    ("a replacement of the whole script moves a relation it did not touch to that relation, or loses it", property prop_replace),
+    ("a relation typed just before another one never takes the place of that other one", property prop_insertBefore)
   ]
 
 -- | A script that 'showP' writes from an arbitrary context, with its parse.
@@ -190,3 +195,57 @@ pick :: [a] -> Int -> a
 pick xs i = case drop (i `mod` length xs) xs of
   x : _ -> x
   [] -> fatal "pick on an empty list"
+
+-- | A replacement of the whole script: a random stretch of it gives way to nothing, a new relation, or one letter.
+--   Every relation outside that stretch is, after 'moveOrigin' through the shifts that compare the two scripts,
+--   either lost or at the place of the same relation in the parse of the new script; never at the place of another one.
+prop_replace :: P_Context -> P_Relation -> Int -> Int -> Int -> Property
+prop_replace ctx0 newRel a b k = withScript ctx0 $ \script ctx ->
+  let n = T.length script
+      i = a `mod` (n + 1)
+      j = i + b `mod` (n - i + 1)
+      inserted = pick ["", T.strip (showP newRel) <> "\n", "x"] k
+      new = T.take i script <> inserted <> T.drop j script
+      shs = diffShifts fileName script new
+   in case parseCtx fileName new of
+        Errors _ -> discard
+        Checked (ctx', _) _ ->
+          let ds' = ctx_ds ctx' <> concatMap pt_dcs (ctx_pats ctx')
+              untouched d = case placeOf (dec_pos d) of
+                Just start | Checked (_, Span st en) _ <- spanOf pRelationDef fileName script start -> j < st || i > en
+                _ -> False
+              check d = case foldM (flip moveOrigin) (dec_pos d) shs of
+                Nothing -> property True
+                Just o' ->
+                  let there = [x | x <- ds', placeOf (dec_pos x) == placeOf o']
+                   in counterexample (T.unpack (fullName (dec_nm d)) <> " moved to " <> show (placeOf o') <> " in\n" <> T.unpack new)
+                        $ all (\x -> dec_nm x == dec_nm d && dec_sign x == dec_sign d) there
+                        && not (null there)
+           in conjoin [check d | d <- singleRelations ctx, untouched d]
+
+-- | A new relation typed at the start of an existing one, so that the new text begins with the same keyword as the text after it.
+--   Every relation, the one after the new text included, is then lost or at the place of itself; a shift that kept the place
+--   of the relation after the new text would give its atom to the new relation.
+prop_insertBefore :: P_Context -> P_Relation -> Int -> Property
+prop_insertBefore ctx0 newRel i = withScript ctx0 $ \script ctx -> case singleRelations ctx of
+  [] -> discard
+  rs
+    | any ((== dec_nm newRel) . dec_nm) rs -> discard
+    | otherwise ->
+        let d = pick rs i
+         in case placeOf (dec_pos d) of
+              Nothing -> discard
+              Just start ->
+                let at = offsetOf script start
+                    new = T.take at script <> T.strip (showP newRel) <> "\n" <> T.drop at script
+                    shs = diffShifts fileName script new
+                 in case parseCtx fileName new of
+                      Errors _ -> discard
+                      Checked (ctx', _) _ ->
+                        let ds' = ctx_ds ctx' <> concatMap pt_dcs (ctx_pats ctx')
+                            check x = case foldM (flip moveOrigin) (dec_pos x) shs of
+                              Nothing -> property True
+                              Just o' ->
+                                counterexample (T.unpack (fullName (dec_nm x)) <> " moved to " <> show (placeOf o') <> " in\n" <> T.unpack new)
+                                  $ all (\y -> dec_nm y == dec_nm x && dec_sign y == dec_sign x) [y | y <- ds', placeOf (dec_pos y) == placeOf o']
+                         in conjoin (check <$> rs)
