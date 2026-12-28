@@ -130,14 +130,14 @@ applyEdits env edits twin = compileTwin env (Just twin) <$> foldM step (twinCont
     pairsOf r s t = Map.findWithDefault [] (fa r, fa s, fa t) mp
     fa x = "FormalAmpersand." <> x
 
--- | Two origins as text name the same place when they agree after the last @/@.
+-- | Two origins as text name the same place when they agree after the last separator of directories, @/@ or, on Windows, @\\@.
 --   The service writes every script in a scratch directory named after its content,
 --   so the same place in two versions of a script has two directories in its origin.
 --   Positions that shift with the text are the subject of the next step of issue #1781.
 sameOrigin :: Text -> Text -> Bool
 sameOrigin a b = inFile a == inFile b
   where
-    inFile = T.takeWhileEnd (/= '/')
+    inFile = T.takeWhileEnd (\c -> c /= '/' && c /= '\\')
 
 toName :: NameType -> Text -> Guarded Name
 toName typ txt = case try2Name typ txt of
