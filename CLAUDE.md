@@ -259,6 +259,8 @@ then "Ik heb moeite met het concept `VIOLATION OF approved`. Dat breekt wel erg 
 We hebben dan alsnog "magische" relaties zoals src en tgt nodig.
 Ik heb ook moeite met een ingebouwd concept VIOLATION, omdat de magie dan nog groter wordt."
 He proposed syntax for product types instead, so that a script declares such a concept before it uses it.
+A product type has any number of relations, not only two.
+Stef on 27 December 2026: "Ik wil dat je n-aire producttypes ontwerpt, dus voor een willekeurig aantal relaties."
 
 A language extension changes nothing for a script that does not use it.
 Stef on 11 December 2026, about `ACTOR`: "Een script dat geen actoren specificeert moet draaien als vanouds.
