@@ -144,22 +144,48 @@ toName typ txt = case try2Name typ txt of
   Left err -> mkGenericParserError OriginAtlas err
   Right (nm, _) -> pure nm
 
--- | The pairs that the Atlas must add and remove to go from one twin to the next, per relation of FormalAmpersand.
+-- | The pairs that the Atlas must add and remove to go from one twin to the next, per relation of FormalAmpersand,
+--   and the atoms that another atom replaces: an element that keeps its place in the script but gets another atom,
+--   such as a relation that is renamed or a purpose with another text, so that the Atlas can follow it (issue #1781).
 data Delta = Delta
   { added :: !(Map.Map RelKey [(Text, Text)]),
-    removed :: !(Map.Map RelKey [(Text, Text)])
+    removed :: !(Map.Map RelKey [(Text, Text)]),
+    renamed :: ![(Text, Text)]
   }
 
 delta :: MetaPopulation -> MetaPopulation -> Delta
 delta old new =
   Delta
     { added = minus new old,
-      removed = minus old new
+      removed = minus old new,
+      renamed = replacements old new
     }
   where
     minus a b =
       Map.filter (not . null)
         $ Map.mapWithKey (\k ps -> Set.toList (Set.fromList ps `Set.difference` Set.fromList (Map.findWithDefault [] k b))) a
+
+-- | The atoms of one population that an atom of another replaces: the old atom is gone, the new one is new,
+--   and they are the only such atoms of their kind at one place in the script.
+--   An element that moved and changed at once has no such place, so the Atlas sees it removed and added.
+replacements :: MetaPopulation -> MetaPopulation -> [(Text, Text)]
+replacements old new =
+  [ (o, n)
+    | k <- Map.keys (Map.filterWithKey (\key _ -> isOrigin key) new),
+      let olds = Map.findWithDefault [] k old
+          news = Map.findWithDefault [] k new
+          oldAtoms = Set.fromList (fst <$> olds)
+          newAtoms = Set.fromList (fst <$> news)
+          gone = [(a, place p) | (a, p) <- olds, a `Set.notMember` newAtoms]
+          came = [(a, place p) | (a, p) <- news, a `Set.notMember` oldAtoms],
+      (o, po) <- gone,
+      [n] <- [[a | (a, pn) <- came, pn == po]],
+      length [a | (a, p) <- gone, p == po] == 1
+  ]
+  where
+    isOrigin (rel, _, tgt) = rel `elem` ["FormalAmpersand.origin", "FormalAmpersand.ifcPos"] && tgt == "FormalAmpersand.Origin"
+    -- A place compares as 'sameOrigin' compares it, after the last separator of directories.
+    place = T.takeWhileEnd (\c -> c /= '/' && c /= '\\')
 
 -- | A diagnostic with the element of the context it concerns:
 --   its atom in the population of the twin, or, for an element that has no atom there yet, its name.

@@ -293,7 +293,7 @@ followUp twins twin twin' = do
   let full = twinTyped twin' && not (twinTyped twin)
       d
         | twinTyped twin' && twinTyped twin = delta (twinPopulation twin) (twinPopulation twin')
-        | otherwise = Delta Map.empty Map.empty
+        | otherwise = Delta Map.empty Map.empty []
   pure
     $ jsonResp status200
     $ JSON.object
@@ -303,6 +303,7 @@ followUp twins twin twin' = do
         "full" .= full,
         "added" .= pairsJSON (added d),
         "removed" .= pairsJSON (removed d),
+        "renamed" .= [JSON.object ["from" .= o, "to" .= n] | (o, n) <- renamed d],
         "adl" .= showP (twinContext twin'),
         "diagnostics" .= twinDiagnosticsJSON twin'
       ]

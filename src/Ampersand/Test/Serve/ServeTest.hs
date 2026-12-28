@@ -268,10 +268,26 @@ endpointChecks service = do
       ( "/import puts an element that the Atlas placed between two others there",
         isOk orderImported && relationOrder (fromMaybe "" (textField "adl" orderImported)) == ["a", "d", "b", "c"]
       ),
+      ( "the Atlas sorts the relations by the sort keys of their origins in the order of the script",
+        relationsBySortKey orderAgain == ["a", "d", "b", "c"]
+      ),
       ( "the order stays when the element that the Atlas placed stands in the text of the script",
         isOk orderReimported && relationOrder (fromMaybe "" (textField "adl" orderReimported)) == ["a", "d", "b", "c"]
       ),
       ("renaming a relation keeps its MEANING", has "A person owns a realty."),
+      ( "renaming a relation tells which atoms replace the atom of the relation and of its purpose",
+        let newRelations =
+              [ (o, n)
+                | Just o <- [owns],
+                  (n, nm) <- linksIn "added" "FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]" twinRenamed,
+                  nm == "possesses"
+              ]
+         in not (null newRelations)
+              && all (`elem` renamedPairs twinRenamed) newRelations
+              && length (renamedPairs twinRenamed) == 2
+              && any (("Purpose" `T.isPrefixOf`) . fst) (renamedPairs twinRenamed)
+      ),
+      ("an edit that changes nothing replaces no atom", field "renamed" twinSame == Just (JSON.Array mempty)),
       ("renaming a relation to the name of another relation with its signature is refused", isNotOk twinClash),
       ("/twin/edit on an unknown key answers 404", fst twinUnknown == 404),
       ("renaming a relation to its own name changes nothing", isOk twinSameName && textField "key" twinSameName == key),
@@ -320,6 +336,17 @@ textField key answer = case field key answer of
   Just (JSON.String t) -> Just t
   _ -> Nothing
 
+-- | The atoms that an answer of the twin says another atom replaces, as pairs of the old and the new atom.
+renamedPairs :: Answer -> [(Text, Text)]
+renamedPairs answer = case field "renamed" answer of
+  Just (JSON.Array rs) ->
+    [ (o, n)
+      | JSON.Object r <- toList rs,
+        Just (JSON.String o) <- [KM.lookup "from" r],
+        Just (JSON.String n) <- [KM.lookup "to" r]
+    ]
+  _ -> []
+
 -- | The keywords of the statements of a script in their order, for the statements that stand on a line of their own.
 statementKinds :: Text -> [Text]
 statementKinds script =
@@ -333,6 +360,21 @@ statementKinds script =
 -- | The names of the relations that a script declares, in the order of the script.
 relationOrder :: Text -> [Text]
 relationOrder script = [T.takeWhile (/= '[') rest | line <- T.lines script, Just rest <- [T.stripPrefix "RELATION " line]]
+
+-- | The names of the relations in the answer of @\/population@, sorted as the Atlas sorts them: by the sort keys of their origins.
+relationsBySortKey :: Answer -> [Text]
+relationsBySortKey answer =
+  map snd
+    . L.sortOn fst
+    $ [ (key, nm)
+        | (r, nm) <- dumpLinks "FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]",
+          (r', o) <- dumpLinks "FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin]",
+          r' == r,
+          (o', key) <- dumpLinks "FormalAmpersand.sortKey[FormalAmpersand.Origin*FormalAmpersand.SortKey]",
+          o' == o
+      ]
+  where
+    dumpLinks rel = linksIn "links" rel answer
 
 -- | The answer of @\/population@ with the origin of one relation changed into a place of an Atlas
 --   between the places of two other relations, as the Atlas does when a user drags a relation there.
@@ -372,9 +414,13 @@ placedBetween moved before after answer = do
 
 -- | The pairs of a relation of FormalAmpersand in the population of a twin, named as @\/population@ names it.
 links :: Text -> Answer -> [(Text, Text)]
-links rel answer =
+links = linksIn "population"
+
+-- | The pairs of a relation of FormalAmpersand in one field of an answer, such as @population@ or @added@.
+linksIn :: JSON.Key -> Text -> Answer -> [(Text, Text)]
+linksIn key rel answer =
   [ (s, t)
-    | Just (JSON.Array rs) <- [field "population" answer],
+    | Just (JSON.Array rs) <- [field key answer],
       JSON.Object r <- toList rs,
       KM.lookup "relation" r == Just (JSON.String rel),
       Just (JSON.Array ls) <- [KM.lookup "links" r],

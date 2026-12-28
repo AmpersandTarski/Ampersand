@@ -173,7 +173,6 @@ import Data.Data (Constr, DataType, Fixity (Prefix), constrIndex, mkConstr, mkDa
 import Data.Default (Default (..))
 import qualified Data.Text1 as T1
 import qualified Data.Tree
-import Data.Typeable (typeOf)
 import RIO.Char (toLower, toUpper)
 import qualified RIO.List as L
 import qualified RIO.Map as Map
@@ -1166,11 +1165,15 @@ instance Ord Purpose where
 instance Eq Purpose where
   a == b = compare a b == EQ
 
+-- | A purpose is identified by what it explains and by its text, as 'Eq' compares purposes,
+--   and not by its place in the script, so that it keeps its atom when the Atlas moves it or the script around it changes (issue #1781).
 instance Unique Purpose where
   showUnique p = toText1Unsafe $ "Purpose_" <> (tshow . abs . hash $ readable)
     where
-      readable = text1ToText $ uniqueShowWithType (explMarkup p) <> toText1Unsafe (tshow (typeOf orig) <> "_" <> tshow orig)
-      orig = origin p
+      readable =
+        text1ToText (uniqueShowWithType (explObj p))
+          <> text1ToText (uniqueShowWithType (explMarkup p))
+          <> T.intercalate "," (explRefIds p)
 
 instance Traced Purpose where
   origin = explPos
