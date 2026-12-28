@@ -304,11 +304,14 @@ library
       Ampersand.Test.Twin.OriginTest
       Ampersand.Test.Twin.SpanTest
       Ampersand.Test.Twin.TermsTest
+      Ampersand.Test.Twin.UpdateTest
       Ampersand.Twin.Bindings
       Ampersand.Twin.Context
+      Ampersand.Twin.Shift
       Ampersand.Twin.Span
       Ampersand.Twin.Terms
       Ampersand.Twin.Twin
+      Ampersand.Twin.Update
       Ampersand.Types.Config
       Paths_ampersand
   autogen-modules:
