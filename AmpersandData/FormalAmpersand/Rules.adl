@@ -21,6 +21,8 @@ PATTERN Rules
     REPRESENT FormalAmpersand.EncodedName TYPE ALPHANUMERIC
     RELATION FormalAmpersand.urlEncodedName[FormalAmpersand.Rule*FormalAmpersand.EncodedName] [UNI]
     RELATION FormalAmpersand.urlEncodedName[FormalAmpersand.Pattern*FormalAmpersand.EncodedName] [UNI]
+    RELATION FormalAmpersand.origin[FormalAmpersand.Pattern*FormalAmpersand.Origin] [UNI]
+    MEANING "The place in the script where a pattern begins, which keeps the order of the script."
     RELATION FormalAmpersand.urlEncodedName[FormalAmpersand.Concept*FormalAmpersand.EncodedName] [UNI]
     RELATION FormalAmpersand.origin[FormalAmpersand.Rule*FormalAmpersand.Origin] [UNI]
     MEANING "The location where a rule is defined."  -- e.g. 'line 367:10, file "C:\\\\Ampersand\\\\Workspace\\\\NRM\\\\NRM-BasicProcesses.adl"'
