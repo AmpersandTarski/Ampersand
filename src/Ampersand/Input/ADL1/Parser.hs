@@ -17,6 +17,9 @@ module Ampersand.Input.ADL1.Parser
     pPopulations,
     pTerm,
     pRule,
+    pRelationDef,
+    pPurpose,
+    pMeaning,
   )
 where
 

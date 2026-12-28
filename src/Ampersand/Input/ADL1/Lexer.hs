@@ -560,6 +560,6 @@ getEscChar s@(x : xs)
 
 returnToken :: Lexeme -> FilePos -> Lexer -> Lexer
 returnToken lx fpos continue posi input = do
-  let token = Tok lx fpos
+  let token = Tok lx fpos posi
   tokens <- continue posi input
   return (token : tokens)

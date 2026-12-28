@@ -302,9 +302,11 @@ library
       Ampersand.Output.PredLogic
       Ampersand.Prototype.DeltaSQLHarness
       Ampersand.Test.Twin.OriginTest
+      Ampersand.Test.Twin.SpanTest
       Ampersand.Test.Twin.TermsTest
       Ampersand.Twin.Bindings
       Ampersand.Twin.Context
+      Ampersand.Twin.Span
       Ampersand.Twin.Terms
       Ampersand.Twin.Twin
       Ampersand.Types.Config
