@@ -63,7 +63,6 @@ beschikbaar. Dan hoef je niet te wachten tot de hele regressie klaar is."
   (`docs/reference-material/metamodel-and-meatgrinder.md`).
   On 30 November 2026 a session that searched for the round trip found nothing;
   Stef: "Het verrast me dat je daar niets van hebt teruggevonden."
-  An older restore path, `src/Ampersand/Input/AtlasImport.hs`, reads the Atlas export of RAP.
 - `stack test` grinds a beginner's script with FormalAmpersand (`--build-recipe Grind`, as RAP does)
   and fails on any warning (`src/Ampersand/Test/FormalAmpersand/WarningsTest.hs`),
   because RAP shows every warning about FormalAmpersand to a user who never wrote that rule (issue #1814).
