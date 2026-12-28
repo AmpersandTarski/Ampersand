@@ -325,8 +325,8 @@ statementKinds :: Text -> [Text]
 statementKinds script =
   [ w
     | line <- T.lines script,
-      Just w <- [listToMaybe (T.words line)],
       not (" " `T.isPrefixOf` line),
+      Just w <- [listToMaybe (T.words line)],
       w `elem` ["CONTEXT", "RELATION", "RULE", "PURPOSE", "POPULATION", "ENDCONTEXT"]
   ]
 
