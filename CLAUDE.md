@@ -83,6 +83,23 @@ Every pull request that changes a file **outside `docs/`** must add an entry to
 (the `dangoslen/changelog-enforcer` action) fails. Add a bullet under an
 `## Unreleased` section at the top of `ReleaseNotes.md`.
 
+A fix that a session releases on its own has its release in the pull request of the fix:
+the version in `package.yaml` and `ampersand.cabal`,
+and the heading `## vX.Y.Z (date)` above its bullet instead of `## Unreleased`.
+No workflow asks for a separate release pull request: the changelog enforcer wants
+a change of `ReleaseNotes.md` under any heading, and `release.yml` starts on
+`gh release create`, which follows the merge either way.
+Just before the merge, `git fetch --tags` and `gh release list --limit 5` show
+whether the version number is still free.
+A release that bundles pull requests that are already merged keeps a pull request of its own.
+On 26 December 2026 the fix of #1814 went to `main` as PR #1815 and its release as PR #1816.
+The release commit changed three lines, the version twice and the heading,
+and its required checks ran for 57m5s on Linux and 1h4m13s on Windows.
+Stef on 27 December 2026: "Waarom deed je deze fix met twee PR's?
+Kan een fix zoals deze ook met één pull request gedaan worden?
+Moet je workflow daarvoor iets worden aangepast?
+Kan dat zonder de bruikbaarheid van die workflow aan te tasten?"
+
 Pull requests that touch **only** `docs/**` are exempt — that workflow sets
 `paths-ignore: docs/**` — so pure documentation changes need no ReleaseNotes entry.
 
