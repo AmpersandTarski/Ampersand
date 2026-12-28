@@ -647,6 +647,38 @@ transformersFormalAmpersand fSpec =
         ]
       ),
       ( "FormalAmpersand.origin",
+        "FormalAmpersand.ConceptDef",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' cd, popatom)
+          | cd :: AConceptDef <- instanceList fSpec,
+            Just popatom <- [originToPopAtom cd]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.Isa",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' isa, popatom)
+          | isa@Isa {} <- instanceList fSpec,
+            Just popatom <- [originToPopAtom isa]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.IsE",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' ise, popatom)
+          | ise@IsE {} <- instanceList fSpec,
+            Just popatom <- [originToPopAtom ise]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
+        "FormalAmpersand.Pattern",
+        "FormalAmpersand.Origin",
+        [ (dirtyId' pat, popatom)
+          | pat :: Pattern <- instanceList fSpec,
+            Just popatom <- [originToPopAtom pat]
+        ]
+      ),
+      ( "FormalAmpersand.origin",
         "FormalAmpersand.Rule",
         "FormalAmpersand.Origin",
         [ (dirtyId' rul, popatom)

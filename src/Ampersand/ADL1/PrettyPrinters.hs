@@ -8,6 +8,7 @@ import Ampersand.Basics hiding (view, (<$>))
 import Ampersand.Core.ParseTree
 import Data.List (nub)
 import RIO.Char (toUpper)
+import qualified RIO.List as L
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
@@ -93,23 +94,44 @@ instance Pretty P_Context where
       <~> lbl
       <~> lang
       <~> markup
-      <+\> perline metas
-      <+\> perline ps
-      <+\> perline pats
-      <+\> perline rs
-      <+\> perlineRelations ds
-      <+\> perline cs
-      <+\> perline ks
-      <+\> perline rrules
-      <+\> perline risas
-      <+\> perline reprs
-      <+\> perline vs
-      <+\> perline gs
-      <+\> perline pops
-      <+\> perline enfs
+      <+\> inScriptOrder
+        [ elements metas,
+          elements ps,
+          elements pats,
+          elements rs,
+          elements (groupedRelations ds),
+          elements cs,
+          elements ks,
+          elements rrules,
+          elements risas,
+          elements reprs,
+          elements vs,
+          elements gs,
+          elements pops,
+          elements enfs
+        ]
       <+\> text "ENDCONTEXT"
       -- Since Ampersand 6 an interface stands outside every CONTEXT block, in the short form that declares it and uses it on this context.
-      <+\> vsep [prettyUse nm ifc | ifc <- ifcs]
+      <+\> inScriptOrder [[(origin ifc, prettyUse nm ifc) | ifc <- ifcs]]
+
+-- | The elements of a context or a pattern, each with its origin and its text.
+elements :: (Traced a, Pretty a) => [a] -> [(Origin, Doc)]
+elements xs = [(origin x, pretty x) | x <- xs]
+
+-- | The elements of a context or a pattern in the order of their places in the script, across their kinds,
+--   so that a script comes back in the order in which it was written.
+--   The kinds come in the order of the list, and an element keeps its place in its kind
+--   when it has no place in a file, such as an element that an Atlas made: those come after the others.
+--   Files count in the order in which their first element comes.
+inScriptOrder :: [[(Origin, Doc)]] -> Doc
+inScriptOrder kinds = vsep (map snd (L.sortOn (place . fst) items))
+  where
+    items = concat kinds
+    files = nub [fn | (FileLoc (FilePos fn _ _) _, _) <- items]
+    place :: Origin -> (Int, Int, Int, Int)
+    place o = case o of
+      FileLoc (FilePos fn ln col) _ -> (0, fromMaybe 0 (L.elemIndex fn files), ln, col)
+      _ -> (1, 0, 0, 0)
 
 -- | The declaration of an interface together with its use on a context, in the short form @INTERFACE i ON Ctx FOR Role : term box@.
 --   It stands for the declaration @INTERFACE i : term box@ followed by the use @INTERFACE i ON Ctx FOR Role@.
@@ -127,11 +149,12 @@ prettyUse ctx (P_Ifc isAPI isTransactional nm lbl roles obj _ _) =
     <+> maybe empty pretty (obj_crud obj)
     <+> prettyObject InterfaceKind obj
 
-perlineRelations :: [P_Relation] -> Doc
-perlineRelations ds =
+-- | Many relations with few sources, as in a data analysis, are grouped per source when they have no place in a file.
+groupedRelations :: [P_Relation] -> [P_Relation]
+groupedRelations ds =
   if length ds > 4 * length (nub (map src ds))
-    then vsep [vsep [pretty (d :: P_Relation) | d <- ds, src d == s] | s <- nub (map src ds)] -- if there are many wide tables (as is the case with data-analysis), then sort per entity.
-    else vsep (map pretty ds)
+    then [d | s <- nub (map src ds), d <- ds, src d == s]
+    else ds
   where
     src = pSrc . dec_sign
 
@@ -174,18 +197,20 @@ instance Pretty P_Pattern where
     text "PATTERN"
       <~> nm
       <~> lbl
-      <+\> perline rls
-      <+\> perline gns
-      <+\> perline dcs
-      <+\> perline rruls
-      <+\> perline risas
-      <+\> perline reprs
-      <+\> perline cds
-      <+\> perline ids
-      <+\> perline vds
-      <+\> perline xps
-      <+\> perline pop
-      <+\> perline enfs
+      <+\> inScriptOrder
+        [ elements rls,
+          elements gns,
+          elements dcs,
+          elements rruls,
+          elements risas,
+          elements reprs,
+          elements cds,
+          elements ids,
+          elements vds,
+          elements xps,
+          elements pop,
+          elements enfs
+        ]
       <+\> text "ENDPATTERN"
 
 instance Pretty P_Relation where

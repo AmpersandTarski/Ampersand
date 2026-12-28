@@ -189,7 +189,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
       let means = meaning <$> L.sort (image "meaning" "ConceptDef" "Meaning" cd)
       pure . (one "definedIn" "ConceptDef" "Pattern" cd,) $ \container ->
         PConceptDef
-          { pos = OriginAtlas,
+          { pos = originOf "ConceptDef" cd,
             cdname = nm,
             cdlbl = labelOf "ConceptDef" cd,
             cddef2 = PCDDefNew (fromMaybe (PMeaning (P_Markup Nothing Nothing "")) (listToMaybe means)),
@@ -249,7 +249,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         | otherwise -> do
             spc <- pConcept s
             gen <- pConcept g
-            pure (Just PClassify {pos = OriginAtlas, specific = gen, generics = spc NE.:| [], pc_isUnion = False})
+            pure (Just PClassify {pos = originOf "Isa" a, specific = gen, generics = spc NE.:| [], pc_isUnion = False})
       _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
     ise :: Text -> Guarded PClassify
     ise a = case one "genspc" "IsE" "Concept" a of
@@ -257,7 +257,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
         | Just gs <- NE.nonEmpty ([s | s `elem` rhs] <> L.sort (filter (/= s) rhs)) -> do
             spc <- pConcept s
             gens <- traverse pConcept gs
-            pure PClassify {pos = OriginAtlas, specific = spc, generics = gens, pc_isUnion = False}
+            pure PClassify {pos = originOf "IsE" a, specific = spc, generics = gens, pc_isUnion = False}
         where
           rhs = image "gengen" "IsE" "Concept" a
       _ -> mkGenericParserError OriginAtlas ("The classification " <> a <> " is incomplete.")
@@ -432,7 +432,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
       nm <- toName PatternName nmText
       pure
         P_Pat
-          { pos = OriginAtlas,
+          { pos = originOf "Pattern" pat,
             pt_nm = nm,
             pt_lbl = labelOf "Pattern" pat,
             pt_rls = [r | (a, r) <- allRules, (a, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
