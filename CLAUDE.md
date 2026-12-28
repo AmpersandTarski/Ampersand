@@ -116,6 +116,14 @@ Pull requests that touch **only** `docs/**` are exempt — that workflow sets
   merge-base with `main`; a skipped job counts as passed. A PR whose head
   commit predates that job (before PR #1752) and changed only text has no
   checks on its head and needs a new push, such as a merge of `main`.
+- The required checks of a pull request that changes a build input take about an hour:
+  for PR #1816 on 26 December 2026 "Build and test on Linux" took 57m5s
+  and "Build and test on Windows" 1h4m13s.
+  A wait for such a pull request is one background command with a time limit above that hour,
+  which ends with a message when the limit passes.
+  That day a session waited in the foreground with a limit of 560 seconds:
+  five calls in a row ended with exit 1 and "PR 1816 still open after 560s",
+  and the sixth saw the merge.
 - A job chooses its runner with `runs-on: ${{ vars.UBUNTU_RUNNER || 'ubuntu-latest' }}`
   (or `vars.WINDOWS_RUNNER`), and the name of a required check holds no runner
   version ("Build and test on Linux", "Build and test on Windows").
