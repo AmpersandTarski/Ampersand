@@ -34,7 +34,6 @@ import qualified RIO.Map as Map
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
-import qualified RIO.Text.Partial as TP
 
 -- | A relation of FormalAmpersand, by its full name and the full names of its source and target,
 --   such as @("FormalAmpersand.name", "FormalAmpersand.Relation", "FormalAmpersand.RelationName")@.
@@ -161,7 +160,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     labelOf :: Text -> Text -> Maybe Label
     labelOf s a = Label <$> one "label" s "Label" a
     originOf :: Text -> Text -> Origin
-    originOf s a = maybe OriginAtlas toOrigin (one "origin" s "Origin" a)
+    originOf s a = maybe OriginAtlas readOrigin (one "origin" s "Origin" a)
 
     conceptName :: Text -> Guarded Name
     conceptName a = case one "name" "Concept" "ConceptName" a of
@@ -269,7 +268,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
       Just ms -> do
         gen <- pConcept u
         members <- traverse pConcept ms
-        pure PClassify {pos = maybe OriginAtlas toOrigin (one "unionOrigin" "Concept" "Origin" u), specific = gen, generics = members, pc_isUnion = True}
+        pure PClassify {pos = maybe OriginAtlas readOrigin (one "unionOrigin" "Concept" "Origin" u), specific = gen, generics = members, pc_isUnion = True}
       Nothing -> mkGenericParserError OriginAtlas ("The union " <> u <> " has no members.")
 
     term :: Text -> Text -> Guarded (Term TermPrim)
@@ -347,7 +346,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
               ifc_lbl = labelOf "Interface" i,
               ifc_Roles = RoleAtom <$> roles,
               ifc_Obj = obj,
-              pos = maybe OriginAtlas toOrigin (one "ifcPos" "Interface" "Origin" i),
+              pos = maybe OriginAtlas readOrigin (one "ifcPos" "Interface" "Origin" i),
               ifc_Prp = ""
             }
       _ -> mkGenericParserError OriginAtlas ("The interface " <> i <> " has no name or no object.")
@@ -449,16 +448,6 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
             pt_end = OriginAtlas,
             pt_enfs = []
           }
-
--- | An origin as the meatgrinder writes it: @file:line:column@, or a text that is kept as it is.
-toOrigin :: Text -> Origin
-toOrigin txt = case reverse (TP.splitOn ":" txt) of
-  c : l : fileParts
-    | Just col <- readMaybe (T.unpack c),
-      Just line <- readMaybe (T.unpack l),
-      not (null fileParts) ->
-        FileLoc (FilePos (T.unpack (T.intercalate ":" (reverse fileParts))) line col) ""
-  _ -> Origin txt
 
 -- | The attributes of a template as the meatgrinder writes them: keys, each with an optional value in quotes.
 templateKeys :: Origin -> Text -> [TemplateKeyValue]

@@ -872,6 +872,7 @@ instance ShowHSName Origin where
         XLSXLoc fPath sheet (a, b) -> "XLSXLoc " <> T.pack fPath <> " " <> sheet <> " " <> tshow (a, b)
         MeatGrinder -> "MeatGrinder"
         OriginAtlas -> "OriginAtlas"
+        AtlasLoc k -> "AtlasLoc " <> tshow k
 
 instance ShowHS Origin where
   showHS env indent (FileLoc l s) = "FileLoc (" <> showHS env indent l <> " " <> s <> ")"
@@ -881,6 +882,7 @@ instance ShowHS Origin where
   showHS _ _ (XLSXLoc fPath sheet (a, b)) = "XLSXLoc " <> T.pack fPath <> " " <> sheet <> " " <> tshow (a, b)
   showHS _ _ MeatGrinder = "MeatGrinder"
   showHS _ _ OriginAtlas = "OriginAtlas"
+  showHS _ _ (AtlasLoc k) = "AtlasLoc " <> tshow k
 
 instance ShowHS Block where
   showHS _ _ = tshow

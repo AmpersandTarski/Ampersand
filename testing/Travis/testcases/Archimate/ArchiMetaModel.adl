@@ -1,5 +1,4 @@
 CONTEXT RepositoryUmcu  IN DUTCH 
-
 PURPOSE RELATION name[ArchiRepo*Text]  
 {+
 name[ArchiRepo*Text] serves to embody the ArchiMate metamodel
@@ -362,33 +361,10 @@ inside[ApplicationService*CommunicationNetwork] serves to embody the ArchiMate m
 +}
 PATTERN Office365 LABEL "Office 365"
 
-
-
-
-
-
-
-
-
-
-
-
 ENDPATTERN
 PATTERN Pharmacy 
 
-
-
-
-
-
-
-
-
-
-
-
 ENDPATTERN
-
 RELATION name[ArchiRepo*Text]  [UNI] 
 RELATION name[BusinessActor*Text]  [UNI] 
 RELATION triggering[BusinessActor*BusinessEvent]   
@@ -479,13 +455,6 @@ RELATION target[Relationship*ApplicationService]  [UNI]
 RELATION source[Relationship*DataObject]  [UNI] 
 RELATION inView[Relationship*View]   
 RELATION name[View*Text]  [UNI] 
-
-
-
-
-
-
-
 POPULATION name[ArchiRepo*Text] CONTAINS [( "62327ae6-cd0b-4d9d-8452-489a323c7a8c" , "repositoryUMCU" )]
 POPULATION name[BusinessActor*Text] CONTAINS [( "5a48ce8e-d0fe-4e02-9bdb-2969da063200" , "Pati\235nt  " )]
 POPULATION name[BusinessObject*Text] CONTAINS [( "a9933926-cca1-4a50-827d-8ec646acfdab" , "Patient file " )]
@@ -1121,5 +1090,4 @@ POPULATION inside[ApplicationFunction*CommunicationNetwork] CONTAINS [( "1ba340e
                                                                      ,( "532f8b72-0f40-4fea-9e4a-00dc91572ba8" , "70441db5-0436-42b9-9c10-39f1dd0310a4" )]
 POPULATION inside[DataObject*CommunicationNetwork] CONTAINS [( "0f757b06-f8e3-4dda-acc2-2f5aa6a39c65" , "70441db5-0436-42b9-9c10-39f1dd0310a4" )]
 POPULATION inside[ApplicationService*CommunicationNetwork] CONTAINS [( "95ed6c76-65f6-4995-bc33-bfdb74eb44c3" , "70441db5-0436-42b9-9c10-39f1dd0310a4" )]
-
 ENDCONTEXT

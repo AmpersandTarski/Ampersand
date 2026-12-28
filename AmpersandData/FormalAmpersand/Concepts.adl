@@ -56,6 +56,9 @@ PATTERN FormalAmpersand.Concepts
     RELATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
     RELATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
     RELATION FormalAmpersand.origin[FormalAmpersand.Relation*FormalAmpersand.Origin] [UNI]
+    REPRESENT FormalAmpersand.SortKey TYPE ALPHANUMERIC
+    RELATION FormalAmpersand.sortKey[FormalAmpersand.Origin*FormalAmpersand.SortKey] [UNI]
+    MEANING "An origin that is a place in a script has a key of digits, and the keys sort as text in the order of the places in the script (issue #1781)."
     RELATION FormalAmpersand.label[FormalAmpersand.Relation*FormalAmpersand.Label] [UNI]
     RELATION FormalAmpersand.unionMember[FormalAmpersand.Concept*FormalAmpersand.Concept]
     RELATION FormalAmpersand.unionOrigin[FormalAmpersand.Concept*FormalAmpersand.Origin] [UNI]

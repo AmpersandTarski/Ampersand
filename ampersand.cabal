@@ -301,6 +301,7 @@ library
       Ampersand.Output.FSpec2Turtle
       Ampersand.Output.PredLogic
       Ampersand.Prototype.DeltaSQLHarness
+      Ampersand.Test.Twin.OriginTest
       Ampersand.Test.Twin.TermsTest
       Ampersand.Twin.Bindings
       Ampersand.Twin.Context

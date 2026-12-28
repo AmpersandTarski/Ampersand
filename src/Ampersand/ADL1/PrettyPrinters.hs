@@ -1,5 +1,6 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE TupleSections #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
 module Ampersand.ADL1.PrettyPrinters (Pretty (..), prettyPrint, prettyPrintQualified) where
@@ -121,17 +122,16 @@ elements xs = [(origin x, pretty x) | x <- xs]
 -- | The elements of a context or a pattern in the order of their places in the script, across their kinds,
 --   so that a script comes back in the order in which it was written.
 --   The kinds come in the order of the list, and an element keeps its place in its kind
---   when it has no place in a file, such as an element that an Atlas made: those come after the others.
---   Files count in the order in which their first element comes.
+--   when it has no sort key, such as an element of an Atlas without a place: those come after the others.
+--   The places compare by their sort keys ('sortKeyIn'), so that a place that an Atlas gave an element can lie between two places in a file.
+--   The files of the elements rank as 'originFiles' ranks them.
 inScriptOrder :: [[(Origin, Doc)]] -> Doc
 inScriptOrder kinds = vsep (map snd (L.sortOn (place . fst) items))
   where
     items = concat kinds
-    files = nub [fn | (FileLoc (FilePos fn _ _) _, _) <- items]
-    place :: Origin -> (Int, Int, Int, Int)
-    place o = case o of
-      FileLoc (FilePos fn ln col) _ -> (0, fromMaybe 0 (L.elemIndex fn files), ln, col)
-      _ -> (1, 0, 0, 0)
+    files = originFiles (map fst items)
+    place :: Origin -> (Int, Text)
+    place o = maybe (1, "") (0,) (sortKeyIn files o)
 
 -- | The declaration of an interface together with its use on a context, in the short form @INTERFACE i ON Ctx FOR Role : term box@.
 --   It stands for the declaration @INTERFACE i : term box@ followed by the use @INTERFACE i ON Ctx FOR Role@.
