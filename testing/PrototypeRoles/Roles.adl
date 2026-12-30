@@ -1,0 +1,16 @@
+CONTEXT Roles IN ENGLISH
+-- The role Librarian only maintains a rule: no interface names it after FOR, and it has no label.
+-- It is a role of the application all the same (issue #1792).
+-- The role ExecEngine maintains the rule of the ENFORCE statement, and no session takes it.
+RELATION borrowedBy[Book*Person] [UNI]
+RELATION card[Person*Card] [UNI]
+RELATION reader[Book*Person]
+RULE hasCard : borrowedBy |- borrowedBy;card;card~
+ROLE Librarian MAINTAINS hasCard
+ENFORCE reader >: borrowedBy
+POPULATION card[Person*Card] CONTAINS [ ("Ann", "card-17") ]
+POPULATION borrowedBy[Book*Person] CONTAINS [ ("Emma", "Ann") ]
+ENDCONTEXT
+
+INTERFACE Loans ON Roles FOR Member : "_SESSION";V[SESSION*Book] cRud BOX <TABLE>
+  [ "Book" : I cRud, "Borrowed by" : borrowedBy cRUd ]

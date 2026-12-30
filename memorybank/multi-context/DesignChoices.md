@@ -657,6 +657,10 @@ and for a default view that shows an atom as `(a, b)`.
 Claim PRF-35 states what the declaration guarantees, and the regression scripts are in `testing/Travis/testcases/ProductTypes`.
 
 *Impact in production:* `database.sql` has a unique index over the columns of the components, and `concepts.json` names the components in the field `components`.
+`concepts.json` names the identity rule of the product type in the field `identityRule`, so that an application that the index refuses a row reports a violation of that rule.
+The rule of `IDENT Key` has the name `identity_Key`, which does not depend on the place of the script, and a message for the user, such as "Another Shortage has the same order and product."
+A script with a rule `identity_Key` of its own next to `IDENT Key` is refused.
+The names and the texts of the messages are a choice of the AI agent of 30 December 2026, on a request of the prototype framework (prototype#631).
 An application makes an atom of a product type together with all of its components; the prototype framework does so from the release that follows prototype#631.
 
 ## Actors and violations
@@ -685,6 +689,8 @@ A violation in `take[Violation*Violation] [PROP]` lies with the actor of the ses
    Stef on 30 December 2026: "Ik kies A: de overtreding ligt bij de rol."
    Rejected: a default place with the causer, and a work basket per rule, an actor with the name of the rule, as v6.7 had them.
    The role is that basket already, and `SIGNAL r TO causer` states the default where a script wants it.
+   Every role of a script is an atom of `PrototypeContext.Role`, also a role that only maintains a rule and that no interface names after `FOR` (issue #1792);
+   without that atom a violation did not lie with such a role until a user in that role had logged in.
 4. `liesWith` is neither univalent nor total. Stef on 30 December 2026: "Er is geen reden dat hij bij één actor moet liggen; dat mogen er best meer zijn.
    De runtime code moet wel garanderen dat hij altijd bij tenminste een rol of actor ligt."
    A property `TOT` would refuse a transaction before the rule that places the violation has run, so the generated rules keep every violation somewhere:
@@ -738,6 +744,10 @@ A rule has one statement with a term, and a rule with such a statement has a rol
 3. The name `VIOL_r` needs an underscore in a name, which v5.5.0 forbade because the generated document printed it as a subscript (issue #1589).
    The document escapes it now, so the reason for the restriction is gone. A name does not start with an underscore.
    The session of 30 December 2026 lifted the restriction during the build; Stef has not decided on it.
+   A concept has no `_AND` in its name, because the ExecEngine of the prototype framework reads `_AND` as the separator between two atoms
+   and an atom has the name of its concept in front; a rule `ANDgate` with the violation type `VIOL_ANDgate` rolled back every transaction that broke it.
+   So a rule that a role maintains in a script with actors has a name that does not start with `AND`.
+   The restriction goes when the framework no longer splits on `_AND` (prototype#633).
 4. Stef on 30 December 2026: "Ik denk dat het keyword SIGNAL nog beter is in plaats van MAINTAIN. Omdat die de betekenis beter beschrijft en dus leesbaardere code oplevert."
    `ROLE R MAINTAINS r` stays, and `TO` after `MAINTAINS`, as v6.7 wrote it, is a syntax error whose message names the new statement.
    `SIGNAL` and `TO` are read by their position, so the language has no new reserved word.

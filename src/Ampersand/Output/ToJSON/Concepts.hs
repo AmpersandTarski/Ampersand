@@ -9,6 +9,7 @@ import qualified Ampersand.Basics.Name as Name
 import Ampersand.Core.AbstractSyntaxTree (largerConcepts, smallerConcepts)
 import Ampersand.Core.ParseTree (foreignContexts, labelsOnOwnDatabase, statedClassifications)
 import Ampersand.FSpec
+import Ampersand.FSpec.Transformers (identityRuleOf, productTypesOf)
 import Ampersand.Output.ToJSON.JSONutils
 import qualified RIO.List as L
 import qualified RIO.Set as Set
@@ -52,7 +53,11 @@ data Concept = Concept
     --   Each component is a relation in relations.json, which tells in which table and column it is stored.
     --   The components identify an atom, so a runtime keeps a unique index over their columns
     --   and makes an atom together with all of its components.
-    cptJSONcomponents :: Maybe [Component]
+    cptJSONcomponents :: Maybe [Component],
+    -- | For a product type: the name in rules.json of the rule that two atoms with the same components break.
+    --   The unique index over the components guards the same rule in the database,
+    --   so a runtime that the database refuses a row reports a violation of this rule. Nothing for any other concept.
+    cptJSONidentityRule :: Maybe Text
   }
   deriving (Generic, Show)
 
@@ -152,7 +157,15 @@ instance JSON A_Concept Concept where
                     cmpJSONtarget = text1ToText (idWithoutType' tgt)
                   }
                 | (_, nm, tgt) <- comps
-              ]
+              ],
+        cptJSONidentityRule =
+          listToMaybe
+            [ fullName rul
+              | (cd, comps) <- productTypesOf fSpec,
+                acdcpt cd == cpt,
+                ctx <- instanceList fSpec :: [A_Context],
+                rul <- identityRuleOf ctx cd comps
+            ]
       }
     where
       hasAsSourceCpt :: Interface -> Bool

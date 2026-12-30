@@ -86,7 +86,11 @@ generated cd = case cdcomps cd of
                 rr_lbl = Nothing,
                 rr_exp = PInc (origin cd) (Prim (Pfull (origin cd) cpt cpt)) (Prim (Pid (origin cd) cpt)),
                 rr_mean = [],
-                rr_msg = [],
+                -- what a user reads at a second atom
+                rr_msg =
+                  [ PMessage (P_Markup (Just English) Nothing ("There is one " <> localNameOf cd <> " at most.")),
+                    PMessage (P_Markup (Just Dutch) Nothing ("Er is hoogstens één " <> localNameOf cd <> "."))
+                  ],
                 rr_viol = Nothing
               }
             | null comps

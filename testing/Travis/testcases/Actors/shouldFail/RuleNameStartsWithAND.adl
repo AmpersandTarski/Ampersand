@@ -1,0 +1,10 @@
+CONTEXT RuleNameStartsWithAND IN ENGLISH
+-- The violation type of the rule ANDgate is the concept VIOL_ANDgate, which has _AND in its name.
+-- The ExecEngine of the prototype reads _AND as the separator between two atoms,
+-- and an atom has the name of its concept in front, so the compiler refuses this name.
+RELATION isGated[Request*Request] [PROP]
+RELATION owner[Request*Actor] [UNI]
+RULE ANDgate : I[Request] |- isGated
+ROLE Gatekeeper MAINTAINS ANDgate
+SIGNAL ANDgate TO SRC;owner
+ENDCONTEXT
