@@ -26,6 +26,7 @@ import Ampersand.Classes
 import Ampersand.Classes.ConceptStructure (PConceptStructure (..))
 import Ampersand.Core.AbstractSyntaxTree hiding (CTXE, Checked, CtxError, Errors, Guarded (..), Warning)
 import Ampersand.Core.ParseTree
+import Ampersand.Core.ProductTypes (expandProductTypes)
 import Ampersand.Core.ShowAStruct
 import Ampersand.Core.ShowPStruct (showP)
 import Ampersand.Input.ADL1.CtxError
@@ -385,7 +386,18 @@ makePCpt2ACpt typologies = pCpt2aCpt
 --    Using the Applicative operations <$> and <*> causes these errors to be in parallel
 -- 3. Check everything else on the A_-structure: interface references should not be cyclic, rules e.a. must have unique names, etc.
 pCtx2aCtx :: (HasFSpecGenOpts env, HasRunner env) => env -> P_Context -> Guarded A_Context
-pCtx2aCtx
+pCtx2aCtx env pCtx =
+  -- One concept has one list of components. A second list is reported before the statements of both lists are,
+  -- because an error about those statements names an identity or a view that the script does not state.
+  case [mkMultipleComponentListsError (name (NE.head cl)) (fmap origin cl) | cl <- eqCl name productTypes, length (L.nub (map origin (NE.toList cl))) > 1] of
+    [] -> pCtx2aCtx' env (expandProductTypes pCtx)
+    e : es -> Errors (e NE.:| es)
+  where
+    productTypes = [cd | cd <- ctx_cs pCtx <> concatMap pt_cds (ctx_pats pCtx), isJust (cdcomps cd)]
+
+-- | The conversion of a script in which every product type is expanded to the statements it stands for.
+pCtx2aCtx' :: (HasFSpecGenOpts env, HasRunner env) => env -> P_Context -> Guarded A_Context
+pCtx2aCtx'
   env
   PCtx
     { ctx_nm = n1,
@@ -2573,6 +2585,10 @@ pConcDef2aConcDef ::
 pConcDef2aConcDef pCpt2aCpt defLanguage defFormat pCd =
   do
     cpt <- pCpt2aCpt (origin pCd) (PCpt {p_cptnm = name pCd})
+    case NE.nonEmpty [NE.head cl | cl <- eqCl id (map name (fromMaybe [] (cdcomps pCd))), length cl > 1] of
+      Nothing -> pure ()
+      Just nms -> mkDuplicateComponentError (origin pCd) (name pCd) nms
+    comps <- traverse (traverse (\c -> (\tgt -> (origin c, name c, tgt)) <$> pCpt2aCpt (origin c) (cmp_target c))) (cdcomps pCd)
     return
       $ AConceptDef
         { pos = origin pCd,
@@ -2581,7 +2597,8 @@ pConcDef2aConcDef pCpt2aCpt defLanguage defFormat pCd =
           acdlabel = cdlbl pCd,
           acddef2 = pCDDef2Mean defLanguage defFormat $ cddef2 pCd,
           acdmean = map (pMean2aMean defLanguage defFormat) (cdmean pCd),
-          acdfrom = cdfrom pCd
+          acdfrom = cdfrom pCd,
+          acdcomps = comps
         }
 
 -- | Among the typings of a term, prefer the ones that need no implicit meet

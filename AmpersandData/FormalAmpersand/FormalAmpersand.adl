@@ -6,6 +6,7 @@ INCLUDE "Contexts.adl"
 INCLUDE "Documentation.adl"
 INCLUDE "Generics.adl"
 INCLUDE "Interfaces.adl"
+INCLUDE "ProductTypes.adl"
 --INCLUDE "MinimalAST.xlsx" -- Contains minimal population. Anything discarded from it must violate an invariant
 INCLUDE "Relations.adl"
 INCLUDE "Rules.adl"

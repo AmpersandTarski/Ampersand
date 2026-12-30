@@ -1,7 +1,7 @@
 CONTEXT FormalAmpersand IN ENGLISH
 -- Not checked by itself: the invariant RULE complete : ordered |- delivered, with signature [Order*Product],
 -- and its violation type without the targets of SRC and TGT.
-INCLUDE "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
+INCLUDE "../../../AmpersandData/FormalAmpersand/ViolationTypes.adl"
 
 POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
   [ ("complete", "ordered |- delivered") ]
@@ -37,4 +37,6 @@ POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand
   [ ("VIOL_complete", "VIOL_complete") ]
 POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
   [ ("VIOL_complete", "Violation") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_complete", 0) ; ("TGT@VIOL_complete", 1) ]
 ENDCONTEXT

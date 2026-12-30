@@ -16,20 +16,35 @@ SIG = {  # relation -> (source, target)
  "sign": ("Term", "Signature"), "src": ("Signature", "Concept"), "tgt": ("Signature", "Concept"),
  "propertyRule": ("Relation", "PropertyRule"), "maintains": ("Role", "Rule"),
  "placement": ("Rule", "Term"), "signals": ("Role", "Rule"),
+ "sequenceNr": ("Relation", "SequenceNumber"),
 }
 REAL = {"cname": "name", "rname": "name"}
 def pop(rel, pairs):
     s, t = SIG[rel]
-    body = " ; ".join('("%s", "%s")' % p for p in pairs)
+    form = '("%s", %s)' if t == "SequenceNumber" else '("%s", "%s")'
+    body = " ; ".join(form % p for p in pairs)
     return "POPULATION %s%s[%s%s*%s%s] CONTAINS\n  [ %s ]" % (FA, REAL.get(rel, rel), FA, s, FA, t, body)
+places = {}
+def placed(pops):
+    """Every component gets a place in its list, unless the population gives the places itself."""
+    if any(r == "sequenceNr" for r, _ in pops):
+        return pops
+    nrs = []
+    for r, ps in pops:
+        if r == "component":
+            for t, c in ps:
+                places[t] = places.get(t, -1) + 1
+                nrs.append((c, places[t]))
+    return pops + ([("sequenceNr", nrs)] if nrs else [])
 def write(name, comment, include, pops):
+    pops = placed(pops)
     lines = ["CONTEXT FormalAmpersand IN ENGLISH"]
     lines += ["-- " + c for c in comment]
     lines += ['INCLUDE "%s"' % include, ""]
-    lines += [pop(r, ps) for r, ps in pops]
+    lines += [pop(r, ps) for r, ps in pops if ps]
     lines += ["ENDCONTEXT", ""]
     (out / (name + ".adl")).write_text("\n".join(lines))
-SPEC = "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
+SPEC = "../../../AmpersandData/FormalAmpersand/ViolationTypes.adl"
 def viol(rule, vt, on_src, on_tgt, with_targets=True, product_type=True, components=("SRC", "TGT"), isa=True):
     """The violation type vt of a rule, with its components, its identity rule and its specialisation."""
     idr, tm, sg = "identity of " + vt, "term of identity of " + vt, "[%s*%s]" % (vt, vt)
@@ -163,3 +178,9 @@ def other_identity(name, comment, concept, sig, s, t, product_type=True):
 other_identity("identity-on-other-source", "Refused by IdentitySource: the term of the identity rule of the product type Y has the source Z.", "Y", "[Z*Y]", "Z", "Y")
 other_identity("identity-on-other-target", "Refused by IdentityTarget: the term of the identity rule of the product type Y has the target Z.", "Y", "[Y*Z]", "Y", "Z")
 other_identity("identity-without-product-type", "Refused by IdentityOfProductTypes: Order has an identity rule by this relation and is not a product type.", "Order", "[Order*Order]", "Order", "Order", product_type=False)
+day = [("component", [("Shortage", "day")]), ("rname", [("day", "day")]), ("source", [("day", "Shortage")]),
+       ("target", [("day", "Date")]), ("prop", [("day", "MAP")])]
+write("component-without-place", ["Refused by ComponentPlace: the component day of Shortage has no place in the list of components."],
+  "shortage.adl", day + [("sequenceNr", [])])
+write("components-on-one-place", ["Refused by ComponentPlaces: the components day and order of Shortage are both the first of the list."],
+  "shortage.adl", day + [("sequenceNr", [("day", 0)])])

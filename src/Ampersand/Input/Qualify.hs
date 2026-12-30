@@ -706,9 +706,14 @@ traverseNamesWith relRef f ctx =
         <$> thing (dec_nm d)
         <*> sign (dec_sign d)
     conceptDef cd =
-      (\nm from -> cd {cdname = nm, cdfrom = from})
+      (\nm from comps -> cd {cdname = nm, cdfrom = from, cdcomps = comps})
         <$> f ConceptUse (cdname cd)
         <*> container (cdfrom cd)
+        <*> traverse (traverse component) (cdcomps cd)
+    component c =
+      (\nm tgt -> c {cmp_name = nm, cmp_target = tgt})
+        <$> thing (cmp_name c)
+        <*> concept (cmp_target c)
     container c = case c of
       CONTEXT _ -> pure c
       PATTERN nm -> PATTERN <$> thing nm

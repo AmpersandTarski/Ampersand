@@ -1,0 +1,7 @@
+CONTEXT DuplicateComponent IN ENGLISH
+PURPOSE CONTEXT DuplicateComponent
+{+ The components of one product type have different names. +}
+
+CONCEPT Shortage (order : Order, order : Product) "A product that an order misses."
+
+ENDCONTEXT

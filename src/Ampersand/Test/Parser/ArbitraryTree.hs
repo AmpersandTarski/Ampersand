@@ -454,6 +454,14 @@ instance Arbitrary PConceptDef where
       <*> arbitrary
       <*> arbitrary
       <*> arbitrary
+      <*> arbitrary
+
+instance Arbitrary P_Component where
+  arbitrary =
+    P_Component
+      <$> arbitrary
+      <*> (plainName <$> lowercaseName)
+      <*> arbitrary
 
 instance Arbitrary DefinitionContainer where
   arbitrary =

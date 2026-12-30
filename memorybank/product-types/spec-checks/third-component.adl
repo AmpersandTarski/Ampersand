@@ -12,4 +12,6 @@ POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Conce
   [ ("day@VIOL_approved", "Date") ]
 POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
   [ ("day@VIOL_approved", "MAP") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("day@VIOL_approved", 2) ]
 ENDCONTEXT

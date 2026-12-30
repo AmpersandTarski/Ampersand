@@ -1,0 +1,8 @@
+CONTEXT TwoLists IN ENGLISH
+PURPOSE CONTEXT TwoLists
+{+ One concept has one list of components. A second list for the same concept is refused. +}
+
+CONCEPT Shortage (order : Order, product : Product) "A product that an order misses."
+CONCEPT Shortage (order : Order, day : Day) "A day on which an order misses something."
+
+ENDCONTEXT

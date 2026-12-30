@@ -1,6 +1,6 @@
 CONTEXT FormalAmpersand IN ENGLISH
 -- Accepted. CONCEPT X (), a product type without components. It has an identity rule, V[X*X] |- I[X].
-INCLUDE "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
+INCLUDE "../../../AmpersandData/FormalAmpersand/ViolationTypes.adl"
 
 POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
   [ ("X", "X") ]
@@ -42,4 +42,6 @@ POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] 
   [ ("VIOL_identityOfX", "Violation") ]
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
   [ ("SRC@VIOL_identityOfX", "X") ; ("TGT@VIOL_identityOfX", "X") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_identityOfX", 0) ; ("TGT@VIOL_identityOfX", 1) ]
 ENDCONTEXT

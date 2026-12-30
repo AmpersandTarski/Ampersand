@@ -30,4 +30,6 @@ POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] 
   [ ("VIOL_identityOfVIOL_approved", "Violation") ]
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
   [ ("SRC@VIOL_identityOfVIOL_approved", "VIOL_approved") ; ("TGT@VIOL_identityOfVIOL_approved", "VIOL_approved") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_identityOfVIOL_approved", 0) ; ("TGT@VIOL_identityOfVIOL_approved", 1) ]
 ENDCONTEXT

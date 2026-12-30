@@ -32,4 +32,6 @@ POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand
   [ ("VIOL_checked", "VIOL_checked") ]
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
   [ ("SRC@VIOL_checked", "Request") ; ("TGT@VIOL_checked", "Request") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_checked", 6) ; ("TGT@VIOL_checked", 7) ]
 ENDCONTEXT

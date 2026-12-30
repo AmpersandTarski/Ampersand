@@ -353,10 +353,21 @@ instance Pretty EnforceOperator where
     IsSameSet _ -> text ":="
 
 instance Pretty PConceptDef where
-  pretty (PConceptDef _ nm lbl def mean _) -- from, the last argument, is not used in the parser
+  pretty (PConceptDef _ nm lbl def mean _ comps) -- from, the argument before the components, is not used in the parser
     =
     text "CONCEPT" <~> nm <~> lbl
-      <+> pretty def <+\> perline mean
+      <+> maybe empty (\cs -> parens (commas (map pretty cs))) comps
+      <+> definition
+        <+\> perline mean
+    where
+      -- A product type needs no definition, so an empty one is not written.
+      definition = case (comps, def) of
+        (Just _, PCDDefLegacy "" "") -> empty
+        (Just _, PCDDefNew (PMeaning markup)) | T.null (T.strip (mString markup)) -> empty
+        _ -> pretty def
+
+instance Pretty P_Component where
+  pretty (P_Component _ nm tgt) = pretty nm <+> text ":" <+> pretty tgt
 
 instance Pretty PCDDef where
   pretty (PCDDefNew mean) = pretty mean

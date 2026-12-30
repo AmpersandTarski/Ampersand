@@ -807,15 +807,30 @@ pProps = normalizeProps <$> pBrackets (pProp `sepBy` pComma)
 --- ConceptDef ::= 'CONCEPT' ConceptName Text ('TYPE' Text)? Text?
 pConceptDef :: AmpParser (DefinitionContainer -> PConceptDef)
 pConceptDef =
-  build
+  join
+    $ build
     <$> currPos
     <* (pKey . toText1Unsafe) "CONCEPT"
     <*> pDeclaredNameWithOptionalLabel ConceptName
-    <*> pPCDDef2
+    <*> pMaybe pComponents
+    <*> pMaybe pPCDDef2
     <*> many pMeaning
   where
-    build :: Origin -> (Name, Maybe Label) -> PCDDef -> [PMeaning] -> (DefinitionContainer -> PConceptDef)
-    build orig (nm, mLab) = PConceptDef orig nm mLab
+    build :: Origin -> (Name, Maybe Label) -> Maybe [P_Component] -> Maybe PCDDef -> [PMeaning] -> AmpParser (DefinitionContainer -> PConceptDef)
+    build orig (nm, mLab) comps mDef means = case (comps, mDef) of
+      (Nothing, Nothing) -> fail "concept definition (string)"
+      _ -> pure (\from -> PConceptDef orig nm mLab (fromMaybe (PCDDefLegacy "" "") mDef) means from comps)
+    --- Components ::= '(' (Component (',' Component)*)? ')'
+    --- Component ::= RelationName ':' ConceptRef
+    pComponents :: AmpParser [P_Component]
+    pComponents = pParens (pComponent `sepBy` pComma)
+    pComponent :: AmpParser P_Component
+    pComponent =
+      P_Component
+        <$> currPos
+        <*> (pNameWithoutLabel RelationName >>= pDeclared RelationName)
+        <* pColon
+        <*> pConceptRef
     pPCDDef2 :: AmpParser PCDDef
     pPCDDef2 =
       PCDDefLegacy

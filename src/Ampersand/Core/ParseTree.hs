@@ -56,6 +56,7 @@ module Ampersand.Core.ParseTree
     DefinitionContainer (..),
     P_Rule (..),
     PConceptDef (..),
+    P_Component (..),
     PCDDef (..),
     P_Representation (..),
     TType (..),
@@ -539,9 +540,29 @@ data PConceptDef = PConceptDef
     -- | A label meant to identify the source of the definition. (useful as LaTeX' symbolic reference)
     cdmean :: ![PMeaning],
     -- | The name of the pattern or context in which this concept definition was made
-    cdfrom :: !DefinitionContainer
+    cdfrom :: !DefinitionContainer,
+    -- | The components of a product type, as in @CONCEPT T (a : A, b : B)@.
+    --   'Nothing' for an ordinary concept; a product type may have an empty list of components.
+    cdcomps :: !(Maybe [P_Component])
   }
   deriving (Show, Typeable, Data)
+
+-- | A component of a product type: @a : A@ in @CONCEPT T (a : A, b : B)@ stands for the relation @a[T*A]@,
+--   which is univalent and total.
+data P_Component = P_Component
+  { pos :: !Origin,
+    -- | The name of the relation that the component stands for.
+    cmp_name :: !Name,
+    -- | The target of that relation.
+    cmp_target :: !P_Concept
+  }
+  deriving (Show, Typeable, Data)
+
+instance Traced P_Component where
+  origin P_Component {pos = p} = p
+
+instance Named P_Component where
+  name = cmp_name
 
 data DefinitionContainer
   = CONTEXT !Name

@@ -12,4 +12,6 @@ POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Conce
   [ ("order2", "Product") ]
 POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
   [ ("order2", "MAP") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("order2", 4) ]
 ENDCONTEXT

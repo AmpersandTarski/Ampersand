@@ -23,6 +23,7 @@ module Ampersand.Input.ADL1.CtxError
     mkCrudWarning,
     mkDanglingPurposeError,
     mkDanglingRefError,
+    mkDuplicateComponentError,
     mkEndoPropertyError,
     mkErrorReadingINCLUDE,
     mkGenericParserError,
@@ -34,6 +35,7 @@ module Ampersand.Input.ADL1.CtxError
     mkInterfaceRefCycleError,
     mkInvalidCRUDError,
     mkInvariantViolationsError,
+    mkMultipleComponentListsError,
     mkMultipleDefaultError,
     mkMultipleInterfaceError,
     mkMultipleRepresentTypesError,
@@ -977,6 +979,28 @@ mkOrphanedRepresentWarning (Repr orig cpts _) =
     $ "REPRESENT statement references undefined concept(s): "
     <> T.intercalate ", " (map fullName (NE.toList cpts))
     <> ". This statement will be ignored."
+
+-- | The components of one product type have different names, because a component is addressed by its name.
+mkDuplicateComponentError :: Origin -> Name -> NE.NonEmpty Name -> Guarded a
+mkDuplicateComponentError orig cpt nms =
+  Errors
+    . pure
+    . CTXE orig
+    $ "The product type "
+    <> fullName cpt
+    <> " has more than one component with the name "
+    <> T.intercalate ", " (map fullName (NE.toList nms))
+    <> ".\n  Every component of a product type has a name of its own."
+
+-- | A product type has one list of components, because the list says what identifies an atom.
+mkMultipleComponentListsError :: Name -> NE.NonEmpty Origin -> CtxError
+mkMultipleComponentListsError cpt origs =
+  CTXE (NE.head origs)
+    $ "The concept "
+    <> fullName cpt
+    <> " has more than one list of components, at:"
+    <> T.concat ["\n    " <> tshow o | o <- NE.toList origs]
+    <> "\n  A product type has one list of components. Other CONCEPT statements for it state no list."
 
 mkGenericParserError :: Origin -> Text -> Guarded a
 mkGenericParserError orig msg = Errors . pure $ CTXE orig msg

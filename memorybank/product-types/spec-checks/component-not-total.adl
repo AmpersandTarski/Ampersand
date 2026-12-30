@@ -12,4 +12,6 @@ POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Conce
   [ ("day", "Date") ]
 POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
   [ ("day", "UNI") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("day", 2) ]
 ENDCONTEXT

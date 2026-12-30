@@ -1,5 +1,5 @@
 #!/bin/bash
-# Check ProductTypes.adl against the populations in this directory.
+# Check ProductTypes.adl and ViolationTypes.adl against the populations in this directory.
 # An accepted population violates no rule; a refused one violates the rule named here, and the check says so.
 # Usage: ./run.sh            (uses the released compiler image)
 #        AMPERSAND=<binary> ./run.sh
@@ -34,6 +34,8 @@ expect component-not-total FormalAmpersand.ComponentTotal
 expect component-on-other-source FormalAmpersand.ComponentSource
 expect duplicate-component-name FormalAmpersand.ComponentNames
 expect components-without-product-type FormalAmpersand.ComponentsOfProductTypes
+expect component-without-place FormalAmpersand.ComponentPlace
+expect components-on-one-place FormalAmpersand.ComponentPlaces
 expect product-type-without-identity FormalAmpersand.IdentityOfProductTypes
 expect identity-without-product-type FormalAmpersand.IdentityOfProductTypes
 expect identity-on-other-source FormalAmpersand.IdentitySource

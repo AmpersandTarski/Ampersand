@@ -12,4 +12,6 @@ POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Conce
   [ ("customer", "Person") ]
 POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
   [ ("customer", "MAP") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("customer", 0) ]
 ENDCONTEXT

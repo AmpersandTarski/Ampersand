@@ -1,7 +1,7 @@
 CONTEXT FormalAmpersand IN ENGLISH
 -- Accepted. CONCEPT Shortage (order : Order, product : Product), in which product is declared with MAP.
 -- The identity rule of Shortage is a rule, so it has a violation type; the identity rule of that violation type has none.
-INCLUDE "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
+INCLUDE "../../../AmpersandData/FormalAmpersand/ViolationTypes.adl"
 
 POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
   [ ("Shortage", "Shortage") ]
@@ -53,4 +53,6 @@ POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] 
   [ ("VIOL_identityOfShortage", "Violation") ]
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
   [ ("SRC@VIOL_identityOfShortage", "Shortage") ; ("TGT@VIOL_identityOfShortage", "Shortage") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("order", 0) ; ("product", 1) ; ("SRC@VIOL_identityOfShortage", 0) ; ("TGT@VIOL_identityOfShortage", 1) ]
 ENDCONTEXT
