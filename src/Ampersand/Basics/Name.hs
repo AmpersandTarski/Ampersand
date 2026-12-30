@@ -85,8 +85,9 @@ instance GVP.PrintDot Name where
 -- Validation for the rules for the words in a Name. These rules are based on the rules for
 --   mariaDB names for tables and columns. (https://mariadb.com/kb/en/columnstore-naming-conventions/)
 --   1) Table and column names are restricted to alphanumeric and underscore only, i.e "A-Z a-z 0-9 _".
---      However, the names are also used in math expressions in the generated documentation. Underscore
---      has a special meaning in math expressions, so we do not allow it.
+--      The names are also used in math expressions in the generated documentation, where an underscore
+--      has a special meaning; `inMathText` in PandocAux escapes it there (issue #1589).
+--      A name does not start with an underscore: such names stay with the compiler.
 --   2) The first character of all table and column names must be an ASCII letter (a-z A-Z).
 --   3) ColumnStore reserves certain words that MariaDB does not, such as SELECT, CHAR and TABLE, so even wrapped in backticks these cannot be used.
 -- There are three possible outcomes:
