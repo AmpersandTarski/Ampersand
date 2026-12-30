@@ -18,8 +18,6 @@
 module Ampersand.Core.ProductTypes
   ( expandProductTypes,
     collapseProductTypes,
-    componentRelations,
-    identityName,
   )
 where
 
