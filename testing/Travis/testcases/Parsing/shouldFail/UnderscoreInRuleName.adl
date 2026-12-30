@@ -1,0 +1,5 @@
+CONTEXT UnderscoreInRuleName IN ENGLISH
+-- A name in a script holds no underscore, so no script writes the name of an identity rule such as identity_Key.
+RELATION name[Person*Name] [UNI]
+RULE identity_Key : I[Person] |- name;name~
+ENDCONTEXT

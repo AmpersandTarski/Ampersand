@@ -1,13 +1,19 @@
 CONTEXT Underscore IN ENGLISH
--- Names with one and with two underscores, in a concept, a relation and a rule (issue #1589).
--- The document prints such a name in a formula, where an unescaped underscore is a subscript
--- and two in a row stop LaTeX.
+-- The violation type of a rule is the one name with an underscore that a script writes (issue #1589).
+-- The document prints such a name in a formula, where an unescaped underscore is a subscript.
 
-CONCEPT Order_line "a line of an order"
-CONCEPT Product "something that is sold"
-RELATION line__product[Order_line*Product] [UNI]
-RELATION is_checked[Order_line*Order_line] [PROP]
-RULE has__product : I[Order_line] |- line__product;line__product~
-RULE checked_lines : is_checked |- I[Order_line] /\ line__product;V[Product*Order_line]
+RELATION region[Request*Region] [UNI]
+RELATION isChecked[Request*Request] [PROP]
+RELATION checker[Region*Actor] [UNI]
+RELATION urgent[VIOL_checked*VIOL_checked] [PROP]
+
+RULE checked : I[Request] /\ region;region~ |- isChecked
+MEANING "Every purchase request of a region is checked."
+ROLE Checker MAINTAINS checked
+SIGNAL checked TO SRC;region;checker
+
+RULE urgentWithUser : I[VIOL_checked];urgent;liesWith[Violation*Actor] |- liesWith[Violation*Actor];isUser
+MEANING "Urgent work lies with a user."
+ROLE Checker MAINTAINS urgentWithUser
 
 ENDCONTEXT

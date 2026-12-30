@@ -50,7 +50,8 @@ identifier =
   where
     isKeyword :: Text1 -> Bool
     isKeyword x = x `elem` keywords
-    isSafeIdChar' b c = isSafeIdChar b c && isAscii c -- Only use ascii to run the quickcheck. This prevents difficult-to-read error messages in the parser/prettyprinter roundtrip.
+    -- A script writes no underscore in a name, except in a violation type (see the instance for P_Concept).
+    isSafeIdChar' b c = isSafeIdChar b c && isAscii c && c /= '_' -- Only use ascii to run the quickcheck. This prevents difficult-to-read error messages in the parser/prettyprinter roundtrip.
 
 -- Genrates a valid ADL lower-case name
 lowercaseName :: Gen Name
@@ -604,6 +605,8 @@ instance Arbitrary P_Concept where
   arbitrary =
     frequency
       [ (100, PCpt <$> uppercaseName),
+        -- The violation type of a rule is the one name with an underscore that a script writes.
+        (5, PCpt . violationTypeName <$> arbitrary),
         (1, pure P_ONE)
       ]
 

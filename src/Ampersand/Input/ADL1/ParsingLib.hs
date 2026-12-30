@@ -322,7 +322,10 @@ pName typ = do
             <> " LABEL "
             <> tshow (T.intercalate "." (tshow <$> ns <> [nm]))
             <> " to keep the text with its dots for the documentation."
-    _ -> pure (build ns nm)
+    _
+      | isScriptName (build ns nm) -> pure (build ns nm)
+      -- A script writes an underscore in the name of a violation type only.
+      | otherwise -> fail . T.unpack . underscoreMessage . T.intercalate "." $ (tshow <$> ns <> [nm])
   where
     build :: [NamePart] -> NamePart -> Name
     build ns nm = case try2Name typ (T.intercalate "." (map tshow (ns <> [nm]))) of

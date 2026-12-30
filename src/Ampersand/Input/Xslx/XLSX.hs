@@ -80,7 +80,7 @@ parseXlsxFile mFk file =
             $ (xlsx ^. xlSheets)
 
 toNameGuarded :: Origin -> NameType -> Text1 -> Guarded Name
-toNameGuarded orig typ t = case try2Name typ (text1ToText t) of
+toNameGuarded orig typ t = case try2ScriptName typ (text1ToText t) of
   Left msg -> mustBeValidName orig msg
   Right (nm, _) -> pure nm
 
@@ -526,7 +526,7 @@ conceptNameWithOptionalDelimiter ns t'
     mkName' txt =
       withNameSpace
         ns
-        ( case try2Name ConceptName txt of
+        ( case try2ScriptName ConceptName txt of
             Left msg -> fatal $ "Not a valid NamePart: " <> msg
             Right (nm, _) -> nm
         )
@@ -605,7 +605,7 @@ unDelimit mDelimiter xs =
 -- | The relation that a header names. A header that is a valid name stands for that relation as it is written,
 --   such as the headers that ampersand population writes; only a header that is no valid name is turned into one.
 relationNameIn :: Text1 -> Name
-relationNameIn t1 = case try2Name RelationName (text1ToText t1) of
+relationNameIn t1 = case try2ScriptName RelationName (text1ToText t1) of
   Right (nm, _) -> nm
   Left _ -> fst (suggestName RelationName t1)
 

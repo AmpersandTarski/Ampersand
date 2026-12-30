@@ -92,6 +92,7 @@ escapeIdentifier (Text1 c0 cs) =
 --   characters of an identifier, a boolean is required that tells if this is the
 --   first character.
 --   An underscore is valid after the first character, as in the violation type VIOL_r of a rule r.
+--   A script writes an underscore in the name of a violation type only ('Ampersand.Basics.Name.isScriptName').
 --   A name that starts with an underscore is left to the compiler (see 'Ampersand.FSpec.SQL.viewRelation').
 isSafeIdChar :: Bool -> Char -> Bool
 isSafeIdChar isFirst c = isLower c || isUpper c || (not isFirst && (isAlphaNum c || c == '_'))

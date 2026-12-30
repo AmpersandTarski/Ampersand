@@ -27,8 +27,11 @@ module Ampersand.Basics.Name
     prependToPlainName,
     suggestName,
     toMyDotNode,
+    isScriptName,
     try2Name,
     try2Namepart,
+    try2ScriptName,
+    underscoreMessage,
     urlEncodedName,
     withNameSpace,
   )
@@ -89,6 +92,9 @@ instance GVP.PrintDot Name where
 --      The names are also used in math expressions in the generated documentation, where an underscore
 --      has a special meaning; `inMathText` in PandocAux escapes it there (issue #1589).
 --      A name does not start with an underscore: such names stay with the compiler.
+--      This function accepts an underscore, because the compiler makes names that hold one, such as
+--      @VIOL_approved@ and @identity_Key@, and reads them back from a meta population.
+--      A name that a script writes holds none, except a violation type: see 'isScriptName'.
 --   2) The first character of all table and column names must be an ASCII letter (a-z A-Z).
 --   3) ColumnStore reserves certain words that MariaDB does not, such as SELECT, CHAR and TABLE, so even wrapped in backticks these cannot be used.
 -- There are three possible outcomes:
@@ -164,6 +170,37 @@ suggestName typ t =
       ( nm,
         if text1ToText t == tshow nm then Nothing else (Just . Label . text1ToText) t
       )
+
+-- | A name that a script writes holds no underscore.
+--   The one exception is the violation type @VIOL_r@ of a rule @r@,
+--   which a script names to range over the violations of that rule.
+--   The compiler makes other names with an underscore, such as @identity_Key@; a script cannot write those.
+isScriptName :: Name -> Bool
+isScriptName nm = all plain spaces && (plain lastPart || isViolationType)
+  where
+    (lastPart, spaces) = case NE.reverse (nameParts nm) of
+      l :| ns -> (namePartToText l, namePartToText <$> ns)
+    plain = not . T.any (== '_')
+    isViolationType = nameType nm == ConceptName && any ruleName (T.stripPrefix "VIOL_" lastPart)
+    ruleName rule = not (T.null rule) && plain rule
+
+-- | 'try2Name' for a text that comes from outside a script, such as a name in double quotes
+--   or the header of a spreadsheet: an underscore that 'isScriptName' refuses is left out,
+--   and the text as it was becomes the label.
+try2ScriptName :: NameType -> Text -> Either Text (Name, Maybe Label)
+try2ScriptName typ txt = case try2Name typ txt of
+  Right (nm, _)
+    | not (isScriptName nm) ->
+        (\(nm', _) -> (nm', Just (Label txt))) <$> try2Name typ (T.filter (/= '_') txt)
+  result -> result
+
+-- | The message for a name with an underscore that a script may not write.
+underscoreMessage :: Text -> Text
+underscoreMessage written =
+  "The name "
+    <> written
+    <> " holds an underscore, and a name in a script holds none."
+    <> " The one exception is the violation type of a rule, such as VIOL_approved for a rule approved."
 
 namePartToText :: NamePart -> Text
 namePartToText (NamePart x) = text1ToText x
