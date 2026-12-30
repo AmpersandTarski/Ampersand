@@ -1,0 +1,15 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by ComponentsOfProductTypes: Order has a component and is not a product type.
+INCLUDE "shortage.adl"
+
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("Order", "customer") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("customer", "customer") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("customer", "Order") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("customer", "Person") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("customer", "MAP") ]
+ENDCONTEXT

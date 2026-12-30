@@ -1,0 +1,15 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by ViolationComponents: VIOL_approved has a component named day next to SRC and TGT.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_approved", "day@VIOL_approved") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("day@VIOL_approved", "day") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("day@VIOL_approved", "VIOL_approved") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("day@VIOL_approved", "Date") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("day@VIOL_approved", "MAP") ]
+ENDCONTEXT

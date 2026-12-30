@@ -1,0 +1,15 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by ComponentSource: the relation owner[Person*Order] is listed as a component of Shortage.
+INCLUDE "shortage.adl"
+
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("Shortage", "owner") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("owner", "owner") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("owner", "Person") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("owner", "Order") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("owner", "MAP") ]
+ENDCONTEXT

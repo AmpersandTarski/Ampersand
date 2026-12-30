@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by IdentityOfProductTypes: the product type Y has no identity rule.
+INCLUDE "shortage.adl"
+
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("Y", "Y") ]
+ENDCONTEXT

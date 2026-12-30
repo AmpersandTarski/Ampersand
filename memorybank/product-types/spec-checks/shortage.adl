@@ -1,0 +1,56 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Accepted. CONCEPT Shortage (order : Order, product : Product), in which product is declared with MAP.
+-- The identity rule of Shortage is a rule, so it has a violation type; the identity rule of that violation type has none.
+INCLUDE "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
+
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("Shortage", "Shortage") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("Shortage", "order") ; ("Shortage", "product") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("order", "order") ; ("product", "product") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("order", "Shortage") ; ("product", "Shortage") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("order", "Order") ; ("product", "Product") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("order", "UNI") ; ("order", "TOT") ; ("product", "MAP") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("Shortage", "identity of Shortage") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of Shortage", "order;order~ /\\ product;product~ |- I[Shortage]") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("order;order~ /\\ product;product~ |- I[Shortage]", "[Shortage*Shortage]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Shortage*Shortage]", "Shortage") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Shortage*Shortage]", "Shortage") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("identity of Shortage", "VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfShortage", "VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_identityOfShortage", "SRC@VIOL_identityOfShortage") ; ("VIOL_identityOfShortage", "TGT@VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("SRC@VIOL_identityOfShortage", "SRC") ; ("TGT@VIOL_identityOfShortage", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_identityOfShortage", "VIOL_identityOfShortage") ; ("TGT@VIOL_identityOfShortage", "VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("SRC@VIOL_identityOfShortage", "UNI") ; ("SRC@VIOL_identityOfShortage", "TOT") ; ("TGT@VIOL_identityOfShortage", "UNI") ; ("TGT@VIOL_identityOfShortage", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_identityOfShortage", "identity of VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_identityOfShortage", "term of identity of VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_identityOfShortage", "[VIOL_identityOfShortage*VIOL_identityOfShortage]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_identityOfShortage*VIOL_identityOfShortage]", "VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_identityOfShortage*VIOL_identityOfShortage]", "VIOL_identityOfShortage") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfShortage", "Violation") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_identityOfShortage", "Shortage") ; ("TGT@VIOL_identityOfShortage", "Shortage") ]
+ENDCONTEXT

@@ -1,0 +1,15 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by ComponentNames: CONCEPT Shortage (order : Order, product : Product, order : Product).
+INCLUDE "shortage.adl"
+
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("Shortage", "order2") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("order2", "order") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("order2", "Shortage") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("order2", "Product") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("order2", "MAP") ]
+ENDCONTEXT

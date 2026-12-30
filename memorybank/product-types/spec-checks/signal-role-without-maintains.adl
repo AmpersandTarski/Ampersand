@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by SignalsMaintains: SIGNAL approved TO ROLE Manager without the pair in maintains.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.signals[FormalAmpersand.Role*FormalAmpersand.Rule] CONTAINS
+  [ ("Manager", "approved") ]
+ENDCONTEXT

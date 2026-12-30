@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by ViolationTypeOfEveryOtherRule: the rule checked, which a role maintains, has no violation type.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.maintains[FormalAmpersand.Role*FormalAmpersand.Rule] CONTAINS
+  [ ("Approver", "checked") ]
+ENDCONTEXT

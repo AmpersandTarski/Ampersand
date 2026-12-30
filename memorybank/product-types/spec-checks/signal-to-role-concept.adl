@@ -1,0 +1,9 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by PlacementTarget: the term after TO ends at the concept Role instead of Actor.
+INCLUDE "purchases-base.adl"
+
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_approved", "Request") ; ("TGT@VIOL_approved", "Request") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "Role") ]
+ENDCONTEXT
