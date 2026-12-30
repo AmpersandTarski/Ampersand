@@ -143,8 +143,8 @@ so `Request` is declared without components, and its relations `requestedBy` and
 
 A violation of a rule is a pair of atoms, and an application has things to say about it:
 who caused it, who resolves it, and when it arose.
-For that reason every rule has a product type of its own, of which the atoms are the violations of that rule.
-For a rule with the name `approved` and the signature `[Request*Request]` the script contains, without stating it:
+For that reason a rule that a role maintains has a product type of its own, of which the atoms are the violations of that rule.
+For such a rule with the name `approved` and the signature `[Request*Request]` the script contains, without stating it:
 
 ```text
 CONCEPT VIOL_approved (SRC : Request, TGT : Request)
