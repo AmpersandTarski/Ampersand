@@ -908,6 +908,8 @@ CLASSIFY VIOL_r ISA Violation
 - An invariant and a rule that the ExecEngine restores have no violation type. A violation of an invariant exists within the transaction that causes it, which the application refuses, and the ExecEngine restores its rules within the transaction, so neither leaves a violation that someone can refer to.
 - A script that declares a concept `VIOL_r` itself refers to the violation type of `r`. A declaration with the components `SRC` and `TGT` states what the script contains already. For a declaration without components the compiler warns that this concept holds the violations of `r`.
 - A rule that a role maintains has a name, so its violation type has one too.
+  That name does not start with `AND`: the violation type of a rule `ANDgate` would be `VIOL_ANDgate`,
+  and [the name of a concept does not contain `_AND`](./how-to-read-syntax-statements.md).
 
 #### ROLE MAINTAINS
 
@@ -919,6 +921,7 @@ ROLE <role> (',' <role>)* MAINTAINS <rule> (',' <rule>)*
 ```
 
 Every user in a role that maintains a rule sees all of its violations.
+A role that only maintains rules is a role of the application like any other: a user can take it, also when no interface is meant for it.
 `ROLE ExecEngine MAINTAINS <rule>` makes a rule an automated rule instead, which the ExecEngine keeps true.
 
 #### SIGNAL {#signal}

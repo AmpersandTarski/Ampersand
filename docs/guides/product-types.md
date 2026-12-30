@@ -86,6 +86,8 @@ The declaration adds one thing that the five statements do not give.
 The compiler knows that `Shortage` is a product type,
 so the database refuses a second row with the same order and product by itself,
 also when two users add the same shortage at the same moment.
+A user who adds a shortage that exists already reads "Another Shortage has the same order and product.",
+and the transaction does not commit.
 
 ## What the compiler refuses
 
