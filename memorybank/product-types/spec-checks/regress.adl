@@ -4,8 +4,6 @@ INCLUDE "purchases.adl"
 
 POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
   [ ("identity of VIOL_approved", "VIOL_identityOfVIOL_approved") ]
-POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
-  [ ("VIOL_identityOfVIOL_approved", "VIOL_identityOfVIOL_approved") ]
 POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
   [ ("VIOL_identityOfVIOL_approved", "SRC@VIOL_identityOfVIOL_approved") ; ("VIOL_identityOfVIOL_approved", "TGT@VIOL_identityOfVIOL_approved") ]
 POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
@@ -26,6 +24,8 @@ POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept
   [ ("[VIOL_identityOfVIOL_approved*VIOL_identityOfVIOL_approved]", "VIOL_identityOfVIOL_approved") ]
 POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
   [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfVIOL_approved", "VIOL_identityOfVIOL_approved") ]
 POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
   [ ("VIOL_identityOfVIOL_approved", "Violation") ]
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS

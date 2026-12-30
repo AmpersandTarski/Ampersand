@@ -1,0 +1,45 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by IdentityTarget: the term of the identity rule of the product type Y has the target Z.
+INCLUDE "shortage.adl"
+
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("Y", "Y") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("Y", "identity of Y") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of Y", "term of identity of Y") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of Y", "[Y*Z]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Y*Z]", "Y") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Y*Z]", "Z") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("identity of Y", "VIOL_identityOfY") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_identityOfY", "SRC@VIOL_identityOfY") ; ("VIOL_identityOfY", "TGT@VIOL_identityOfY") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("SRC@VIOL_identityOfY", "SRC") ; ("TGT@VIOL_identityOfY", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_identityOfY", "VIOL_identityOfY") ; ("TGT@VIOL_identityOfY", "VIOL_identityOfY") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("SRC@VIOL_identityOfY", "UNI") ; ("SRC@VIOL_identityOfY", "TOT") ; ("TGT@VIOL_identityOfY", "UNI") ; ("TGT@VIOL_identityOfY", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_identityOfY", "identity of VIOL_identityOfY") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_identityOfY", "term of identity of VIOL_identityOfY") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_identityOfY", "[VIOL_identityOfY*VIOL_identityOfY]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_identityOfY*VIOL_identityOfY]", "VIOL_identityOfY") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_identityOfY*VIOL_identityOfY]", "VIOL_identityOfY") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfY", "VIOL_identityOfY") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfY", "Violation") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_identityOfY", "Y") ; ("TGT@VIOL_identityOfY", "Z") ]
+ENDCONTEXT

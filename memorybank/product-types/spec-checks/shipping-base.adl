@@ -1,0 +1,40 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Not checked by itself: the invariant RULE complete : ordered |- delivered, with signature [Order*Product],
+-- and its violation type without the targets of SRC and TGT.
+INCLUDE "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
+
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("complete", "ordered |- delivered") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("ordered |- delivered", "[Order*Product]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Order*Product]", "Order") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Order*Product]", "Product") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("complete", "VIOL_complete") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_complete", "SRC@VIOL_complete") ; ("VIOL_complete", "TGT@VIOL_complete") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("SRC@VIOL_complete", "SRC") ; ("TGT@VIOL_complete", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_complete", "VIOL_complete") ; ("TGT@VIOL_complete", "VIOL_complete") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("SRC@VIOL_complete", "UNI") ; ("SRC@VIOL_complete", "TOT") ; ("TGT@VIOL_complete", "UNI") ; ("TGT@VIOL_complete", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_complete", "identity of VIOL_complete") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_complete", "term of identity of VIOL_complete") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_complete", "[VIOL_complete*VIOL_complete]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_complete*VIOL_complete]", "VIOL_complete") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_complete*VIOL_complete]", "VIOL_complete") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_complete", "VIOL_complete") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_complete", "Violation") ]
+ENDCONTEXT

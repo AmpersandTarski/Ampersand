@@ -1,6 +1,6 @@
 CONTEXT FormalAmpersand IN ENGLISH
 -- Not checked by itself: the rule approved of Purchases.adl with its violation type and SIGNAL approved TO SRC;department;head,
--- without the targets of SRC and TGT and without the target of the term after TO. Every other file about Purchases adds those.
+-- without the targets of SRC and TGT and without the source and the target of the term after TO. Every other file about Purchases adds those.
 INCLUDE "../../../AmpersandData/FormalAmpersand/ProductTypes.adl"
 
 POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
@@ -8,7 +8,7 @@ POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term]
 POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
   [ ("I[Request] |- approvedBy;approvedBy~", "[Request*Request]") ; ("SRC;department;head", "[VIOL_approved*Actor]") ]
 POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
-  [ ("[Request*Request]", "Request") ; ("[VIOL_approved*Actor]", "VIOL_approved") ]
+  [ ("[Request*Request]", "Request") ]
 POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
   [ ("[Request*Request]", "Request") ]
 POPULATION FormalAmpersand.propertyRule[FormalAmpersand.Relation*FormalAmpersand.PropertyRule] CONTAINS
@@ -23,8 +23,6 @@ POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptN
   [ ("Actor", "Actor") ; ("Role", "Role") ]
 POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
   [ ("approved", "VIOL_approved") ]
-POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
-  [ ("VIOL_approved", "VIOL_approved") ]
 POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
   [ ("VIOL_approved", "SRC@VIOL_approved") ; ("VIOL_approved", "TGT@VIOL_approved") ]
 POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
@@ -45,6 +43,8 @@ POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept
   [ ("[VIOL_approved*VIOL_approved]", "VIOL_approved") ]
 POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
   [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_approved", "VIOL_approved") ]
 POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
   [ ("VIOL_approved", "Violation") ]
 ENDCONTEXT

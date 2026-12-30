@@ -1,0 +1,11 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by PlacementSource: the term after TO starts at Request instead of the violation type of the rule.
+INCLUDE "purchases-base.adl"
+
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_approved", "Request") ; ("TGT@VIOL_approved", "Request") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "Actor") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "Request") ]
+ENDCONTEXT

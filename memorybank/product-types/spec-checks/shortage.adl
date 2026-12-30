@@ -27,8 +27,6 @@ POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept
   [ ("[Shortage*Shortage]", "Shortage") ]
 POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
   [ ("identity of Shortage", "VIOL_identityOfShortage") ]
-POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
-  [ ("VIOL_identityOfShortage", "VIOL_identityOfShortage") ]
 POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
   [ ("VIOL_identityOfShortage", "SRC@VIOL_identityOfShortage") ; ("VIOL_identityOfShortage", "TGT@VIOL_identityOfShortage") ]
 POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
@@ -49,6 +47,8 @@ POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept
   [ ("[VIOL_identityOfShortage*VIOL_identityOfShortage]", "VIOL_identityOfShortage") ]
 POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
   [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfShortage", "VIOL_identityOfShortage") ]
 POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
   [ ("VIOL_identityOfShortage", "Violation") ]
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS

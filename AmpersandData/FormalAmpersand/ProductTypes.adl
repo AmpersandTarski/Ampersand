@@ -11,12 +11,13 @@ CONTEXT FormalAmpersand IN ENGLISH
 --
 -- This file can be checked on its own. For that purpose it repeats the declarations it borrows
 -- from Concepts.adl, Contexts.adl, Generics.adl, Relations.adl, Rules.adl and Terms.adl, in the same wording.
--- Populations that satisfy and that violate the rules are in memorybank/product-types/spec-checks/.
+-- Populations that satisfy the rules, and for every rule a population that violates it, are in memorybank/product-types/spec-checks/.
 --
 -- FormalAmpersand describes scripts, not populations.
 -- A law about the atoms of a product type, such as "a component is univalent", therefore appears here
 -- as a statement about the script: "a component has the property UNI".
--- The laws about the atoms themselves are a claim of the proof track (docs/proofs/README.md).
+-- The laws about the atoms themselves become a claim of the proof track (docs/proofs/README.md),
+-- which gets its number when the compiler is built.
 
 PURPOSE CONTEXT FormalAmpersand
 {+A relation in Ampersand is binary.
@@ -174,6 +175,10 @@ PATTERN FormalAmpersand.ViolationTypes
              ;(I /\ FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName];"Violation";FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName]~)
              ;FormalAmpersand.isa~
     MEANING "Every violation type is a specialisation of the concept Violation of the prelude, so the relations of Violation apply to the violations of every rule."
+    -- OPEN: the name of the concepts of the prelude. This rule and PlacementTarget find them by the names Violation and Actor.
+    -- The meatgrinder writes the full name of a concept in name[Concept*ConceptName] (Transformers.hs),
+    -- so if the prelude declares them as PrototypeContext.Violation and PrototypeContext.Actor, both rules need that name.
+    -- A script that declares a concept Actor of its own means the concept of the prelude, which suggests names without a prefix.
 
     RELATION FormalAmpersand.populates[FormalAmpersand.Rule*FormalAmpersand.Concept]
     MEANING "A rule that the compiler adds to keep the population of a violation type equal to the violations of the rule of that type."

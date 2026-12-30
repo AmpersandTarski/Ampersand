@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by TGTOnTarget: TGT of VIOL_complete gives an Order, and the target of the rule is Product.
+INCLUDE "shipping-base.adl"
+
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_complete", "Order") ; ("TGT@VIOL_complete", "Order") ]
+ENDCONTEXT

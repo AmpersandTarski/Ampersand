@@ -4,6 +4,8 @@ INCLUDE "purchases-base.adl"
 
 POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
   [ ("SRC@VIOL_approved", "Request") ; ("TGT@VIOL_approved", "Request") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "VIOL_approved") ]
 POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
   [ ("[VIOL_approved*Actor]", "Role") ]
 ENDCONTEXT

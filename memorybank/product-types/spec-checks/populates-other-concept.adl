@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by PopulatesViolationTypes: a rule populates Request, which is not a violation type.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.populates[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("insert VIOL_approved", "Request") ]
+ENDCONTEXT
