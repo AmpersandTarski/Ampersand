@@ -645,8 +645,12 @@ and for a default view that shows an atom as `(a, b)`.
 4. `CONCEPT T ()` has one atom at most, and it is not `ONE`.
    Stef on 30 December 2026: "Het atoom ONE heeft concept ONE en ONE is nergens een sub- of supertype van."
    The rule `V[T*T] |- I[T]` says what an identity over no components says.
-5. Rejected: a product type as a type constructor in a signature, such as `r[A*B*C]`.
-   Every term would then need a rule for relations of three or more places, and relation algebra has none.
+5. Rejected: relations of three or more places, such as `RELATION r[A*B*C]`.
+   Every operator of the algebra is binary, so such a relation asks for new operators and a new type checker,
+   and a concept with a relation for every place gives the same with the operators that exist.
+6. Rejected: no new declaration, with a compiler that recognises a product type by its `IDENT`.
+   A reader cannot tell from the script whether an identity is a product type, and Stef on 27 December 2026 chose the declaration of its own.
+   Rejected as well: a keyword `PRODUCT` or `RECORD`. A product type is a concept, and the extension of `CONCEPT` says so.
 
 *Impact on the specification:* the syntax is in `pConceptDef` in `Ampersand.Input.ADL1.Parser`, and `Ampersand.Core.ProductTypes` writes what the declaration stands for.
 `AmpersandData/FormalAmpersand/ProductTypes.adl` specifies it with `isProductType`, `component`, `sequenceNr` and `identity`, and the round trip restores the declaration.
@@ -733,6 +737,7 @@ A rule has one statement with a term, and a rule with such a statement has a rol
    There the words stay keywords, so `SRC SRC;amount` shows the amount of the request of a violation.
 3. The name `VIOL_r` needs an underscore in a name, which v5.5.0 forbade because the generated document printed it as a subscript (issue #1589).
    The document escapes it now, so the reason for the restriction is gone. A name does not start with an underscore.
+   The session of 30 December 2026 lifted the restriction during the build; Stef has not decided on it.
 4. Stef on 30 December 2026: "Ik denk dat het keyword SIGNAL nog beter is in plaats van MAINTAIN. Omdat die de betekenis beter beschrijft en dus leesbaardere code oplevert."
    `ROLE R MAINTAINS r` stays, and `TO` after `MAINTAINS`, as v6.7 wrote it, is a syntax error whose message names the new statement.
    `SIGNAL` and `TO` are read by their position, so the language has no new reserved word.
@@ -753,7 +758,7 @@ A rule has one statement with a term, and a rule with such a statement has a rol
 A script with actors that was written for v6.7 does not compile until it is rewritten, and an application of it is installed again, because its tables have other names.
 
 **The compiler adds the concepts, relations and rules of actors as script text, and only to a script that uses them.**
-*DC-30 · decided · 2026-12-11 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+*DC-30 · decided for a script without actors on 2026-12-11; which script uses actors is provisional, taken by the AI agent during the build · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
 
 A script uses actors when it writes `SIGNAL r TO <term>` or `RECORDS`, or names the concept `Actor`, `Violation` or the violation type of a rule that a role maintains.
 Such a script has, for every such rule, the concept `VIOL_r` with `SRC` and `TGT`,
@@ -771,6 +776,11 @@ Any other script stays as it is.
    The relaxed invariants of a migration are made the same way (`hardenRelaxedInvariants`).
 3. A script that uses none of this keeps its meaning and its cost.
    Stef on 11 December 2026: "Een script dat geen actoren specificeert moet draaien als vanouds. Elke gebruiker ziet alles."
+   On 16 December 2026 he chose that actors apply per rule: only a rule with a term is placed with actors, and `RECORDS` switches nothing on.
+   What a user sees follows that choice: a violation of a rule without a term lies with its role (DC-29), so every user in the role sees it.
+   The cost does not: in a script that uses actors every rule that a role maintains has a violation type and the rules that keep it, also a rule without a term,
+   and `RECORDS` alone makes a script use actors. The session of 30 December 2026 built it so,
+   because `Violation` and `liesWith` then range over the violations of every such rule; Stef has not decided on it.
    The rules of the additions are evaluated at every transaction, and their cost grows with the number of open violations:
    with 4,000 open violations of two rules a new request takes 0.27 s with actors and 0.04 s without, and installing takes 19 s against 5 s
    (measured with v6.7.0; the measurements are in `memorybank/actors-transaction-time/` of the prototype framework).
@@ -808,4 +818,5 @@ in proportion to that number.
 6. A warning for a context name that is covered by an alias and never used.
 7. Whether an invariant and a rule of the ExecEngine get a violation type, as `ViolationTypes.adl` in FormalAmpersand specifies it.
    Their violations exist within a transaction only, so the runtime of the prototype framework makes those atoms; v7.0.0 has a violation type for a rule that a role maintains.
-8. Whether `SIGNAL r TO <term>` needs a role that maintains `r`, as DC-32 has it for now.
+8. Whether `SIGNAL r TO <term>` needs a role that maintains `r`, and whether a name may contain an underscore, as DC-32 has them for now.
+9. Whether `RECORDS` alone makes a script use actors, and whether a rule without a term has a violation type in such a script, as DC-30 has them for now.
