@@ -481,6 +481,10 @@ pCtx2aCtx'
         $ [NamedStatement (name r) (origin r) | r <- p_rules <> concatMap pt_rls p_patterns]
         <> [NamedStatement (identityRuleName (name k)) (origin k) | k <- p_identdefs <> concatMap pt_ids p_patterns]
       uniqueNames "identity definition" $ p_identdefs <> concatMap pt_ids p_patterns
+      noAtomSeparatorInConceptNames
+        $ [(name cd, origin cd) | cd <- p_conceptdefs <> concatMap pt_cds p_patterns]
+        <> [(name c, origin d) | d <- p_relations <> concatMap pt_dcs p_patterns, c@PCpt {} <- [pSrc (dec_sign d), pTgt (dec_sign d)]]
+        <> [(name c, origin g) | g <- p_gens <> concatMap pt_gns p_patterns, c@PCpt {} <- specific g : NE.toList (generics g)]
       uniqueNames "view definition" $ p_viewdefs <> concatMap pt_vds p_patterns
       uniqueNames "interface" p_interfaces
       uniqueNames "ENFORCE statement" [NamedStatement nm (origin enf) | enf <- p_enfs <> concatMap pt_enfs p_patterns, Just nm <- [penfNm enf]]

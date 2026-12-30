@@ -77,6 +77,7 @@ module Ampersand.Input.ADL1.CtxError
     unexpectedType,
     uniqueLabels,
     uniqueNames,
+    noAtomSeparatorInConceptNames,
     whenCheckedM,
   )
 where
@@ -100,6 +101,7 @@ import Ampersand.Core.ShowPStruct
 import Ampersand.Input.ADL1.FilePos ()
 import Ampersand.Input.ADL1.LexerMessage
 import Data.Typeable
+import qualified RIO.List as L
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Text as T
 
@@ -255,6 +257,29 @@ instance GetOneGuarded Expression (P_NamedRel, (Maybe A_Concept, Maybe A_Concept
         where
           showC Nothing = "???"
           showC (Just tp) = showA tp
+
+-- | The ExecEngine of the prototype framework reads @_AND@ in the argument of a function as the separator between two atoms,
+--   and an atom that the prototype makes has the name of its concept in front.
+--   An atom of a concept with @_AND@ in its name would be read as two atoms, so every transaction that makes one is rolled back.
+--   A name may contain an underscore since Ampersand 7, so the compiler refuses such a concept name.
+--   The restriction goes when the framework no longer splits on @_AND@ (AmpersandTarski/prototype#633).
+--   The violation type of a rule @r@ is the concept @VIOL_r@, so this also holds for a rule whose name starts with @AND@.
+noAtomSeparatorInConceptNames :: [(Name, Origin)] -> Guarded ()
+noAtomSeparatorInConceptNames named =
+  case L.nubBy ((==) `on` fst) [(nm, orig) | (nm, orig) <- named, "_AND" `T.isInfixOf` fullName nm] of
+    [] -> pure ()
+    e : es -> Errors (fmap err (e NE.:| es))
+  where
+    err (nm, orig) =
+      CTXE orig
+        $ "The concept "
+        <> fullName nm
+        <> " has _AND in its name, which the ExecEngine of the prototype reads as the separator between two atoms."
+        <> "\n  An atom has the name of its concept in front, so the prototype would read an atom of this concept as two atoms."
+        <> ( if "VIOL_AND" `T.isPrefixOf` localNameOf nm
+               then "\n  This concept is the violation type of the rule " <> T.drop 5 (localNameOf nm) <> ": give that rule a name that does not start with AND."
+               else "\n  Give the concept another name."
+           )
 
 -- | Rules, identity statements, view definitions, interfaces, and box labels
 --   need unique names.

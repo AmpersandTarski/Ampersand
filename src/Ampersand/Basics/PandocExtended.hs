@@ -4,6 +4,7 @@ module Ampersand.Basics.PandocExtended
   ( PandocFormat (..),
     Markup (..),
     markup2Markdown,
+    markup2Plain,
     string2Blocks,
     markup2PlainText,
   )
@@ -40,6 +41,17 @@ markup2Markdown = blocks2String . amPandoc
     blocks2String :: Blocks -> Text
     blocks2String ec =
       case runPure $ writeMarkdown def (Pandoc nullMeta (toList ec)) of
+        Left pandocError -> fatal $ "Pandoc error: " <> tshow pandocError
+        Right txt -> txt
+
+-- | The text of a markup without markup, for a reader that shows it as it is.
+--   Markdown puts a backslash before an underscore, a bracket or an asterisk, which such a reader would show.
+markup2Plain :: Markup -> Text
+markup2Plain = blocks2String . amPandoc
+  where
+    blocks2String :: Blocks -> Text
+    blocks2String ec =
+      case runPure $ writePlain def (Pandoc nullMeta (toList ec)) of
         Left pandocError -> fatal $ "Pandoc error: " <> tshow pandocError
         Right txt -> txt
 
