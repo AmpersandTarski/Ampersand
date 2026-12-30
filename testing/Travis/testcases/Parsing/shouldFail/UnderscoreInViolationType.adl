@@ -1,0 +1,5 @@
+CONTEXT UnderscoreInViolationType IN ENGLISH
+-- The violation type of a rule approved is VIOL_approved: one underscore, right after VIOL.
+-- A second underscore makes it a name that no script writes.
+RELATION urgent[VIOL_approved_twice*VIOL_approved_twice] [PROP]
+ENDCONTEXT

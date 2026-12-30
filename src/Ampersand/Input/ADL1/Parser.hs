@@ -132,7 +132,7 @@ pNameWithoutLabel typ
     deprecatedParser = do
       orig <- currPos
       txt <- pDoubleQuotedString1
-      case try2Name typ (text1ToText txt) of
+      case try2ScriptName typ (text1ToText txt) of
         Left _ -> pName typ <?> "A valid (unquoted!) " <> show typ
         Right (nm, lbl) -> do
           addParserWarning orig $ mkWarnText typ txt nm lbl
@@ -158,7 +158,7 @@ pNameWithOptionalLabelChecked check typ = properParser <|> deprecatedParser
     deprecatedParser = do
       orig <- currPos
       txt <- pDoubleQuotedString1
-      case try2Name typ (text1ToText txt) of
+      case try2ScriptName typ (text1ToText txt) of
         Left _ -> properParser <?> "A valid (unquoted!) " <> show typ
         Right (nm, lbl) -> do
           addParserWarning orig $ mkWarnText typ txt nm lbl
@@ -377,7 +377,9 @@ pInclusion = do
         isWord t = if text1ToText t == w then pure () else fail (T.unpack w <> " expected")
     toNamePart :: Text1 -> AmpParser NamePart
     toNamePart t = case try2Namepart (text1ToText t) of
-      Right np -> pure np
+      Right np
+        | T.any (== '_') (text1ToText t) -> fail . T.unpack . underscoreMessage . text1ToText $ t
+        | otherwise -> pure np
       _ -> fail ("The alias " <> T.unpack (text1ToText t) <> " is not a valid name.")
 
 --- LanguageRef ::= 'IN' ('DUTCH' | 'ENGLISH')
