@@ -546,6 +546,51 @@ CONCEPT Criterion "A criterion is a standard on which a judgment or decision may
 - The description will be printed in the functional specification, so please check that your definition is a complete sentence.
 - Concepts need not be defined. If you use a concept without a definition, Ampersand defines it for you \(regardless of whether you defined it or not\).
 
+#### Product types {#product-types}
+
+A concept statement with a list of components declares a product type:
+a concept of which every atom stands for a row of values, one for each component.
+The guide [Facts about more than two things](../guides/product-types.md) introduces product types with examples.
+
+```text
+CONCEPT <Uppercase identifier> <label>? ( <components>? ) <String>? <String>?
+<components> ::= <component> ( , <component> )*
+<component>  ::= <Lowercase identifier> : <Concept>
+```
+
+The list of components stands between the name, with its optional label, and the definition.
+With a list of components the definition is optional.
+
+A component `a : A` of a product type `T` is the relation `a[T*A]`, which is univalent and total.
+Two atoms of `T` with the same value in every component are the same atom.
+The statement
+
+```text
+CONCEPT T (a : A, b : B) "definition"
+```
+
+means precisely
+
+```text
+CONCEPT T "definition"
+RELATION a[T*A] [UNI,TOT]
+RELATION b[T*B] [UNI,TOT]
+IDENT T : T (a, b)
+VIEW T : T (TXT "(", a, TXT ", ", b, TXT ")")
+```
+
+and in the database of the application a unique index on the components of `T`.
+An atom of a product type has a key that the application generates, like an atom of a concept that is represented as `OBJECT`.
+
+- The components of one product type have different names. Two components may have the same concept, as in `CONCEPT Move (from : Square, to : Square)`.
+- A relation of `T` that the list does not name is an ordinary relation. It plays no part in the identity of an atom of `T`.
+- The concept of a component may be a product type itself.
+- A product type with one component, `CONCEPT Badge (holder : Person)`, has at most one atom for each atom of that component.
+- A product type without components, `CONCEPT X ()`, has at most one atom, because any two atoms of `X` have the same value in every component.
+  That atom is an atom of `X`; it is not the atom of `ONE`.
+- `CONCEPT X`, without a list, is an ordinary concept. The parentheses make the difference.
+- A script that contains the five statements above instead of the list of components is valid, and `T` is then an ordinary concept with an identity: the database has no unique index for it.
+
 ## The CLASSIFY statement
 
 #### Purpose
@@ -845,6 +890,25 @@ The first prints the project's ID, the second the project's name using the relat
 `VIOLATION ( TXT "Project ", SRC I, TXT " does not have a projectleader")`
 
 `VIOLATION ( TXT "Project ", SRC projectName, TXT " does not have a projectleader")`
+
+#### The violation type of a rule {#violation-types}
+
+A violation of a rule is a pair of atoms.
+Every rule `r` defines a [product type](#product-types) `VIOL_r`, the violation type of `r`, of which the atoms are the violations of `r`.
+For a rule `r` of which the term has the signature `[A*B]`, the script contains without stating it:
+
+```text
+CONCEPT VIOL_r (SRC : A, TGT : B)
+CLASSIFY VIOL_r ISA Violation
+```
+
+- `SRC` gives the left atom of a violation and `TGT` the right atom. Both are reserved words that a script uses as the name of a relation: `SRC[VIOL_r*A]` and `TGT[VIOL_r*B]`.
+- The population of `VIOL_r` is the set of violations of `r`: `SRC~;TGT` equals the violations of `r`, and every violation has one atom. The application keeps it so; a user does not create or delete an atom of a violation type.
+- `Violation` is a concept that Ampersand defines. Its relations, which [Actors and violations](./actors-and-violations.md) describes, apply to the violations of every rule.
+- Every rule has a violation type: an invariant, a rule that a role maintains, and a rule that the ExecEngine restores. A violation of an invariant exists within the transaction that causes it, which the application refuses. A violation of a rule of the ExecEngine exists until the ExecEngine has restored the rule.
+- The rules that a violation type brings along have no violation type themselves: the properties `UNI` and `TOT` of `SRC` and `TGT`, the identity of `VIOL_r`, and the rules by which the application keeps its population.
+- A script that declares a concept `VIOL_r` itself refers to the violation type of `r`. The compiler warns that this concept holds the violations of `r`.
+- A rule without a name has a name that the compiler generates, and so has a property of a relation, such as `UNI`. A script cannot refer to the violation type of such a rule by its name.
 
 #### ROLE MAINTAINS
 

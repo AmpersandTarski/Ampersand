@@ -137,6 +137,11 @@ module.exports = {
             id: 'ampersand/guides/systems-of-contexts'
         },
         {
+            label: 'Product types',
+            type: 'doc',
+            id: 'ampersand/guides/product-types'
+        },
+        {
             label: 'Actors and work baskets',
             type: 'doc',
             id: 'ampersand/guides/actors-and-work-baskets'
