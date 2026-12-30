@@ -2,12 +2,12 @@
 {-# LANGUAGE DeriveTraversable #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE TupleSections #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Use catMaybes" #-}
 {-# HLINT ignore "Eta reduce" #-}
--- {-# LANGUAGE TupleSections #-}
 
 module Ampersand.ADL1.P2A_Converters
   ( pCtx2aCtx,
@@ -2586,10 +2586,10 @@ pConcDef2aConcDef ::
 pConcDef2aConcDef pCpt2aCpt defLanguage defFormat pCd =
   do
     cpt <- pCpt2aCpt (origin pCd) (PCpt {p_cptnm = name pCd})
-    case NE.nonEmpty [NE.head cl | cl <- eqCl id (map name (fromMaybe [] (cdcomps pCd))), length cl > 1] of
-      Nothing -> pure ()
-      Just nms -> mkDuplicateComponentError (origin pCd) (name pCd) nms
-    comps <- traverse (traverse (\c -> (\tgt -> (origin c, name c, tgt)) <$> pCpt2aCpt (origin c) (cmp_target c))) (cdcomps pCd)
+    for_
+      (NE.nonEmpty [NE.head cl | cl <- eqCl id (maybe [] (map name) (cdcomps pCd)), length cl > 1])
+      (mkDuplicateComponentError (origin pCd) (name pCd))
+    comps <- traverse (traverse (\c -> (origin c,name c,) <$> pCpt2aCpt (origin c) (cmp_target c))) (cdcomps pCd)
     return
       $ AConceptDef
         { pos = origin pCd,

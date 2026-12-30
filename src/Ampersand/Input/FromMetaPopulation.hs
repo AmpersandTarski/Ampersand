@@ -192,7 +192,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
           -- The definition that holds the list of components has the place of the identity rule of the product type.
           definitions = L.sort [d | (d, c) <- pairs "concept" "ConceptDef" "Concept", c == cpt]
           identityOrigin = one "identity" "Concept" "Rule" cpt >>= one "origin" "Rule" "Origin"
-          holder = case [d | d <- definitions, isJust identityOrigin, one "origin" "ConceptDef" "Origin" d == identityOrigin] of
+          holder = case [d | isJust identityOrigin, d <- definitions, one "origin" "ConceptDef" "Origin" d == identityOrigin] of
             d : _ -> Just d
             [] -> listToMaybe definitions
           place :: Text -> Int

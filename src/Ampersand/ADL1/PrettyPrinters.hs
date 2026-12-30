@@ -360,7 +360,7 @@ instance Pretty PConceptDef where
   pretty (PConceptDef _ nm lbl def mean _ comps) -- from, the argument before the components, is not used in the parser
     =
     text "CONCEPT" <~> nm <~> lbl
-      <+> maybe empty (\cs -> parens (commas (map pretty cs))) comps
+      <+> maybe empty (parens . commas . map pretty) comps
       <+> definition
         <+\> perline mean
     where
