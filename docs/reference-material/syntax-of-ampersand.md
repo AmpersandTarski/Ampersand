@@ -909,7 +909,9 @@ CLASSIFY VIOL_r ISA Violation
 - A script that declares a concept `VIOL_r` itself refers to the violation type of `r`. A declaration with the components `SRC` and `TGT` states what the script contains already. For a declaration without components the compiler warns that this concept holds the violations of `r`.
 - A rule that a role maintains has a name, so its violation type has one too.
   That name does not start with `AND`: the violation type of a rule `ANDgate` would be `VIOL_ANDgate`,
-  and [the name of a concept does not contain `_AND`](./how-to-read-syntax-statements.md).
+  and the ExecEngine of a prototype reads `_AND` as the separator between two atoms,
+  while an atom that the prototype makes has the name of its concept in front.
+- The name of a violation type is the only [name with an underscore](./how-to-read-syntax-statements.md#symbols) that a script writes.
 
 #### ROLE MAINTAINS
 
