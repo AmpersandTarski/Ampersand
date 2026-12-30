@@ -741,11 +741,16 @@ A rule has one statement with a term, and a rule with such a statement has a rol
    Stef on 16 December 2026: "Wat is hun signatuur? (Hoe ga je bijvoorbeeld om met `"Request" : src` in een INTERFACE definitie?)"
 2. `SRC` and `TGT` are the names of the components because a `VIEW` and a `VIOLATION` statement use those words for the same atoms.
    There the words stay keywords, so `SRC SRC;amount` shows the amount of the request of a violation.
-3. The name `VIOL_r` needs an underscore in a name, which v5.5.0 forbade because the generated document printed it as a subscript (issue #1589).
-   The document escapes it now, so the reason for the restriction is gone. A name does not start with an underscore.
-   The session of 30 December 2026 lifted the restriction during the build; Stef has not decided on it.
-   A concept has no `_AND` in its name, because the ExecEngine of the prototype framework reads `_AND` as the separator between two atoms
-   and an atom has the name of its concept in front; a rule `ANDgate` with the violation type `VIOL_ANDgate` rolled back every transaction that broke it.
+3. A name in a script holds no underscore, as since v5.5.0 (issue #1589), and the violation type `VIOL_r` is the one exception:
+   one underscore, right after `VIOL`, in the name of a concept.
+   Stef on 30 December 2026: "De naam van een concept mag geen underscore bevatten", and, asked what that means for the violation type,
+   "Ik kies lezing 1: VIOL_approved blijft de enige uitzondering."
+   The parser refuses any other underscore with a message that names the exception.
+   A name that the compiler makes may hold an underscore, such as `identity_Key` for the rule of `IDENT Key`; no script writes such a name.
+   Rejected: an underscore in every name, which v7.0.0 allowed because the generated document escapes it now, and a violation type without an underscore, such as `VIOLapproved`.
+   The violation type of a rule `ANDgate` is `VIOL_ANDgate`, which has `_AND` in its name.
+   The ExecEngine of the prototype framework reads `_AND` as the separator between two atoms, and an atom has the name of its concept in front,
+   so the prototype rolled back every transaction that broke such a rule.
    So a rule that a role maintains in a script with actors has a name that does not start with `AND`.
    The restriction goes when the framework no longer splits on `_AND` (prototype#633).
 4. Stef on 30 December 2026: "Ik denk dat het keyword SIGNAL nog beter is in plaats van MAINTAIN. Omdat die de betekenis beter beschrijft en dus leesbaardere code oplevert."
@@ -828,5 +833,5 @@ in proportion to that number.
 6. A warning for a context name that is covered by an alias and never used.
 7. Whether an invariant and a rule of the ExecEngine get a violation type, as `ViolationTypes.adl` in FormalAmpersand specifies it.
    Their violations exist within a transaction only, so the runtime of the prototype framework makes those atoms; v7.0.0 has a violation type for a rule that a role maintains.
-8. Whether `SIGNAL r TO <term>` needs a role that maintains `r`, and whether a name may contain an underscore, as DC-32 has them for now.
+8. Whether `SIGNAL r TO <term>` needs a role that maintains `r`, as DC-32 has it for now.
 9. Whether `RECORDS` alone makes a script use actors, and whether a rule without a term has a violation type in such a script, as DC-30 has them for now.

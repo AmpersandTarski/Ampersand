@@ -261,9 +261,9 @@ instance GetOneGuarded Expression (P_NamedRel, (Maybe A_Concept, Maybe A_Concept
 -- | The ExecEngine of the prototype framework reads @_AND@ in the argument of a function as the separator between two atoms,
 --   and an atom that the prototype makes has the name of its concept in front.
 --   An atom of a concept with @_AND@ in its name would be read as two atoms, so every transaction that makes one is rolled back.
---   A name may contain an underscore since Ampersand 7, so the compiler refuses such a concept name.
+--   The violation type of a rule @r@ is the concept @VIOL_r@, the one name with an underscore that a script writes
+--   ('Ampersand.Basics.Name.isScriptName'), so the compiler refuses a rule with a violation type whose name starts with @AND@.
 --   The restriction goes when the framework no longer splits on @_AND@ (AmpersandTarski/prototype#633).
---   The violation type of a rule @r@ is the concept @VIOL_r@, so this also holds for a rule whose name starts with @AND@.
 noAtomSeparatorInConceptNames :: [(Name, Origin)] -> Guarded ()
 noAtomSeparatorInConceptNames named =
   case L.nubBy ((==) `on` fst) [(nm, orig) | (nm, orig) <- named, "_AND" `T.isInfixOf` fullName nm] of

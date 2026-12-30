@@ -1,0 +1,4 @@
+CONTEXT UnderscoreInRelationName IN ENGLISH
+-- A name in a script holds no underscore.
+RELATION order_line[Order*Line] [UNI]
+ENDCONTEXT

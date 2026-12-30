@@ -1,0 +1,5 @@
+CONTEXT UnderscoreInConceptName IN ENGLISH
+-- A name in a script holds no underscore.
+-- The one exception is the violation type of a rule, such as VIOL_approved for a rule approved.
+RELATION part[Order_Line*Order] [UNI]
+ENDCONTEXT
