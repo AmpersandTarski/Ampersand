@@ -1,0 +1,7 @@
+CONTEXT IdentityRuleName
+-- An identity stands for a rule: IDENT Key stands for the rule identity_Key.
+-- A script that has a rule with that name as well, names two rules alike, so the compiler refuses it.
+RELATION name[Person*Name] [UNI]
+IDENT Key : Person(name)
+RULE identity_Key : I[Person] |- name;name~
+ENDCONTEXT

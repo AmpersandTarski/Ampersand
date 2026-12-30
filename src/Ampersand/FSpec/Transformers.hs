@@ -9,6 +9,8 @@ module Ampersand.FSpec.Transformers
     Transformer (..),
     PopAtom (..),
     instances,
+    identityRuleOf,
+    productTypesOf,
   )
 where
 
@@ -130,6 +132,14 @@ withSortKeys ts =
     origins = [(txt, readOrigin txt) | txt <- L.nub [txt | t <- ts, tTrg t == originConcept, PPair _ _ (ScriptString _ txt) <- tPairs t]]
 
 -- | The product types of a script: every concept that a CONCEPT statement gives a list of components, with that list.
+-- | The rule that says that two atoms of a product type with the same components are the same atom:
+--   the rule of its identity, or, for a product type without components, the rule that it has one atom at most.
+identityRuleOf :: A_Context -> AConceptDef -> [(Origin, Name, A_Concept)] -> [Rule]
+identityRuleOf ctx cd comps =
+  if null comps
+    then [r | r <- Set.elems (udefrules ctx), fullName r == fullName cd, origin r == origin cd]
+    else [ruleFromIdentity idf | idf <- identities ctx, idCpt idf == acdcpt cd, origin idf == origin cd]
+
 productTypesOf :: FSpec -> [(AConceptDef, [(Origin, Name, A_Concept)])]
 productTypesOf fSpec = L.nubBy ((==) `on` (acdcpt . fst)) [(cd, comps) | cd <- conceptDefs fSpec, Just comps <- [acdcomps cd]]
 
@@ -411,10 +421,7 @@ transformersFormalAmpersand' fSpec =
         [ (dirtyId' (acdcpt cd), dirtyId' rul)
           | (cd, comps) <- productTypesOf fSpec,
             ctx :: A_Context <- instanceList fSpec,
-            rul <-
-              if null comps
-                then [r | r <- Set.elems (udefrules ctx), fullName r == fullName cd, origin r == origin cd]
-                else [ruleFromIdentity idf | idf <- identities ctx, idCpt idf == acdcpt cd, origin idf == origin cd]
+            rul <- identityRuleOf ctx cd comps
         ]
       ),
       ( "FormalAmpersand.identityRules",

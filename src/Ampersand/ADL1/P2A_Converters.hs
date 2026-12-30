@@ -476,11 +476,14 @@ pCtx2aCtx'
       conceptDefsOutPats <- allConceptDefsOutPats contextInfo
       allConceptDefs' <- allConceptDefs contextInfo
       --  uniqueNames "pattern" p_patterns   -- Unclear why this restriction was in place. So I removed it
-      uniqueNames "rule" $ p_rules <> concatMap pt_rls p_patterns
+      -- An identity stands for a rule, so the name of that rule is taken as well.
+      uniqueNames "rule"
+        $ [NamedStatement (name r) (origin r) | r <- p_rules <> concatMap pt_rls p_patterns]
+        <> [NamedStatement (identityRuleName (name k)) (origin k) | k <- p_identdefs <> concatMap pt_ids p_patterns]
       uniqueNames "identity definition" $ p_identdefs <> concatMap pt_ids p_patterns
       uniqueNames "view definition" $ p_viewdefs <> concatMap pt_vds p_patterns
       uniqueNames "interface" p_interfaces
-      uniqueNames "ENFORCE statement" [NamedEnforce nm (origin enf) | enf <- p_enfs <> concatMap pt_enfs p_patterns, Just nm <- [penfNm enf]]
+      uniqueNames "ENFORCE statement" [NamedStatement nm (origin enf) | enf <- p_enfs <> concatMap pt_enfs p_patterns, Just nm <- [penfNm enf]]
       let actx =
             --  trace ("\n🔍 DEBUG allAConcepts created. Count: " <> tshow (length allAConcepts) <>
             --            "\n  Concepts with their aliases:" <>
@@ -1526,14 +1529,15 @@ pCtx2aCtx'
       allConceptDefs :: ContextInfo -> Guarded [AConceptDef]
       allConceptDefs ci = traverse (pConcDef2aConcDef (conceptMap ci) deflangCtxt deffrmtCtxt) (p_conceptdefs <> concatMap pt_cds p_patterns)
 
--- | The name of a named ENFORCE statement, with its position, to check that such names are unique.
-data NamedEnforce = NamedEnforce !Name !Origin
+-- | The name that a statement takes, with its position, to check that such names are unique:
+--   the name of a named ENFORCE statement, of a rule, or of the rule that an identity stands for.
+data NamedStatement = NamedStatement !Name !Origin
 
-instance Named NamedEnforce where
-  name (NamedEnforce nm _) = nm
+instance Named NamedStatement where
+  name (NamedStatement nm _) = nm
 
-instance Traced NamedEnforce where
-  origin (NamedEnforce _ orig) = orig
+instance Traced NamedStatement where
+  origin (NamedStatement _ orig) = orig
 
 data OpTree a
   = STbinary (OpTree a) (OpTree a) [a]

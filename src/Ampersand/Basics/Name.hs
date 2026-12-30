@@ -20,6 +20,7 @@ module Ampersand.Basics.Name
     namePartToText1,
     NameSpace,
     NameType (..),
+    identityRuleName,
     isReservedName,
     isReservedNameSpace,
     postpend,
@@ -305,6 +306,12 @@ class (Named a) => Labeled a where
 
 instance Show Label where
   show (Label x) = T.unpack x
+
+-- | The name of the rule that an identity stands for: @IDENT Key : Person(name)@ gives the rule @identity_Key@.
+--   The name does not depend on the place of the statement, so a script gives the same rule name on every machine,
+--   and a runtime finds the rule of an identity by its name.
+identityRuleName :: Name -> Name
+identityRuleName nm = (prependToPlainName "identity_" nm) {nameType = RuleName}
 
 prependToPlainName :: Text -> Name -> Name
 prependToPlainName
