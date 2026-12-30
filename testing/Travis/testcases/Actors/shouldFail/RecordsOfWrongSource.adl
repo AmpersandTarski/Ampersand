@@ -4,10 +4,10 @@ PURPOSE CONTEXT RecordsOfWrongSource
 
 RELATION amount[Request*Amount] [UNI]
 RELATION isApproved[Request*Request] [PROP]
-RELATION approver[Request*ACTOR] [UNI]
+RELATION approver[Request*Actor] [UNI]
 RULE hasAmount : I[Request] |- amount;amount~
 RULE approved : I[Request] |- isApproved
 
-RELATION approvedBy[Request*ACTOR] [UNI] RECORDS I[Amount]
+RELATION approvedBy[Request*Actor] [UNI] RECORDS I[Amount]
 
 ENDCONTEXT

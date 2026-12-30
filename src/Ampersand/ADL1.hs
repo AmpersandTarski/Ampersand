@@ -181,4 +181,5 @@ import Ampersand.Core.ParseTree
     mergeContexts,
     mkPair,
     rolesInRoleTerm,
+    separateSignals,
   )

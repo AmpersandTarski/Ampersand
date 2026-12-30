@@ -454,7 +454,7 @@ pCtx2aCtx'
       placements <-
         traverse
           ( \(rul, t) -> do
-              let violationsOfRule = Prim (Pid (origin t) (PCpt (violationConceptName rul)))
+              let violationsOfRule = Prim (Pid (origin t) (PCpt (violationTypeName rul)))
               typed <- term2Expr env contextInfo Nothing (PCps (origin t) violationsOfRule t)
               pure (rul, case typed of ECps (EDcI _, expr) -> expr; expr -> expr)
           )
@@ -1267,9 +1267,10 @@ pCtx2aCtx'
               { arRole = rol,
                 arRule = rul,
                 arPos = origin prr,
-                arTo = lookup rul placements
+                arTo = lookup rul placements,
+                arSignal = mSignal prr
               }
-            | rol <- NE.toList (mRoles prr),
+            | rol <- mRoles prr,
               rul <- NE.toList (mRules prr)
           ]
 

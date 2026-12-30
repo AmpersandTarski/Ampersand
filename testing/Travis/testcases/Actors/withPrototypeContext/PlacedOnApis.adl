@@ -8,9 +8,10 @@ RELATION expects[Client*PrototypeContext.ConceptName]
 
 RULE servedByApi : expects |- expects;PrototypeContext.ifcConcept~;PrototypeContext.isAPI;PrototypeContext.ifcConcept
 MEANING "Every concept that a client expects is the concept of an API."
-ROLE Integrator MAINTAINS servedByApi TO V[VIOLATION OF servedByApi*ACTOR];"Integration desk"[ACTOR]
+ROLE Integrator MAINTAINS servedByApi
+SIGNAL servedByApi TO V[VIOL_servedByApi*Actor];"Integration desk"[Actor]
 
-POPULATION ACTOR CONTAINS [ "Integration desk" ]
+POPULATION Actor CONTAINS [ "Integration desk" ]
 POPULATION expects CONTAINS [ ("warehouse", "Order") ]
 
 ENDCONTEXT

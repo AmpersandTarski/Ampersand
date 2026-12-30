@@ -567,7 +567,7 @@ statementKeys c =
     <> map classifyKey (ctx_gs c <> concatMap pt_gns (ctx_pats c))
     <> map enforceKey (ctx_enfs c <> concatMap pt_enfs (ctx_pats c))
     <> map purposeKey (ctx_ps c <> concatMap pt_xps (ctx_pats c))
-    <> [roleRuleKey (NE.toList (mRoles rr)) nm | rr <- ctx_rrules c <> concatMap pt_RRuls (ctx_pats c), nm <- NE.toList (mRules rr)]
+    <> [roleRuleKey rr nm | rr <- ctx_rrules c <> concatMap pt_RRuls (ctx_pats c), nm <- NE.toList (mRules rr)]
 
 populationKey :: P_Population -> Text
 populationKey p = case p of
@@ -602,8 +602,8 @@ purposeKey p =
     PRef2Enforce nm -> "ENFORCE " <> fullName nm
     PRef2Role r -> "ROLE " <> fullName r
 
-roleRuleKey :: [Role] -> Name -> Text
-roleRuleKey roles nm = T.unwords ("MAINTAINS" : fullName nm : L.sort (map fullName roles))
+roleRuleKey :: P_RoleRule -> Name -> Text
+roleRuleKey rr nm = T.unwords ((if isJust (mTo rr) then "SIGNAL" else "MAINTAINS") : fullName nm : L.sort (map fullName (mRoles rr)))
 
 conceptKey :: P_Concept -> Text
 conceptKey c = case c of
@@ -723,7 +723,7 @@ traverseNamesWith relRef f ctx =
         <$> thing (ix_name i)
         <*> concept (ix_cpt i)
         <*> traverse termPrim i
-    roleRule rr = (\rules -> rr {mRules = rules}) <$> traverse thing (mRules rr)
+    roleRule rr = (\rules placement -> rr {mRules = rules, mTo = placement}) <$> traverse thing (mRules rr) <*> traverse (traverse termPrim) (mTo rr)
     representation r = (\cpts -> r {reprcpts = cpts}) <$> traverse (conceptAs RepresentUse) (reprcpts r)
     viewDef v =
       (\nm cpt v' -> v' {vd_nm = nm, vd_cpt = cpt})

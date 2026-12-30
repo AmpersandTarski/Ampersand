@@ -46,7 +46,8 @@ aCtx2pCtx ctx =
         ctx_ds = map (withRecords . aRelation2pRelation) . toList . ctxds $ ctx,
         ctx_cs = map aConcDef2pConcDef $ ctxcdsOutPats ctx,
         ctx_ks = map aIdentityDef2pIdentityDef . ctxks $ ctx,
-        ctx_rrules = map aRoleRule2pRoleRule . Set.toList . ctxrrules $ ctx,
+        -- ctxrrules holds the role rules of the patterns as well; each pattern prints its own.
+        ctx_rrules = separateSignals . map aRoleRule2pRoleRule . Set.toList $ ctxrrules ctx Set.\\ udefRoleRules (ctxpats ctx),
         ctx_risas = map aRoleIsa2pRoleIsa . ctxRoleIsas $ ctx,
         ctx_reprs = reprList (ctxInfo ctx),
         ctx_vs = map aViewDef2pViewDef . ctxvs $ ctx,
@@ -104,7 +105,7 @@ aPattern2pPattern pat =
       pt_rls = map aRule2pRule . toList . ptrls $ pat,
       pt_gns = map aClassify2pClassify . ptgns $ pat,
       pt_dcs = map aRelation2pRelation . toList . ptdcs $ pat,
-      pt_RRuls = map aRoleRule2pRoleRule . Set.toList . udefRoleRules $ pat,
+      pt_RRuls = separateSignals . map aRoleRule2pRoleRule . Set.toList . udefRoleRules $ pat,
       pt_RIsas = [], -- the A-structure keeps the ROLE ... ISA ... statements of patterns in the context
       pt_cds = map aConcDef2pConcDef (ptcds pat),
       pt_Reprs = ptrps pat,
@@ -203,9 +204,10 @@ aRoleRule2pRoleRule :: A_RoleRule -> P_RoleRule
 aRoleRule2pRoleRule rr =
   Maintain
     { pos = arPos rr,
-      mRoles = arRole rr NE.:| [],
+      mRoles = [arRole rr],
       mRules = arRule rr NE.:| [],
-      mTo = aExpression2pTermPrim <$> arTo rr
+      mTo = aExpression2pTermPrim <$> arTo rr,
+      mSignal = arSignal rr
     }
 
 aViewDef2pViewDef :: ViewDef -> P_ViewDef
@@ -449,8 +451,8 @@ aAtomValue2pAtomValue val =
     (HugeBinary, _) -> fatal $ tshow (aavtyp val) <> " cannot be represented in P-structure currently."
     (Date, AAVDate {}) -> ScriptString o (showValADL val) -- TODO: Needs rethinking. A string or a double?
     (DateTime, AAVDateTime {}) -> ScriptString o (showValADL val) -- TODO: Needs rethinking. A string or a double?
-    (Integer, AAVInteger {}) -> XlsxDouble o (fromInteger (aavint val))
-    (Float, AAVFloat {}) -> XlsxDouble o (aavflt val)
+    (Integer, AAVInteger {}) -> ScriptInt o (aavint val)
+    (Float, AAVFloat {}) -> ScriptFloat o (aavflt val)
     (Boolean, AAVBoolean {}) -> ComnBool o (aavbool val)
     (Object, AAVString {}) -> ScriptString o (aavtxt val)
     _ -> fatal ("Unexpected combination of value types in aAtomValue2pAtomValue: val=" <> tshow val <> " and type=" <> tshow (aavtyp val))

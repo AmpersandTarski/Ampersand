@@ -104,6 +104,8 @@ pContext =
         <$> pRoleStatement
         <|> Cm
         <$> pServiceRule
+        <|> Cm
+        <$> pSignal
         <|> CIndx
         <$> pIdentDef
         <|> CView
@@ -450,6 +452,8 @@ pPatElem =
     <$> pRoleStatement
     <|> Pm
     <$> pServiceRule
+    <|> Pm
+    <$> pSignal
     <|> Pc
     <$> pConceptDef
     <|> Prep
@@ -1231,7 +1235,7 @@ pPopulation =
         <* (pKey . toText1Unsafe) "CONTAINS"
         <*> pBrackets (pAtomValue `sepBy` pComma)
 
---- RoleStatement ::= 'ROLE' RoleList ('MAINTAINS' ADLidList ('TO' Term)? | 'ISA' Role)
+--- RoleStatement ::= 'ROLE' RoleList ('MAINTAINS' ADLidList | 'ISA' Role)
 
 -- | Parses a statement that starts with ROLE: either a MAINTAINS statement or an ISA statement (issue #1376).
 --   Both share the prefix 'ROLE' RoleList, so the parser is left factored.
@@ -1242,37 +1246,66 @@ pRoleStatement =
     <*> try ((pKey . toText1Unsafe) "ROLE" *> pRole False `sepBy1` pComma)
     <*> ( Left
             <$ (pKey . toText1Unsafe) "MAINTAINS"
-            <*> ( (,)
-                    <$> pNameWithoutLabel RuleName
+            <*> ( pNameWithoutLabel RuleName
                     `sepBy1` pComma
-                    -- TO is no keyword, so that scripts that use it as an identifier keep compiling.
-                    <*> pMaybe (pPositionalWord "TO" *> pTerm)
+                    <* pNoTo
                 )
             <|> Right
             <$ (pKey . toText1Unsafe) "ISA"
             <*> pRole False
         )
   where
-    build :: Origin -> NE.NonEmpty Role -> Either (NE.NonEmpty Name, Maybe (Term TermPrim)) Role -> Either P_RoleRule P_RoleIsa
-    build orig roles (Left (rules, placement)) = Left (Maintain orig roles rules placement)
+    build :: Origin -> NE.NonEmpty Role -> Either (NE.NonEmpty Name) Role -> Either P_RoleRule P_RoleIsa
+    build orig roles (Left rules) = Left (Maintain orig (NE.toList roles) rules Nothing False)
     build orig roles (Right gen) = Right (P_RoleIsa orig roles gen)
 
---- ServiceRule ::= 'SERVICE' RoleList 'MAINTAINS' ADLidList ('TO' Term)?
+-- | Up to Ampersand 6, the term that places a violation stood after TO in a MAINTAINS statement.
+pNoTo :: AmpParser ()
+pNoTo = (pPositionalWord "TO" *> fail "The term that places the violations of a rule has a statement of its own since Ampersand 7: write SIGNAL <rule> TO <term> next to the MAINTAINS statement, without TO here.") <|> pure ()
+
+--- SignalStatement ::= 'SIGNAL' ADLid 'TO' ('ROLE' RoleList | Term)
+
+-- | Parses a statement that signals the violations of a rule: to roles, which means that those roles maintain the rule,
+--   or to the actors that a term gives for a violation.
+--   SIGNAL and TO are no keywords, so that scripts that use them as identifiers keep compiling.
+pSignal :: AmpParser P_RoleRule
+pSignal =
+  build
+    <$> currPos
+    <* pPositionalWord "SIGNAL"
+    <*> pNameWithoutLabel RuleName
+    <* pPositionalWord "TO"
+    <*> ( Left
+            <$ (pKey . toText1Unsafe) "ROLE"
+            <*> pRole False
+            `sepBy1` pComma
+            <|> Right
+            <$> pTerm
+        )
+  where
+    build :: Origin -> Name -> Either (NE.NonEmpty Role) (Term TermPrim) -> P_RoleRule
+    build orig rule (Left roles) = Maintain orig (NE.toList roles) (rule NE.:| []) Nothing True
+    build orig rule (Right placement) = Maintain orig [] (rule NE.:| []) (Just placement) True
+
+--- ServiceRule ::= 'SERVICE' RoleList 'MAINTAINS' ADLidList
 -- TODO: Rename the RoleRule to RoleMantains.
 pServiceRule :: AmpParser P_RoleRule
 pServiceRule =
-  try
-    ( Maintain
-        <$> currPos
-        <* (pKey . toText1Unsafe) "SERVICE"
-        <*> pRole True
-        `sepBy1` pComma
-        <* (pKey . toText1Unsafe) "MAINTAINS"
-    )
+  build
+    <$> try
+      ( (,)
+          <$> currPos
+          <* (pKey . toText1Unsafe) "SERVICE"
+          <*> pRole True
+          `sepBy1` pComma
+          <* (pKey . toText1Unsafe) "MAINTAINS"
+      )
     <*> pNameWithoutLabel RuleName
     `sepBy1` pComma
-    -- A service maintains a rule as a role does, so its statement places new violations in the same way (issue #1802).
-    <*> pMaybe (pPositionalWord "TO" *> pTerm)
+    <* pNoTo
+  where
+    build :: (Origin, NE.NonEmpty Role) -> NE.NonEmpty Name -> P_RoleRule
+    build (orig, roles) rules = Maintain orig (NE.toList roles) rules Nothing False
 
 --- Role ::= ADLid (LABEL doublequotedstring)?
 --- RoleList ::= Role (',' Role)*
@@ -1521,11 +1554,6 @@ pConceptRef :: AmpParser P_Concept
 pConceptRef =
   P_ONE
     <$ (pKey . toText1Unsafe) "ONE"
-    -- VIOLATION is the concept of all violations, and VIOLATION OF r the concept of the violations of rule r (issue #1802).
-    <|> PCpt
-    . maybe nameOfVIOLATION violationConceptName
-    <$ (pKey . toText1Unsafe) "VIOLATION"
-    <*> pMaybe (pPositionalWord "OF" *> pNameWithoutLabel RuleName)
     <|> PCpt
     <$> pNameWithoutLabel ConceptName
 

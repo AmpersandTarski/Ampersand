@@ -138,7 +138,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
           ctx_ds = [r | (a, r) <- allRels, a `notElem` inPattern],
           ctx_cs = [cd (CONTEXT ctxNm) | (Nothing, cd) <- cptDefs],
           ctx_ks = [],
-          ctx_rrules = [rr | (p, rr) <- roleRules, p `notElem` pairs "maintainsInPattern" "Role" "Rule"],
+          ctx_rrules = separateSignals [rr | (p, rr) <- roleRules, p `notElem` pairs "maintainsInPattern" "Role" "Rule"],
           ctx_risas = roleIsas,
           ctx_reprs = reprs,
           ctx_vs = [],
@@ -342,9 +342,9 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     roleRule (rol, rul) = do
       rl <- role rol
       rnm <- toName RuleName (fromMaybe rul (one "name" "Rule" "RuleName" rul))
-      -- The term after TO belongs to the rule, so every statement for the rule states it.
+      -- The term after TO belongs to the rule; 'separateSignals' gives it a statement of its own.
       placement <- traverse (term ("the term after TO of rule " <> fullName rnm)) (one "placement" "Rule" "Term" rul)
-      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []) placement)
+      pure (Maintain OriginAtlas [rl] (rnm NE.:| []) placement ((rol, rul) `elem` pairs "signals" "Role" "Rule"))
     roleIsa :: (Text, Text) -> Guarded P_RoleIsa
     roleIsa (spc, gen) = do
       s <- role spc
@@ -457,7 +457,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
             pt_rls = [r | (a, r) <- allRules, (a, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_gns = [c | (Just p, c) <- classifies, p == pat],
             pt_dcs = [r | (a, r) <- allRels, (a, pat) `elem` pairs "declaredIn" "Relation" "Pattern"],
-            pt_RRuls = [rr | (p@(_, r), rr) <- roleRules, p `elem` pairs "maintainsInPattern" "Role" "Rule", (r, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
+            pt_RRuls = separateSignals [rr | (p@(_, r), rr) <- roleRules, p `elem` pairs "maintainsInPattern" "Role" "Rule", (r, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_RIsas = [],
             pt_cds = [cd (PATTERN nm) | (Just p, cd) <- cptDefs, p == pat],
             pt_Reprs = [],

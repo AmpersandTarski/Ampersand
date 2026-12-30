@@ -2115,6 +2115,17 @@ tmpNewTransformerDefsFA fSpec =
             Just popatom <- [originToPopAtom u]
         ]
       ),
+      ( "FormalAmpersand.signals",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Rule",
+        [ (dirtyId' (arRole rr), dirtyId' rul)
+          | ctx <- maybeToList (originalContext fSpec),
+            rr <- Set.toList (udefRoleRules ctx),
+            arSignal rr,
+            rul :: Rule <- instanceList fSpec,
+            name rul == arRule rr
+        ]
+      ),
       ( "FormalAmpersand.maintainsInPattern",
         "FormalAmpersand.Role",
         "FormalAmpersand.Rule",

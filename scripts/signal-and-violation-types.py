@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rewrite an Ampersand script with actors to the syntax of Ampersand 7 (proposal in memorybank/product-types/proposal.md).
 
-Five things change in a script that uses actors (v6.7.x):
+Six things change in a script that uses actors (v6.7.x):
 
     ROLE Approver MAINTAINS approved TO src;region;approver      becomes
     ROLE Approver MAINTAINS approved
@@ -11,6 +11,10 @@ Five things change in a script that uses actors (v6.7.x):
     src and tgt, the relations of a violation                     become    SRC and TGT
     ACTOR, the concept of users and work baskets                  becomes   Actor
     VIOLATION, the concept of all violations                      becomes   Violation
+    liesWith without a signature                                  becomes   liesWith[Violation*Actor]
+
+A violation lies with actors and with roles since Ampersand 7, so there are two relations liesWith;
+the signature keeps the one that the script meant.
 
 The statement `ROLE R MAINTAINS r` without `TO` stays as it is, so a script without actors does not change.
 The role stays in a statement of its own, because the role decides which users may have the violation.
@@ -22,6 +26,8 @@ and that declares no relation `src` or `tgt` itself. Comments, purpose texts and
 What the script does not decide is reported as a note:
 a statement with several rules before `TO`, a rule name in quotes after `VIOLATION OF`,
 and a file that keeps `src` or `tgt` although it uses actors.
+The work basket of a rule, an actor with the name of the rule, no longer exists: a violation that the term after `TO`
+places with nobody lies with the roles that maintain the rule. A script that names such an actor is rewritten by hand.
 
     scripts/signal-and-violation-types.py file.adl dir ...   rewrite the files in place (a directory: its .adl and .ifc files)
     scripts/signal-and-violation-types.py --check file ...   only report what would change (exit 1 if anything would)
@@ -71,6 +77,8 @@ SRC_TGT = re.compile(r"\b(src|tgt)\b")
 ACTOR = re.compile(r"\bACTOR\b")
 # The concept VIOLATION, and not the keyword of `VIOLATION OF r` or of the statement `VIOLATION (...)` after a rule.
 VIOLATION = re.compile(r"\bVIOLATION\b(?!\s+OF\b)(?!\s*\()")
+LIES_WITH = re.compile(r"\bliesWith\b(?!\s*\[)")
+DECLARES_LIES_WITH = re.compile(r"\bRELATION\s+liesWith\s*\[|^\s*liesWith\s*::", re.M)
 DECLARES_SRC_TGT = re.compile(r"\bRELATION\s+(src|tgt)\s*\[|^\s*(src|tgt)\s*::", re.M)
 
 
@@ -78,7 +86,7 @@ def rewrite(text):
     """Return (new text, counts, notes)."""
     mask = masked(text)
     edits, notes = [], []
-    counts = {"SIGNAL": 0, "VIOL_": 0, "SRC/TGT": 0, "Actor": 0, "Violation": 0}
+    counts = {"SIGNAL": 0, "VIOL_": 0, "SRC/TGT": 0, "Actor": 0, "Violation": 0, "liesWith": 0}
 
     def line(pos):
         return text.count("\n", 0, pos) + 1
@@ -102,6 +110,11 @@ def rewrite(text):
         counts["VIOL_"] += 1
 
     uses_actors = bool(edits) or bool(HEAD.search(mask))
+    # A script that names liesWith without declaring it means the relation of the compiler.
+    if not DECLARES_LIES_WITH.search(mask):
+        for m in LIES_WITH.finditer(mask):
+            edits.append((m.start(), m.end(), "liesWith[Violation*Actor]"))
+            counts["liesWith"] += 1
     # ACTOR is no keyword in v6.7.x, so every ACTOR outside a comment or a string is the concept.
     for m in ACTOR.finditer(mask):
         edits.append((m.start(), m.end(), "Actor"))
@@ -139,7 +152,7 @@ def script_files(args):
 
 def main(argv):
     check = "--check" in argv
-    total = {"SIGNAL": 0, "VIOL_": 0, "SRC/TGT": 0, "Actor": 0, "Violation": 0}
+    total = {"SIGNAL": 0, "VIOL_": 0, "SRC/TGT": 0, "Actor": 0, "Violation": 0, "liesWith": 0}
     changed = 0
     for path in script_files(a for a in argv if a != "--check"):
         with open(path, encoding="utf-8") as f:

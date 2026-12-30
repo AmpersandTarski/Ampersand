@@ -58,6 +58,7 @@ module Ampersand.Input.ADL1.CtxError
     mkRoundTripTextError,
     mkSubInterfaceMustBeDefinedOnObject,
     mkTurtleWarning,
+    mkViolationTypeWarning,
     mkUndeclaredError,
     mkUnusedCptDefWarning,
     mkDerivedRelationStoredWarning,
@@ -789,6 +790,16 @@ mkNoApplicationWarning orig ctx db root ifcs =
         "Its interfaces are not generated: " <> T.intercalate ", " ifcs <> ".",
         "Give " <> ctx <> " a database of its own with NAMED if it needs an application."
       ]
+
+-- | A script that defines the concept VIOL_r of a process rule r itself means the violation type of that rule.
+mkViolationTypeWarning :: Origin -> Text -> Text -> Warning
+mkViolationTypeWarning orig cpt rule =
+  Warning orig
+    $ "The concept "
+    <> cpt
+    <> " holds the violations of the rule "
+    <> rule
+    <> ": it is the violation type of that rule, with the components SRC and TGT."
 
 mkTurtleWarning :: Origin -> [Text] -> Warning
 mkTurtleWarning orig msg =

@@ -4,7 +4,7 @@ PURPOSE CONTEXT ManyRules
 A script with thirty process rules: the violations of every rule have a table of their own,
 so the number of process rules does not meet the row size of 65535 bytes that MariaDB allows for one table. +}
 
-RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
+RELATION requestedBy[Request*Actor] [UNI] RECORDS I[Request]
 
 RELATION done1[Request*Request] [PROP]
 RULE step1 : I[Request] |- done1
@@ -195,7 +195,7 @@ INTERFACE Steps ON ManyRules FOR Approver : "_SESSION";V[SESSION*Request] cRud B
   , "Step 30" : done30 cRUd
   ]
 
-INTERFACE MyWork ON ManyRules FOR Approver : "_SESSION";sessionActor;liesWith~ cRud BOX <TABLE>
+INTERFACE MyWork ON ManyRules FOR Approver : "_SESSION";sessionActor;liesWith[Violation*Actor]~ cRud BOX <TABLE>
   [ "Violation" : I cRud
-  , "Give to" : liesWith cRUd
+  , "Give to" : liesWith[Violation*Actor] cRUd
   ]

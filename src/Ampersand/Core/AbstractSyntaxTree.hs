@@ -488,9 +488,11 @@ data A_RoleRule = A_RoleRule
     arRole :: !Role,
     arRule :: !Name, -- the name of the rule
 
-    -- | The term after TO (issue #1802): for a violation of the rule, the actor that a new violation is placed with.
-    --   A rule has one such term, whichever of its MAINTAINS statements states it, so every role rule of the rule has it.
-    arTo :: !(Maybe Expression)
+    -- | The term after TO in SIGNAL r TO t (issue #1802): for a violation of the rule, the actors that a new violation is placed with.
+    --   A rule has one such term, so every role rule of the rule has it.
+    arTo :: !(Maybe Expression),
+    -- | Whether the script wrote SIGNAL r TO ROLE R instead of ROLE R MAINTAINS r.
+    arSignal :: !Bool
   }
   deriving (Show, Ord, Eq)
 

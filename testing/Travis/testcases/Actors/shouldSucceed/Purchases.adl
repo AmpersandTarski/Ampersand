@@ -1,13 +1,13 @@
 CONTEXT Purchases IN ENGLISH
 PURPOSE CONTEXT Purchases
 {+ Violations of process rules lie with an actor (issue #1802): the example of the guide "Who gets which work".
-The application records who made a request and who approved it, and an approver takes work from the basket of a rule. +}
+The application records who made a request and who approved it, and an approver takes work that lies with the role. +}
 
 RELATION amount[Request*Amount] [UNI]
 REPRESENT Amount TYPE INTEGER
 RELATION isApproved[Request*Request] [PROP]
-RELATION requestedBy[Request*ACTOR] [UNI] RECORDS I[Request]
-RELATION approvedBy[Request*ACTOR] [UNI] RECORDS isApproved
+RELATION requestedBy[Request*Actor] [UNI] RECORDS I[Request]
+RELATION approvedBy[Request*Actor] [UNI] RECORDS isApproved
 
 RULE hasAmount : I[Request] |- amount;amount~
 MEANING "Every purchase request has an amount."
@@ -40,15 +40,15 @@ INTERFACE Approve ON Purchases FOR Approver : "_SESSION";V[SESSION*Request] cRud
   ]
 
 INTERFACE MyApprovals ON Purchases FOR Approver :
-  "_SESSION";sessionActor;liesWith~;I[VIOLATION OF approved] cRud BOX <TABLE>
-  [ "Request"      : src             cRud
-  , "Requested by" : src;requestedBy cRud
-  , "Give to"      : liesWith        cRUd
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_approved] cRud BOX <TABLE>
+  [ "Request"      : SRC             cRud
+  , "Requested by" : SRC;requestedBy cRud
+  , "Give to"      : liesWith[Violation*Actor]        cRUd
   ]
 
 INTERFACE Basket ON Purchases FOR Approver :
-  ("_SESSION";V[SESSION*ACTOR];"approved";liesWith~ - "_SESSION";sessionActor;requestedBy~;src[VIOLATION OF approved*Request]~)
-  ;I[VIOLATION OF approved] cRud BOX <TABLE>
-  [ "Request" : src  cRud
+  ("_SESSION";PrototypeContext.sessionActiveRoles;liesWith[Violation*PrototypeContext.Role]~ - "_SESSION";sessionActor;requestedBy~;SRC[VIOL_approved*Request]~)
+  ;I[VIOL_approved] cRud BOX <TABLE>
+  [ "Request" : SRC  cRud
   , "Take"    : take cRUd
   ]

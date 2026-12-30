@@ -104,7 +104,16 @@ createFspec =
         userScript = userScriptWith []
     pContext <-
       case recipe of
-        Standard -> pure userScript
+        Standard -> do
+          -- A script that names a relation of PrototypeContext is checked with the declaration of that relation,
+          -- so that `ampersand check` accepts what `ampersand proto` accepts. Any other script stays as it is.
+          prototypeContextScript <- parsePrototypeContext
+          pure $ do
+            script <- parsedScript
+            pcScript <- prototypeContextScript
+            case usedDeclarationsOf pcScript script of
+              Nothing -> userScript
+              Just prelude -> (`mergeContexts` prelude) <$> userScriptWith [prelude]
         Grind -> do
           formalAmpersandScript <- parseFormalAmpersand
           let userFspc = do
@@ -145,6 +154,32 @@ createFspec =
             checkPrototypeContextTransformers env pcScript
             pure (one `mergeContexts` two `mergeContexts` pcScript)
     pure (pCtx2Fspec env =<< pContext)
+
+-- | The declarations of the relations of a prelude that a script names and does not declare itself,
+--   with the representations and classifications of their concepts. Nothing if the script names none.
+usedDeclarationsOf :: P_Context -> P_Context -> Maybe P_Context
+usedDeclarationsOf prelude script
+  | null used = Nothing
+  | otherwise =
+      Just
+        decls
+          { ctx_pats = [],
+            ctx_cs = [],
+            ctx_ds = used,
+            ctx_reprs = [r | r <- ctx_reprs decls <> concatMap pt_Reprs (ctx_pats decls), any (`elem` concepts) (reprcpts r)],
+            ctx_gs = [g | g <- ctx_gs decls <> concatMap pt_gns (ctx_pats decls), specific g `elem` concepts]
+          }
+  where
+    decls = declarationsOf prelude
+    names = getConst (traverseNames (\_ nm -> Const (Set.singleton nm)) script)
+    declared = ctx_ds script <> concatMap pt_dcs (ctx_pats script)
+    used =
+      [ d
+        | d <- ctx_ds decls <> concatMap pt_dcs (ctx_pats decls),
+          dec_nm d `Set.member` names,
+          not (any (\own -> dec_nm own == dec_nm d && dec_sign own == dec_sign d) declared)
+      ]
+    concepts = concatMap (\d -> [pSrc (dec_sign d), pTgt (dec_sign d)]) used
 
 -- | make sure that the relations defined in formalampersand.adl are in sync with the transformers of formal ampersand.
 checkFormalAmpersandTransformers :: (HasFSpecGenOpts env, HasRunner env) => env -> P_Context -> Guarded ()
