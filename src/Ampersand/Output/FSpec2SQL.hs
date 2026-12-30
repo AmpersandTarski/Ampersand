@@ -5,7 +5,7 @@ import Ampersand.Basics
 import Ampersand.Core.ParseTree (contextDatabases, databaseOfLabel, ownDatabase)
 import Ampersand.Core.ShowAStruct
 import Ampersand.FSpec
-import Ampersand.FSpec.FSpecAux (derivedViewPlugs, isViewPlug)
+import Ampersand.FSpec.FSpecAux (derivedViewPlugs, isViewPlug, relationTableInfos)
 import Ampersand.FSpec.Incremental.DeltaTerms (deltaPlugs)
 import Ampersand.FSpec.SQL
 import Ampersand.FSpec.ToFSpec.ADL2Plug (foreignTable)
@@ -28,6 +28,8 @@ generateDBstructQueries fSpec withComment =
     -- one two-column table per relation occurring in a conjunct, holding the
     -- transaction's touched pairs; empty outside transactions.
     <> concatMap (tableSpec2Queries withComment . plug2TableSpec) (deltaPlugs fSpec)
+    -- the unique index of every product type, over the columns of its components
+    <> productTypeIndexes fSpec
     -- the views of the derived relations (issue #1744), after every table they
     -- read, and each after the views it reads.
     <> [createDerivedViewSql withComment fSpec plug rel definition | (plug, rel, definition) <- derivedViewPlugs fSpec]
@@ -54,6 +56,48 @@ generateDBstructQueries fSpec withComment =
           Just db /= ownDatabase (metas fSpec),
           root <- take 1 [l | (l, db', "") <- contextDatabases (metas fSpec), db' == db]
       ]
+
+-- | A product type, @CONCEPT T (a : A, b : B)@, has a unique index over the columns of its components,
+--   so that the database refuses a second atom with the same value in every component.
+--   The identity rule of the product type says the same, and the application checks it at the end of a transaction;
+--   the index also holds between two transactions that run at the same time.
+--   A row without a value in a component is no duplicate of another row, so an atom that is being made does not collide.
+--   The index is left out when the components are not all columns of one table, as with a component that is stored
+--   in the table of its target; the identity rule is then the only guard.
+productTypeIndexes :: FSpec -> [SqlQuery]
+productTypeIndexes fSpec =
+  [ SqlQuerySimple
+      ( "CREATE UNIQUE INDEX "
+          <> doubleQuote (T.take 64 ("identity_" <> tbl))
+          <> " ON "
+          <> doubleQuote tbl
+          <> " ("
+          <> T.intercalate ", " (map doubleQuote cols)
+          <> ")"
+      )
+    | cd <- L.nubBy (\a b -> acdcpt a == acdcpt b) (conceptDefs fSpec),
+      Just comps@(_ : _) <- [acdcomps cd],
+      Just stores <- [traverse (storeOf (acdcpt cd)) comps],
+      (plug, _) : _ <- [stores],
+      all ((== plug) . fst) stores,
+      not (isViewPlug fSpec plug),
+      let tbl = text1ToText (showUnique plug)
+          cols = map snd stores
+  ]
+  where
+    -- The table and the column that hold the values of a component, if the component is a column in a table of its source.
+    storeOf :: A_Concept -> (Origin, Name, A_Concept) -> Maybe (PlugSQL, Text)
+    storeOf cpt (_, nm, tgt) =
+      case [ (plug, text1ToText . sqlColumNameToText1 . attSQLColName . rsTrgAtt $ store)
+             | rel <- toList (vrels fSpec),
+               name rel == nm,
+               source rel == cpt,
+               target rel == tgt,
+               (plug, store) <- relationTableInfos fSpec rel,
+               not (rsStoredFlipped store)
+           ] of
+        [x] -> Just x
+        _ -> Nothing
 
 dumpSQLqueries :: env -> FSpec -> Text
 dumpSQLqueries env fSpec =

@@ -1,0 +1,11 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by SRCOnSource: SRC of VIOL_approved gives a Department, and the source of the rule is Request.
+INCLUDE "purchases-base.adl"
+
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_approved", "Department") ; ("TGT@VIOL_approved", "Request") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "Actor") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "VIOL_approved") ]
+ENDCONTEXT

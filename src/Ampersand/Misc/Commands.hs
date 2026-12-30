@@ -53,6 +53,7 @@ import Options.Applicative.Common
 import Options.Applicative.Help hiding (fullDesc)
 import Options.Applicative.Types
 import RIO.Char
+import qualified RIO.List as L
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Text as T
 import System.Environment (withArgs)
@@ -436,7 +437,8 @@ doOrDie theAction = do
   mFSpec <- createFspec
   case mFSpec of
     Checked a ws -> do
-      mapM_ (logWarn . displayShow) ws
+      -- A recipe that typechecks the script more than once, such as Prototype, collects a warning each time.
+      mapM_ (logWarn . display) (L.nub (map tshow ws))
       derivedOn <- view derivedViewsL
       let readers e = maybe 0 length (lookup (enfRel e) (allConjsPerDecl a))
       when derivedOn

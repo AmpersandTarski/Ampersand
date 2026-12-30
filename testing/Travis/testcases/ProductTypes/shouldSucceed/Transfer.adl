@@ -1,0 +1,23 @@
+CONTEXT Transfer IN ENGLISH
+PURPOSE CONTEXT Transfer
+{+ Three components, of which two have the same concept, a product type as a component of another product type,
+a product type inside a pattern, a label and a definition after the list, and a list without a definition. +}
+
+PATTERN Banking
+  CONCEPT Transfer LABEL "Bank transfer" (from : Account, to : Account, day : Day) "A transfer of money between two accounts on one day."
+  RELATION amount[Transfer*Amount] [UNI]
+  CONCEPT Reversal (reverses : Transfer, day : Day)
+ENDPATTERN
+REPRESENT Day TYPE DATE
+
+POPULATION from[Transfer*Account]     CONTAINS [ ("t1", "NL01") ; ("t2", "NL02") ]
+POPULATION to[Transfer*Account]       CONTAINS [ ("t1", "NL02") ; ("t2", "NL01") ]
+POPULATION day[Transfer*Day]          CONTAINS [ ("t1", 2026-12-30) ; ("t2", 2026-12-30) ]
+POPULATION amount[Transfer*Amount]    CONTAINS [ ("t1", "100") ; ("t2", "100") ]
+POPULATION reverses[Reversal*Transfer] CONTAINS [ ("r1", "t1") ]
+POPULATION day[Reversal*Day]          CONTAINS [ ("r1", 2026-12-31) ]
+
+RULE reversalIsLater : reverses;day[Transfer*Day] |- -(day[Reversal*Day])
+MEANING "A reversal is not on the day of the transfer that it reverses."
+
+ENDCONTEXT

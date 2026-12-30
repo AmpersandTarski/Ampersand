@@ -25,35 +25,39 @@ where
 import Ampersand.ADL1
 import Ampersand.Basics
 import Ampersand.Classes
+import Ampersand.Core.ProductTypes (collapseProductTypes)
 import RIO.Char
 import qualified RIO.NonEmpty as NE
 import qualified RIO.Set as Set
 import qualified RIO.Text as T
 
+-- | A product type comes back as the statement with its components, without the statements that it stands for.
 aCtx2pCtx :: A_Context -> P_Context
 aCtx2pCtx ctx =
-  PCtx
-    { ctx_nm = ctxnm ctx,
-      ctx_lbl = ctxlbl ctx,
-      ctx_pos = ctxpos ctx,
-      ctx_lang = Just $ ctxlang ctx,
-      ctx_markup = Just $ ctxmarkup ctx,
-      ctx_pats = [pat {pt_dcs = map withRecords (pt_dcs pat)} | pat <- map aPattern2pPattern (ctxpats ctx)],
-      ctx_rs = map aRule2pRule . toList . ctxrs $ ctx,
-      ctx_ds = map (withRecords . aRelation2pRelation) . toList . ctxds $ ctx,
-      ctx_cs = map aConcDef2pConcDef $ ctxcdsOutPats ctx,
-      ctx_ks = map aIdentityDef2pIdentityDef . ctxks $ ctx,
-      ctx_rrules = map aRoleRule2pRoleRule . Set.toList . ctxrrules $ ctx,
-      ctx_risas = map aRoleIsa2pRoleIsa . ctxRoleIsas $ ctx,
-      ctx_reprs = reprList (ctxInfo ctx),
-      ctx_vs = map aViewDef2pViewDef . ctxvs $ ctx,
-      ctx_gs = map aClassify2pClassify (ctxgs ctx) <> map aUnion2pClassify (ctxunions ctx),
-      ctx_ifcs = map aInterface2pInterface . ctxifcs $ ctx,
-      ctx_ps = map aPurpose2pPurpose . ctxps $ ctx,
-      ctx_pops = map aPopulation2pPopulation . ctxpopus $ ctx,
-      ctx_metas = ctxmetas ctx,
-      ctx_enfs = map aEnforce2pEnforce . ctxEnforces $ ctx
-    }
+  collapseProductTypes
+    PCtx
+      { ctx_nm = ctxnm ctx,
+        ctx_lbl = ctxlbl ctx,
+        ctx_pos = ctxpos ctx,
+        ctx_lang = Just $ ctxlang ctx,
+        ctx_markup = Just $ ctxmarkup ctx,
+        ctx_pats = [pat {pt_dcs = map withRecords (pt_dcs pat)} | pat <- map aPattern2pPattern (ctxpats ctx)],
+        ctx_rs = map aRule2pRule . toList . ctxrs $ ctx,
+        ctx_ds = map (withRecords . aRelation2pRelation) . toList . ctxds $ ctx,
+        ctx_cs = map aConcDef2pConcDef $ ctxcdsOutPats ctx,
+        ctx_ks = map aIdentityDef2pIdentityDef . ctxks $ ctx,
+        -- ctxrrules holds the role rules of the patterns as well; each pattern prints its own.
+        ctx_rrules = separateSignals . map aRoleRule2pRoleRule . Set.toList $ ctxrrules ctx Set.\\ udefRoleRules (ctxpats ctx),
+        ctx_risas = map aRoleIsa2pRoleIsa . ctxRoleIsas $ ctx,
+        ctx_reprs = reprList (ctxInfo ctx),
+        ctx_vs = map aViewDef2pViewDef . ctxvs $ ctx,
+        ctx_gs = map aClassify2pClassify (ctxgs ctx) <> map aUnion2pClassify (ctxunions ctx),
+        ctx_ifcs = map aInterface2pInterface . ctxifcs $ ctx,
+        ctx_ps = map aPurpose2pPurpose . ctxps $ ctx,
+        ctx_pops = map aPopulation2pPopulation . ctxpopus $ ctx,
+        ctx_metas = ctxmetas ctx,
+        ctx_enfs = map aEnforce2pEnforce . ctxEnforces $ ctx
+      }
   where
     -- A relation gets the term after RECORDS that the context keeps for it (issue #1802).
     withRecords :: P_Relation -> P_Relation
@@ -88,7 +92,8 @@ aConcDef2pConcDef aCd =
       cdlbl = acdlabel aCd,
       cddef2 = PCDDefNew (aMeaning2pMeaning $ acddef2 aCd),
       cdmean = map aMeaning2pMeaning $ acdmean aCd,
-      cdfrom = acdfrom aCd
+      cdfrom = acdfrom aCd,
+      cdcomps = fmap (map (\(o, nm, tgt) -> P_Component o nm (aConcept2pConcept tgt))) (acdcomps aCd)
     }
 
 aPattern2pPattern :: Pattern -> P_Pattern
@@ -100,7 +105,7 @@ aPattern2pPattern pat =
       pt_rls = map aRule2pRule . toList . ptrls $ pat,
       pt_gns = map aClassify2pClassify . ptgns $ pat,
       pt_dcs = map aRelation2pRelation . toList . ptdcs $ pat,
-      pt_RRuls = map aRoleRule2pRoleRule . Set.toList . udefRoleRules $ pat,
+      pt_RRuls = separateSignals . map aRoleRule2pRoleRule . Set.toList . udefRoleRules $ pat,
       pt_RIsas = [], -- the A-structure keeps the ROLE ... ISA ... statements of patterns in the context
       pt_cds = map aConcDef2pConcDef (ptcds pat),
       pt_Reprs = ptrps pat,
@@ -199,9 +204,10 @@ aRoleRule2pRoleRule :: A_RoleRule -> P_RoleRule
 aRoleRule2pRoleRule rr =
   Maintain
     { pos = arPos rr,
-      mRoles = arRole rr NE.:| [],
+      mRoles = [arRole rr],
       mRules = arRule rr NE.:| [],
-      mTo = aExpression2pTermPrim <$> arTo rr
+      mTo = aExpression2pTermPrim <$> arTo rr,
+      mSignal = arSignal rr
     }
 
 aViewDef2pViewDef :: ViewDef -> P_ViewDef
@@ -445,8 +451,8 @@ aAtomValue2pAtomValue val =
     (HugeBinary, _) -> fatal $ tshow (aavtyp val) <> " cannot be represented in P-structure currently."
     (Date, AAVDate {}) -> ScriptString o (showValADL val) -- TODO: Needs rethinking. A string or a double?
     (DateTime, AAVDateTime {}) -> ScriptString o (showValADL val) -- TODO: Needs rethinking. A string or a double?
-    (Integer, AAVInteger {}) -> XlsxDouble o (fromInteger (aavint val))
-    (Float, AAVFloat {}) -> XlsxDouble o (aavflt val)
+    (Integer, AAVInteger {}) -> ScriptInt o (aavint val)
+    (Float, AAVFloat {}) -> ScriptFloat o (aavflt val)
     (Boolean, AAVBoolean {}) -> ComnBool o (aavbool val)
     (Object, AAVString {}) -> ScriptString o (aavtxt val)
     _ -> fatal ("Unexpected combination of value types in aAtomValue2pAtomValue: val=" <> tshow val <> " and type=" <> tshow (aavtyp val))

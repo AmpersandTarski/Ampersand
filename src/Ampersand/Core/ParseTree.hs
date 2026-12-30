@@ -31,6 +31,7 @@ module Ampersand.Core.ParseTree
     mkStatedMeta,
     statedStatements,
     P_RoleRule (..),
+    separateSignals,
     P_RoleIsa (..),
     RoleTerm (..),
     rolesInRoleTerm,
@@ -56,6 +57,7 @@ module Ampersand.Core.ParseTree
     DefinitionContainer (..),
     P_Rule (..),
     PConceptDef (..),
+    P_Component (..),
     PCDDef (..),
     P_Representation (..),
     TType (..),
@@ -395,18 +397,35 @@ instance Traversable P_Enforce where
       <$> f rel
       <*> traverse f expr
 
--- | A RoleRule r means that a role called 'mRoles r' must maintain the process rule called 'mRules r'
+-- | A RoleRule r means that a role called 'mRoles r' must maintain the process rule called 'mRules r'.
+--   The statement has three forms:
+--
+--   > ROLE R, S MAINTAINS r, q    -- roles and rules, no term, 'mSignal' False
+--   > SIGNAL r TO ROLE R, S       -- roles and one rule, no term, 'mSignal' True; it means ROLE R, S MAINTAINS r
+--   > SIGNAL r TO t               -- one rule and a term, no roles, 'mSignal' True
 data P_RoleRule = Maintain
   { -- | position in the Ampersand script
     pos :: !Origin,
-    -- | names of a role
-    mRoles :: !(NE.NonEmpty Role),
+    -- | names of a role; none in a statement SIGNAL r TO t
+    mRoles :: ![Role],
     -- | names of a Rule
     mRules :: !(NE.NonEmpty Name),
-    -- | the term after TO, which gives the actor that a new violation of the rule lies with (issue #1802)
-    mTo :: !(Maybe (Term TermPrim))
+    -- | the term after TO in SIGNAL r TO t, which gives the actors that a new violation of the rule lies with (issue #1802)
+    mTo :: !(Maybe (Term TermPrim)),
+    -- | whether the script wrote the statement with SIGNAL
+    mSignal :: !Bool
   }
   deriving (Show, Data) -- deriving (Show) is just for debugging
+
+-- | A role rule that comes from the A-structure or from a meta-population has the term that places the violations of its rule,
+--   and a script states that term in a statement of its own.
+--   So every statement with a term is split in two, and the term of a rule is stated once in a list of statements.
+separateSignals :: [P_RoleRule] -> [P_RoleRule]
+separateSignals rrs =
+  [rr {mTo = Nothing} | rr <- rrs, not (null (mRoles rr))]
+    <> L.nubBy
+      ((==) `on` mRules)
+      [rr {mRoles = [], mRules = rule NE.:| [], mSignal = True} | rr <- rrs, isJust (mTo rr), rule <- NE.toList (mRules rr)]
 
 instance Traced P_RoleRule where
   origin Maintain {pos = orig} = orig
@@ -539,9 +558,29 @@ data PConceptDef = PConceptDef
     -- | A label meant to identify the source of the definition. (useful as LaTeX' symbolic reference)
     cdmean :: ![PMeaning],
     -- | The name of the pattern or context in which this concept definition was made
-    cdfrom :: !DefinitionContainer
+    cdfrom :: !DefinitionContainer,
+    -- | The components of a product type, as in @CONCEPT T (a : A, b : B)@.
+    --   'Nothing' for an ordinary concept; a product type may have an empty list of components.
+    cdcomps :: !(Maybe [P_Component])
   }
   deriving (Show, Typeable, Data)
+
+-- | A component of a product type: @a : A@ in @CONCEPT T (a : A, b : B)@ stands for the relation @a[T*A]@,
+--   which is univalent and total.
+data P_Component = P_Component
+  { pos :: !Origin,
+    -- | The name of the relation that the component stands for.
+    cmp_name :: !Name,
+    -- | The target of that relation.
+    cmp_target :: !P_Concept
+  }
+  deriving (Show, Typeable, Data)
+
+instance Traced P_Component where
+  origin P_Component {pos = p} = p
+
+instance Named P_Component where
+  name = cmp_name
 
 data DefinitionContainer
   = CONTEXT !Name

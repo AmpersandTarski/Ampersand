@@ -1,0 +1,49 @@
+CONTEXT SignalToRole IN ENGLISH
+PURPOSE CONTEXT SignalToRole
+{+ SIGNAL r TO ROLE R means what ROLE R MAINTAINS r means: the violations of the rule lie with the role.
+A relation SRC or TGT at the start of a term is the component of a violation type,
+and a script may say what the violation type of a rule is. +}
+
+RELATION amount[Request*Amount] [UNI]
+REPRESENT Amount TYPE INTEGER
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*Actor] [UNI]
+RELATION note[VIOL_approved*Note] [UNI]
+
+RULE approved : I[Request] |- isApproved
+MEANING "Every purchase request is approved."
+SIGNAL approved TO ROLE Approver, Manager
+
+RULE hasAmount : I[Request] |- amount;amount~
+MEANING "Every purchase request has an amount."
+SIGNAL hasAmount TO ROLE Employee
+SIGNAL hasAmount TO causer
+
+-- After the keyword SRC of a VIOLATION statement, SRC is the component of the violation type.
+RULE noted : I[VIOL_approved] |- note;note~
+MEANING "Every purchase request that awaits approval has a note."
+VIOLATION (TXT "Request ", SRC SRC, TXT " of ", SRC SRC;amount, TXT " has no note; it waits since ", TGT arose, TXT ".")
+ROLE Manager MAINTAINS noted
+
+-- A definition without components gives a warning that says which rule fills the concept; one with the components does not.
+CONCEPT VIOL_approved "A purchase request that awaits approval."
+CONCEPT VIOL_hasAmount (SRC : Request, TGT : Request) "A purchase request that lacks an amount."
+
+POPULATION amount CONTAINS [ ("r1", 10) ]
+POPULATION isApproved CONTAINS [ ("r2", "r2") ]
+
+ENDCONTEXT
+
+INTERFACE Waiting ON SignalToRole FOR Approver :
+  "_SESSION";PrototypeContext.sessionActiveRoles;liesWith[Violation*PrototypeContext.Role]~;I[VIOL_approved] cRud BOX <TABLE>
+  [ "Request" : SRC        cRud
+  , "Amount"  : SRC;amount cRud
+  , "Note"    : note       cRUd
+  , "Take"    : take       cRUd
+  ]
+
+INTERFACE Mine ON SignalToRole FOR Employee :
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_hasAmount] cRud BOX <TABLE>
+  [ "Request" : SRC   cRud
+  , "Since"   : arose cRud
+  ]

@@ -12,15 +12,15 @@ module Ampersand.Basics.Name
     nameOfExecEngineRole,
     nameOfONE,
     nameOfSESSION,
-    nameOfACTOR,
-    nameOfVIOLATION,
-    violationConceptName,
-    violationRuleOf,
+    nameOfActor,
+    nameOfViolation,
+    violationTypeName,
     NamePart (..),
     namePartToText,
     namePartToText1,
     NameSpace,
     NameType (..),
+    identityRuleName,
     isReservedName,
     isReservedNameSpace,
     postpend,
@@ -86,8 +86,9 @@ instance GVP.PrintDot Name where
 -- Validation for the rules for the words in a Name. These rules are based on the rules for
 --   mariaDB names for tables and columns. (https://mariadb.com/kb/en/columnstore-naming-conventions/)
 --   1) Table and column names are restricted to alphanumeric and underscore only, i.e "A-Z a-z 0-9 _".
---      However, the names are also used in math expressions in the generated documentation. Underscore
---      has a special meaning in math expressions, so we do not allow it.
+--      The names are also used in math expressions in the generated documentation, where an underscore
+--      has a special meaning; `inMathText` in PandocAux escapes it there (issue #1589).
+--      A name does not start with an underscore: such names stay with the compiler.
 --   2) The first character of all table and column names must be an ASCII letter (a-z A-Z).
 --   3) ColumnStore reserves certain words that MariaDB does not, such as SELECT, CHAR and TABLE, so even wrapped in backticks these cannot be used.
 -- There are three possible outcomes:
@@ -131,15 +132,12 @@ try2Name typ txt =
       where
         handleFirstChar :: Text -> Text
         handleFirstChar t = case typ of
-          ConceptName
-            -- The concept VIOLATION OF r holds the name of the rule r, which keeps its case (issue #1802).
-            | isViolationOf -> t
-            | otherwise -> upCap t -- convert first char to uppercase
-          RelationName -> unCap t -- convert first char to lowercase
+          ConceptName -> upCap t -- convert first char to uppercase
+          RelationName
+            -- SRC and TGT are the components of a violation type, and they keep their capitals.
+            | t `elem` ["SRC", "TGT"] -> t
+            | otherwise -> unCap t -- convert first char to lowercase
           _ -> t
-        isViolationOf = case parts of
-          h : _ : _ -> h == "VIOLATION"
-          _ -> False
 
 -- | This function checks if a text is a proper Namepart. There are three possible outcomes:
 --   * Right NamePart. The text is a proper NamePart.
@@ -151,7 +149,7 @@ try2Namepart t = case T.uncons t of
   Just (h, tl) ->
     if and (isSafeIdChar True h : (isSafeIdChar False <$> T.unpack tl))
       then Right (NamePart (Text1 h tl))
-      else case T.uncons . T.filter (isSafeIdChar False) $ t of
+      else case T.uncons . T.dropWhile (not . isSafeIdChar True) . T.filter (isSafeIdChar False) $ t of
         Nothing -> Left $ Left $ "No valid characters in namepart: " <> t
         Just (h', tl') ->
           if isSafeIdChar True h'
@@ -202,37 +200,30 @@ nameOfSESSION =
     }
 
 -- | The built-in concept of users and work baskets (issue #1802).
-nameOfACTOR :: Name
-nameOfACTOR =
+nameOfActor :: Name
+nameOfActor =
   Name
-    { nameParts = NamePart (Text1 'A' "CTOR") :| [],
+    { nameParts = NamePart (Text1 'A' "ctor") :| [],
       nameType = ConceptName
     }
 
--- | The built-in concept that generalises the violations of every process rule (issue #1802).
-nameOfVIOLATION :: Name
-nameOfVIOLATION =
+-- | The built-in concept that generalises the violation type of every rule (issue #1802).
+nameOfViolation :: Name
+nameOfViolation =
   Name
-    { nameParts = NamePart (Text1 'V' "IOLATION") :| [],
+    { nameParts = NamePart (Text1 'V' "iolation") :| [],
       nameType = ConceptName
     }
 
--- | The concept @VIOLATION OF r@ of a rule: the name of the rule in the name space VIOLATION.
---   A script cannot declare a name in that name space, because VIOLATION is a keyword.
-violationConceptName :: Name -> Name
-violationConceptName ruleName =
+-- | The violation type @VIOL_r@ of a rule @r@: a concept in the name space of the rule,
+--   with the name of the rule after @VIOL_@.
+violationTypeName :: Name -> Name
+violationTypeName ruleName =
   Name
-    { nameParts = prependList (toList (nameParts nameOfVIOLATION)) (nameParts ruleName),
+    { nameParts = case NE.reverse (nameParts ruleName) of
+        NamePart (Text1 h tl) :| nameSpace -> NE.reverse (NamePart (Text1 'V' ("IOL_" <> T.cons h tl)) :| nameSpace),
       nameType = ConceptName
     }
-
--- | The name of the rule that a concept @VIOLATION OF r@ belongs to, as text.
-violationRuleOf :: Name -> Maybe Text
-violationRuleOf nm = case toList (nameParts nm) of
-  h : p : ps
-    | nameType nm == ConceptName && h == NE.head (nameParts nameOfVIOLATION) ->
-        Just (T.intercalate "." (map namePartToText (p : ps)))
-  _ -> Nothing
 
 data NameType
   = ConceptName
@@ -251,14 +242,13 @@ data NameType
   deriving (Show, Eq, Data, Enum, Bounded)
 
 -- | A name that belongs to the Ampersand system itself keeps its name in every context.
---   Such names are the concepts SESSION, ACTOR and VIOLATION, the concepts VIOLATION OF r,
+--   Such names are the concepts SESSION, Actor and Violation,
 --   and everything in the name spaces that the
 --   compiler adds to a script (PrototypeContext and FormalAmpersand).
 isReservedName :: Name -> Bool
 isReservedName nm =
   nm
-    `elem` [nameOfSESSION, nameOfACTOR, nameOfVIOLATION]
-    || isJust (violationRuleOf nm)
+    `elem` [nameOfSESSION, nameOfActor, nameOfViolation]
     || case NE.init (nameParts nm) of
       h : _ -> isReservedNameSpace h
       [] -> False
@@ -316,6 +306,12 @@ class (Named a) => Labeled a where
 
 instance Show Label where
   show (Label x) = T.unpack x
+
+-- | The name of the rule that an identity stands for: @IDENT Key : Person(name)@ gives the rule @identity_Key@.
+--   The name does not depend on the place of the statement, so a script gives the same rule name on every machine,
+--   and a runtime finds the rule of an identity by its name.
+identityRuleName :: Name -> Name
+identityRuleName nm = (prependToPlainName "identity_" nm) {nameType = RuleName}
 
 prependToPlainName :: Text -> Name -> Name
 prependToPlainName

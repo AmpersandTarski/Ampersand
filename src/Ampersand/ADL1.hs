@@ -98,6 +98,7 @@ import Ampersand.Core.AbstractSyntaxTree
     ViewSegment (..),
     ViewSegmentPayLoad (..),
     aavtxt,
+    acdMeanings,
     canBeEnumerated,
     denoteRoleTerm,
     getExpressionRelation,
@@ -143,6 +144,7 @@ import Ampersand.Core.ParseTree
     PRef2Obj (..),
     PRelationDefault (..),
     P_BoxItem (..),
+    P_Component (..),
     P_Concept (..),
     P_Context (..),
     P_Cruds (..),
@@ -179,4 +181,5 @@ import Ampersand.Core.ParseTree
     mergeContexts,
     mkPair,
     rolesInRoleTerm,
+    separateSignals,
   )

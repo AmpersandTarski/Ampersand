@@ -100,7 +100,8 @@ instance JSON Rule JsonRule where
       showMessage :: Text
       showMessage = case filter (\x -> amLang x == defOutputLang fSpec) (rrmsg rule) of
         [] -> mempty
-        h : _ -> markup2Markdown h
+        -- the prototype shows the message as it is, so it is plain text
+        h : _ -> markup2Plain h
 
 instance JSON (EnforceOperation, Relation) JsonEnforce where
   fromAmpersand _ _ (op, rel) =

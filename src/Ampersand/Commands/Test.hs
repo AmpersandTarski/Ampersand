@@ -27,6 +27,7 @@ import Ampersand.Test.Names.IdWithoutTypeTest (idWithoutTypeTest)
 import Ampersand.Test.Normalizer.ConjunctSoundnessTests (doAllConjunctSoundnessTests)
 import Ampersand.Test.Parser.QuickChecks
 import Ampersand.Test.Population.XlsxRoundtripTests (doAllXlsxRoundtripTests)
+import Ampersand.Test.Prototype.RolesTest (prototypeRolesTest)
 import Ampersand.Test.Regression (regressionTest)
 import Ampersand.Test.Serve.ServeTest (serveTest)
 import Ampersand.Test.Step.StepParserTest (stepParserTest)
@@ -47,6 +48,7 @@ test = do
   parserRoundtripTest
   formalAmpersandRoundtripTest
   formalAmpersandWarningsTest'
+  prototypeRolesTest'
   xlsxRoundtripTest
   incrementalPropertyTest
   candidatePropertyTest
@@ -266,6 +268,14 @@ formalAmpersandWarningsTest' = do
   success <- formalAmpersandWarningsTest
   unless success
     $ exitWith (SomeTestsFailed ["FormalAmpersand compiles with warnings!"])
+
+-- | Every role of a script is a role of its prototype, also a role that only maintains a rule (issue #1792).
+prototypeRolesTest' :: (HasRunner env) => RIO env ()
+prototypeRolesTest' = do
+  logInfo "Starting the test that every role of a script is a role of its prototype."
+  success <- prototypeRolesTest
+  unless success
+    $ exitWith (SomeTestsFailed ["A role of the script is no role of the prototype!"])
 
 -- | A population makes the round trip through a spreadsheet: every pair comes back, in its direction.
 xlsxRoundtripTest :: (HasRunner env) => RIO env ()

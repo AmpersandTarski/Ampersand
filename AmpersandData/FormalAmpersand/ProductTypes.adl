@@ -1,0 +1,93 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- This file specifies product types: CONCEPT T (a : A, b : B).
+-- The proposal is memorybank/product-types/proposal.md; the violation type of a rule and SIGNAL are specified in ViolationTypes.adl.
+--
+-- FormalAmpersand.adl includes this file, so the compiler implements it:
+-- every relation below has a transformer in Transformers.hs, the way back in FromMetaPopulation.hs restores the declaration,
+-- and the rules below hold for the meta-population of every script in testing/Travis/testcases/FormalAmpersandRoundtrip.
+-- A comment that starts with OPEN marks a choice that awaits a decision by Stef Joosten.
+--
+-- The file borrows declarations from Concepts.adl, Relations.adl, Rules.adl and Terms.adl.
+-- ViolationTypes.adl repeats them, so that file checks this one without the rest of FormalAmpersand:
+-- populations that satisfy the rules, and for every rule a population that violates it, are in memorybank/product-types/spec-checks/.
+--
+-- FormalAmpersand describes scripts, not populations.
+-- A law about the atoms of a product type, such as "a component is univalent", therefore appears here
+-- as a statement about the script: "a component has the property UNI".
+-- The laws about the atoms themselves are a claim of the proof track (docs/proofs/README.md).
+
+PURPOSE PATTERN FormalAmpersand.ProductTypes
+{+A product type is a concept of which every atom stands for a row of values, one for each component.
+The declaration `CONCEPT Shortage (order : Order, product : Product)` makes `Shortage` a product type with two components.
+A component is a relation from the product type to a concept, so `order[Shortage*Order]` and `product[Shortage*Product]` are relations
+that a term, a rule or an interface uses like any other relation.
+Every atom has exactly one value in each component, so a component is univalent and total.
+Two atoms with the same value in every component are the same atom; the identity rule of the product type says so.
+A relation of the product type that is not a component, such as the day on which a shortage was noticed, is a property of the atom and plays no part in its identity.
+
+The list of components may be empty.
+`CONCEPT X ()` is a product type of which any two atoms are the same atom, so it has at most one atom.
+`CONCEPT X` without a list is an ordinary concept.
+For that reason, being a product type is a property of the concept, which does not follow from having components.
++}
+PATTERN FormalAmpersand.ProductTypes
+    RELATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] [PROP]
+    MEANING "A concept that the script declares with a list of components between parentheses is a product type. The list may be empty."
+    RELATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation]
+    MEANING "A relation that the list of components of a product type declares: CONCEPT T (a : A) makes the relation a[T*A] a component of T."
+
+    RULE FormalAmpersand.ComponentsOfProductTypes LABEL "only a product type has components" :
+        I[FormalAmpersand.Concept] /\ FormalAmpersand.component;FormalAmpersand.component~ |- FormalAmpersand.isProductType
+    MEANING "A concept that has a component is a product type."
+    RULE FormalAmpersand.ComponentSource LABEL "the source of a component is its product type" :
+        FormalAmpersand.component |- FormalAmpersand.source~
+    MEANING "A component of a product type is a relation of which the source is that product type. So a relation is a component of at most one product type."
+    RULE FormalAmpersand.ComponentUnivalent LABEL "a component is univalent" :
+        I[FormalAmpersand.Relation] /\ FormalAmpersand.component~;FormalAmpersand.component
+        |- FormalAmpersand.prop;("UNI" \/ "MAP");FormalAmpersand.prop~
+    MEANING "A component has the property UNI: an atom of the product type has at most one value in the component."
+    RULE FormalAmpersand.ComponentTotal LABEL "a component is total" :
+        I[FormalAmpersand.Relation] /\ FormalAmpersand.component~;FormalAmpersand.component
+        |- FormalAmpersand.prop;("TOT" \/ "MAP");FormalAmpersand.prop~
+    MEANING "A component has the property TOT: an atom of the product type has at least one value in the component."
+    RULE FormalAmpersand.ComponentNames LABEL "the components of a product type have different names" :
+        FormalAmpersand.component~;FormalAmpersand.component
+        /\ FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName];FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]~
+        |- I[FormalAmpersand.Relation]
+    MEANING "Two components of one product type with the same name are one component. The name tells components apart, so two components may have the same target: CONCEPT Move (from : Square, to : Square)."
+
+    RELATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] [UNI]
+    MEANING "The place of a component in the list of components of its product type; the first component has place 0. The default view of the product type and the unique index in the database follow this order."
+    RULE FormalAmpersand.ComponentPlace LABEL "a component has a place in the list" :
+        I[FormalAmpersand.Relation] /\ FormalAmpersand.component~;FormalAmpersand.component
+        |- FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber];FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber]~
+    MEANING "Every component has a place in the list of components of its product type."
+    RULE FormalAmpersand.ComponentPlaces LABEL "the components of a product type have different places" :
+        FormalAmpersand.component~;FormalAmpersand.component
+        /\ FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber];FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber]~
+        |- I[FormalAmpersand.Relation]
+    MEANING "Two components of one product type on the same place are one component."
+
+    RELATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] [UNI,INJ]
+    MEANING "The identity rule of a product type says that two atoms with the same value in every component are the same atom. For components a and b of T its term is a;a~ /\\ b;b~ |- I[T]; without components it is V[T*T] |- I[T]."
+    -- FormalAmpersand holds an IDENT statement as its generated rule only, and has no relation from a term to the relations in its subterms.
+    -- So the shape of the term of an identity rule is stated in the MEANING above, and no rule of this file checks it.
+    RULE FormalAmpersand.IdentityOfProductTypes LABEL "exactly the product types have an identity rule" :
+        FormalAmpersand.isProductType = I[FormalAmpersand.Concept] /\ FormalAmpersand.identity;FormalAmpersand.identity~
+    MEANING "Every product type has an identity rule, also a product type without components, and no other concept has one by this relation."
+    RULE FormalAmpersand.IdentitySource LABEL "the identity rule of a product type is about that type, on the left" :
+        FormalAmpersand.identity;FormalAmpersand.formalTerm;FormalAmpersand.sign;FormalAmpersand.src |- I[FormalAmpersand.Concept]
+    MEANING "The source of the term of the identity rule of a product type is that product type."
+    RULE FormalAmpersand.IdentityTarget LABEL "the identity rule of a product type is about that type, on the right" :
+        FormalAmpersand.identity;FormalAmpersand.formalTerm;FormalAmpersand.sign;FormalAmpersand.tgt |- I[FormalAmpersand.Concept]
+    MEANING "The target of the term of the identity rule of a product type is that product type."
+
+    -- OPEN: specialisation. This file has no rule about a product type that specialises another product type.
+    -- The proposal says that such a specialisation inherits the components and adds none.
+    -- A product type without components of its own has at most one atom, by the meaning of the empty list,
+    -- so that sentence would leave a specialising product type with one atom at most.
+    -- Without a rule, a product type S that specialises a product type G has the identity rule of G and its own:
+    -- an atom of S is identified by the components of G, and by the components of S as well.
+ENDPATTERN
+
+ENDCONTEXT

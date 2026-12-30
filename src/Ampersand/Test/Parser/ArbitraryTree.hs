@@ -228,9 +228,10 @@ instance Arbitrary MetaData where
 instance Arbitrary P_RoleRule where
   arbitrary =
     oneof
-      [ Maintain <$> arbitrary <*> arbitrary <*> listOf1 arbitrary <*> pure Nothing,
-        -- The term after TO belongs to a statement that names one rule (issue #1802).
-        Maintain <$> arbitrary <*> arbitrary <*> ((NE.:| []) <$> arbitrary) <*> (Just <$> genNonRuleTerm)
+      [ Maintain <$> arbitrary <*> (NE.toList <$> listOf1 arbitrary) <*> listOf1 arbitrary <*> pure Nothing <*> pure False,
+        -- SIGNAL names one rule, and signals it to roles or to the actors of a term (issue #1802).
+        Maintain <$> arbitrary <*> (NE.toList <$> listOf1 arbitrary) <*> ((NE.:| []) <$> arbitrary) <*> pure Nothing <*> pure True,
+        Maintain <$> arbitrary <*> pure [] <*> ((NE.:| []) <$> arbitrary) <*> (Just <$> genNonRuleTerm) <*> pure True
       ]
 
 instance Arbitrary P_RoleIsa where
@@ -454,6 +455,14 @@ instance Arbitrary PConceptDef where
       <*> arbitrary
       <*> arbitrary
       <*> arbitrary
+      <*> arbitrary
+
+instance Arbitrary P_Component where
+  arbitrary =
+    P_Component
+      <$> arbitrary
+      <*> (plainName <$> lowercaseName)
+      <*> arbitrary
 
 instance Arbitrary DefinitionContainer where
   arbitrary =
@@ -492,7 +501,10 @@ instance Arbitrary P_Population where
       ]
 
 instance Arbitrary P_NamedRel where
-  arbitrary = PNamedRel <$> arbitrary <*> lowercaseName <*> arbitrary
+  arbitrary = PNamedRel <$> arbitrary <*> frequency [(9, lowercaseName), (1, elements componentNames)] <*> arbitrary
+    where
+      -- SRC and TGT, the components of a violation type, are relation names as well as keywords.
+      componentNames = [nm | Right (nm, _) <- map (try2Name RelationName) ["SRC", "TGT"]]
 
 instance Arbitrary PAtomValue where
   -- Arbitrary must produce valid input from an ADL-file, so no Xlsx stuff allowed here,

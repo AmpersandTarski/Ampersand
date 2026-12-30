@@ -1,0 +1,12 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Accepted. RULE approved : I[Request] |- approvedBy;approvedBy~ with ROLE Approver MAINTAINS approved
+-- and SIGNAL approved TO SRC;department;head. The rules of VIOL_approved have no violation type.
+INCLUDE "purchases-base.adl"
+
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_approved", "Request") ; ("TGT@VIOL_approved", "Request") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "Actor") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*Actor]", "VIOL_approved") ]
+ENDCONTEXT

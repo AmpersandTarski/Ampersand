@@ -61,7 +61,9 @@ RELATION FormalAmpersand.name[FormalAmpersand.Role*FormalAmpersand.RoleName] [UN
 CLASSIFY FormalAmpersand.RoleName ISA FormalAmpersand.Name
 RELATION FormalAmpersand.maintains[FormalAmpersand.Role*FormalAmpersand.Rule] -- e.g. ("ExecEngine", "Activeren van rollen") (was "ruleNames")
 RELATION FormalAmpersand.placement[FormalAmpersand.Rule*FormalAmpersand.Term] [UNI]
-MEANING "The term after TO in a MAINTAINS statement of a rule: for a violation of the rule, it gives the actor that a new violation is placed with."
+MEANING "The term after TO in the statement SIGNAL r TO t of a rule: for a violation of the rule, it gives the actors that a new violation is placed with."
+RELATION FormalAmpersand.signals[FormalAmpersand.Role*FormalAmpersand.Rule]
+MEANING "A role maintains a rule by the statement SIGNAL r TO ROLE R, which means what ROLE R MAINTAINS r means."
 RELATION FormalAmpersand.interfaces[FormalAmpersand.Role*FormalAmpersand.Interface]
 
 -- Role hierarchy (issue #1376)

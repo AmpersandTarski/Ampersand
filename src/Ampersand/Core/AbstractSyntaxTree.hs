@@ -60,6 +60,7 @@ module Ampersand.Core.AbstractSyntaxTree
     sessionConcept,
     A_Concepts,
     AConceptDef (..),
+    acdMeanings,
     A_Representation (..),
     ShowWithAliases (..),
     Meaning (..),
@@ -430,9 +431,17 @@ data AConceptDef = AConceptDef
     -- | User-specified meanings, possibly more than one, for multiple languages.
     acdmean :: ![Meaning],
     -- | The name of the pattern or context in which this concept definition was made --TODO: Refactor to Maybe Pattern.
-    acdfrom :: !DefinitionContainer
+    acdfrom :: !DefinitionContainer,
+    -- | The components of a product type, each with its place in the script, its name and its target.
+    --   'Nothing' for an ordinary concept. The relation of a component has the concept as its source.
+    acdcomps :: !(Maybe [(Origin, Name, A_Concept)])
   }
   deriving (Show, Typeable)
+
+-- | The definition and the meanings of a concept definition.
+--   A product type needs no definition, so a product type without one has no text to show for it.
+acdMeanings :: AConceptDef -> [Meaning]
+acdMeanings cd = [acddef2 cd | isNothing (acdcomps cd) || not (null (amPandoc (ameaMrk (acddef2 cd))))] <> acdmean cd
 
 instance Named AConceptDef where
   name = acdname
@@ -479,9 +488,11 @@ data A_RoleRule = A_RoleRule
     arRole :: !Role,
     arRule :: !Name, -- the name of the rule
 
-    -- | The term after TO (issue #1802): for a violation of the rule, the actor that a new violation is placed with.
-    --   A rule has one such term, whichever of its MAINTAINS statements states it, so every role rule of the rule has it.
-    arTo :: !(Maybe Expression)
+    -- | The term after TO in SIGNAL r TO t (issue #1802): for a violation of the rule, the actors that a new violation is placed with.
+    --   A rule has one such term, so every role rule of the rule has it.
+    arTo :: !(Maybe Expression),
+    -- | Whether the script wrote SIGNAL r TO ROLE R instead of ROLE R MAINTAINS r.
+    arSignal :: !Bool
   }
   deriving (Show, Ord, Eq)
 

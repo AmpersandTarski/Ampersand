@@ -1,5 +1,5 @@
 name: ampersand
-version: 6.10.1
+version: 7.0.0
 author: Stef Joosten
 maintainer: stef.joosten@ou.nl
 synopsis: Toolsuite for automated design of enterprise information systems.
@@ -127,6 +127,7 @@ library:
     - Ampersand.Core.A2P_Converters
     - Ampersand.Core.AbstractSyntaxTree
     - Ampersand.Core.ParseTree
+    - Ampersand.Core.ProductTypes
     - Ampersand.Core.ShowAStruct
     - Ampersand.Core.ShowPStruct
     - Ampersand.Diagnosis.ClassifyGraph
@@ -217,6 +218,7 @@ library:
     - Ampersand.Test.FormalAmpersand.RoundtripTests
     - Ampersand.Test.FormalAmpersand.WarningsTest
     - Ampersand.Test.Population.XlsxRoundtripTests
+    - Ampersand.Test.Prototype.RolesTest
     - Ampersand.Test.IFC.IFCBinderTest
     - Ampersand.Test.IFC.IFCRegressionTest
     - Ampersand.Test.IFC.IFCWiringTest

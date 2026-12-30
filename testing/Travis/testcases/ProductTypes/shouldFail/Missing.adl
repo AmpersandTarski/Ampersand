@@ -1,0 +1,10 @@
+CONTEXT Missing IN ENGLISH
+PURPOSE CONTEXT Missing
+{+ An atom of a product type without a value in one of the components violates the property TOT of that component. +}
+
+CONCEPT Shortage (order : Order, product : Product) "A product that an order misses."
+RELATION noticed[Shortage*Day] [UNI]
+POPULATION order[Shortage*Order]   CONTAINS [ ("s1", "o1") ]
+POPULATION noticed[Shortage*Day]   CONTAINS [ ("s1", "Monday") ]
+
+ENDCONTEXT

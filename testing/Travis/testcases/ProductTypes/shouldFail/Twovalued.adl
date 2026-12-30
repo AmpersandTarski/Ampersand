@@ -1,0 +1,9 @@
+CONTEXT Twovalued IN ENGLISH
+PURPOSE CONTEXT Twovalued
+{+ An atom of a product type with two values in one component violates the property UNI of that component. +}
+
+CONCEPT Shortage (order : Order, product : Product) "A product that an order misses."
+POPULATION order[Shortage*Order]     CONTAINS [ ("s1", "o1") ; ("s1", "o2") ]
+POPULATION product[Shortage*Product] CONTAINS [ ("s1", "bolts") ]
+
+ENDCONTEXT

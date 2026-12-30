@@ -84,6 +84,10 @@ defaultWriterVariables env fSpec =
                "% colonequals – Colon equals symbols",
                "\\usepackage{colonequals}",
                "",
+               "% array and calc – the columns that pandoc writes for a table use \\arraybackslash and \\real",
+               "\\usepackage{array}",
+               "\\usepackage{calc}",
+               "",
                "% caption – Customising captions in floating environments",
                "\\usepackage{caption}",
                "\\captionsetup{format=plain",
@@ -349,9 +353,11 @@ noBreaking x = "{" <> x <> "}"
 ---------------------------
 --- Math related stuff ---
 ---------------------------
--- safe function to have plain text in a piece of Math
+-- safe function to have plain text in a piece of Math.
+-- A name may contain an underscore, as in VIOL_approved, which math would read as a subscript,
+-- and two of them in a row stop LaTeX (issue #1589). So an underscore is escaped.
 inMathText :: Text -> Text
-inMathText = id
+inMathText = T.concatMap (\c -> if c == '_' then "\\_" else T.singleton c)
 
 inMathCartesianProduct :: Text
 inMathCartesianProduct = "\\times "

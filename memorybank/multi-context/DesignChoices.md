@@ -622,19 +622,60 @@ The compiler finds out by compiling every back-end as its image does, with the C
 
 *Impact in production:* an application can no longer change a database that its context does not write; a defect that does is refused by the database.
 
+## Product types
+
+**A product type is a concept that is declared with its components, and the declaration stands for relations, an identity and a view that a script could have written.**
+*DC-31 · decided · 2026-12-27 · proposal `memorybank/product-types/proposal.md`*
+
+`CONCEPT T (a : A, b : B)` declares the concept `T` with the components `a` and `b`.
+It stands for the relations `a[T*A] [UNI,TOT]` and `b[T*B] [UNI,TOT]`, for `IDENT T : T (a, b)`,
+and for a default view that shows an atom as `(a, b)`.
+`CONCEPT T ()` is a product type without components, which has one atom at most, and `CONCEPT T` without a list is an ordinary concept.
+
+*Considerations:*
+
+1. The purpose is that a fact about two or more atoms can have properties of its own:
+   a pair in a relation has none, and an atom of a product type has relations like any atom.
+2. The declaration adds nothing that the language could not say: a script that writes the relations, the identity and the view itself has the same meaning.
+   The components are therefore relations, which terms, rules, populations and interfaces use without new syntax.
+3. A product type is declared before it is used.
+   Stef on 16 December 2026, about a proposal in which the concept `VIOLATION OF r` and the relations `src` and `tgt` existed without a declaration:
+   "We hebben dan alsnog "magische" relaties zoals src en tgt nodig." On 27 December he chose a declaration of its own for product types.
+   A component has a signature that the type checker reads from the declaration.
+4. `CONCEPT T ()` has one atom at most, and it is not `ONE`.
+   Stef on 30 December 2026: "Het atoom ONE heeft concept ONE en ONE is nergens een sub- of supertype van."
+   The rule `V[T*T] |- I[T]` says what an identity over no components says.
+5. Rejected: relations of three or more places, such as `RELATION r[A*B*C]`.
+   Every operator of the algebra is binary, so such a relation asks for new operators and a new type checker,
+   and a concept with a relation for every place gives the same with the operators that exist.
+6. Rejected: no new declaration, with a compiler that recognises a product type by its `IDENT`.
+   A reader cannot tell from the script whether an identity is a product type, and Stef on 27 December 2026 chose the declaration of its own.
+   Rejected as well: a keyword `PRODUCT` or `RECORD`. A product type is a concept, and the extension of `CONCEPT` says so.
+
+*Impact on the specification:* the syntax is in `pConceptDef` in `Ampersand.Input.ADL1.Parser`, and `Ampersand.Core.ProductTypes` writes what the declaration stands for.
+`AmpersandData/FormalAmpersand/ProductTypes.adl` specifies it with `isProductType`, `component`, `sequenceNr` and `identity`, and the round trip restores the declaration.
+Claim PRF-35 states what the declaration guarantees, and the regression scripts are in `testing/Travis/testcases/ProductTypes`.
+
+*Impact in production:* `database.sql` has a unique index over the columns of the components, and `concepts.json` names the components in the field `components`.
+`concepts.json` names the identity rule of the product type in the field `identityRule`, so that an application that the index refuses a row reports a violation of that rule.
+The rule of `IDENT Key` has the name `identity_Key`, which does not depend on the place of the script, and a message for the user, such as "Another Shortage has the same order and product."
+A script with a rule `identity_Key` of its own next to `IDENT Key` is refused.
+The names and the texts of the messages are a choice of the AI agent of 30 December 2026, on a request of the prototype framework (prototype#631).
+An application makes an atom of a product type together with all of its components; the prototype framework does so from the release that follows prototype#631.
+
 ## Actors and violations
 
-**A violation of a process rule is an atom that lies with one actor, and a session sees the violations that lie with its actor, in the basket of the rule, or with an actor it draws from.**
-*DC-29 · decided · 2026-12-10 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+**A violation of a rule that a role maintains is an atom that lies with actors and with roles, and a session sees the violations that lie with its actor, with its role, or with an actor it draws from.**
+*DC-29 · decided · 2026-12-10, in this form 2026-12-30 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
 
-A context has the built-in concepts `ACTOR` and `VIOLATION`.
+A script that uses actors has the concepts `Actor` and `Violation`.
 An actor is a user, whose atom the application derives from the login, or a work basket.
-For every process rule `r`, a rule that a role other than the ExecEngine maintains, the concept `VIOLATION OF r` is a specialisation of `VIOLATION`,
-and it has one atom for every violation of `r`, for as long as that violation exists.
-`liesWith[VIOLATION*ACTOR] [UNI,TOT]` says with whom a violation lies.
-A new violation lies with the actor that the term after `ROLE … MAINTAINS r TO` gives, else with its causer when the causer may take a role that maintains `r`,
-else in the basket of `r`, which is the atom of `ACTOR` with the name of the rule.
-`RELATION x[A*ACTOR] RECORDS <term>` holds, for every atom in the domain of the term, the actor of the transaction in which the atom entered that domain.
+`liesWith[Violation*Actor]` and `liesWith[Violation*PrototypeContext.Role]` say with whom a violation lies, and it may lie with several of each.
+A new violation lies with the actors that the term of `SIGNAL r TO <term>` gives and that may have it;
+without such an actor, or without such a statement, it lies with the roles that maintain the rule.
+A violation in `take[Violation*Violation] [PROP]` lies with the actor of the session that put it there, and with nobody else.
+`causer[Violation*Actor] [UNI]` and `arose[Violation*PrototypeContext.DateTime] [UNI]` hold who caused a violation and when it arose.
+`RELATION x[A*Actor] RECORDS <term>` holds, for every atom in the domain of the term, the actor of the transaction in which the atom entered that domain.
 
 *Considerations:*
 
@@ -644,42 +685,96 @@ else in the basket of `r`, which is the atom of `ACTOR` with the name of the rul
 2. Stef on 10 December 2026: "Moeten we niet een ingebouwd concept "VIOLATION" invoeren, zodat we in de code over violations kunnen praten?
    Dan kunnen we violations ook verplaatsen tussen werkbakjes en dat soort dingen."
    As atoms of a concept, violations are things that terms, rules and interfaces range over, so a work list is an interface and passing work on is a field on `liesWith`.
-3. A relation with `RECORDS` holds the actor of the transaction, and nothing but the application writes it.
+3. A violation of a rule that names only a role lies with that role, and every user in that role sees it, as in a script without actors.
+   Stef on 30 December 2026: "Ik kies A: de overtreding ligt bij de rol."
+   Rejected: a default place with the causer, and a work basket per rule, an actor with the name of the rule, as v6.7 had them.
+   The role is that basket already, and `SIGNAL r TO causer` states the default where a script wants it.
+   Every role of a script is an atom of `PrototypeContext.Role`, also a role that only maintains a rule and that no interface names after `FOR` (issue #1792);
+   without that atom a violation did not lie with such a role until a user in that role had logged in.
+4. `liesWith` is neither univalent nor total. Stef on 30 December 2026: "Er is geen reden dat hij bij één actor moet liggen; dat mogen er best meer zijn.
+   De runtime code moet wel garanderen dat hij altijd bij tenminste een rol of actor ligt."
+   A property `TOT` would refuse a transaction before the rule that places the violation has run, so the generated rules keep every violation somewhere:
+   one that lies with no actor and no role lies with the roles that maintain its rule.
+5. `take` is the button with which a user reserves work. One rule of the ExecEngine does it in one repair,
+   so no moment exists at which another rule sees the violation between its old places and its new one.
+6. A violation is placed once. After the placement `liesWith` changes only when a user, an interface or a rule writes it,
+   so a move that a user makes stays. For that reason the compiler refuses an `ENFORCE` on `liesWith`.
+7. A user may have a violation when the token of their last login held a role that maintains its rule.
+   A violation leaves a user who lost that role, and the application refuses a transaction that makes it lie with such a user.
+8. A relation with `RECORDS` holds the actor of the transaction, and nothing but the application writes it.
    Rejected: the user chooses themselves from a list in a field. Nothing keeps a user from choosing a colleague, and it needs a name from the token.
    Rejected as well: `ENFORCE x >: …;"_SESSION";sessionActor`, which gives an atom from the initial population the actor of whoever makes the next transaction.
-4. An atom of `VIOLATION OF r` is gone when its violation is solved, so `VIOLATION` holds exactly the work that is open.
+9. An atom of a violation type is gone when its violation is solved, so `Violation` holds exactly the work that is open.
    Rejected: keeping the atom, with who solved it and when. That table grows without end, and every work list and every rule over violations would filter the solved ones.
    A script records the history it needs with `RECORDS`.
-5. A basket belongs to a rule, and every role that maintains the rule sees it.
-   Rejected: a basket per role, with a compulsory `TO` when several roles maintain one rule. Every script with such a rule would write a term, also when it wants both roles to see the work.
-   A basket per region or per team is an atom of `ACTOR` that the script populates, reached with `TO`.
-6. The language has no `EXCEPT` after `TO`. Stef on 10 December 2026: "De uitsluiting kan je immers met de - operator bouwen."
-   An interface on a basket leaves out the work of the session's own actor with the difference operator.
-7. `RECORDS` holds who, and not when. Stef on 10 December 2026: "Het onderwerp van tijdregistratie en events is een ander onderwerp. Dat gaan we een andere keer oppakken."
-8. `RECORDS`, `TO` and `OF` are words by position, and `ACTOR` is a concept name, so the language has no new reserved word.
-   `VIOLATION` was a reserved word already. No script in this repository, nor in the test projects of the prototype framework, has a concept `ACTOR`.
-9. A rule `l = r` whose sides differ in width has its violations over the wider concept on each side,
-   because `src` is total and a violation of the wide side has an atom that the narrow concept does not hold.
-10. A process rule over violations ranges over the violations of other rules only.
+10. The language has no `EXCEPT` after `TO`. Stef on 10 December 2026: "De uitsluiting kan je immers met de - operator bouwen."
+    An interface on a basket leaves out the work of the session's own actor with the difference operator.
+11. `RECORDS` holds who, and not when. Stef on 10 December 2026: "Het onderwerp van tijdregistratie en events is een ander onderwerp. Dat gaan we een andere keer oppakken."
+12. The concept is spelled `Actor`, as concepts are, and a script with a concept `Actor` or `Violation` of its own means the built-in one.
+    Stef on 30 December 2026: "Ik wil dat het concept ACTOR overal Actor gaat heten, volgens de spellingsconventie voor concepten",
+    and "zelfde naam, zelfde concept, maar zonder waarschuwing."
+13. A process rule over violations ranges over the violations of other rules only.
     The compiler refuses a cycle in which a process rule depends on its own violations, because each new violation would change the rule that made it.
 
-*Impact on the specification:* the syntax is in `pRoleStatement`, `pServiceRule` and `pRelationDef` in `Ampersand.Input.ADL1.Parser`;
-the built-in declarations are in `Ampersand.FSpec.ToFSpec.ViolationAtoms`.
-FormalAmpersand has `placement[Rule*Term]` and `records[Relation*Term]`, and the round trip restores both.
+*Impact on the specification:* the built-in declarations and the generated rules are in `Ampersand.FSpec.ToFSpec.ViolationAtoms`.
+FormalAmpersand has `placement[Rule*Term]`, `records[Relation*Term]` and `signals[Role*Rule]`, and the round trip restores all three.
 The regression scripts are in `testing/Travis/testcases/Actors`, and `docs/reference-material/actors-and-violations.md` defines the language.
 
 *Impact in production:* an application whose script uses actors shows a signal of a process rule only in the sessions that DC-29 names,
-with prototype framework v3.3.0 or later and its door on; without the door no session has an actor, and every violation lies in the basket of its rule.
+with a prototype framework that knows `Actor` and both relations `liesWith` (prototype#632) and with its door on.
+Without the door no session has an actor, and every violation lies with the roles of its rule or with the baskets that its term gives.
 A script that uses none of this compiles to the same application as before (DC-30).
 
-**The compiler adds the concepts, relations and rules of actors as script text, and only to a script that uses them.**
-*DC-30 · provisional, taken by the AI agent during the build · 2026-12-10 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+**The violations of a rule are a product type `VIOL_r` with the components `SRC` and `TGT`, and the statement `SIGNAL r TO` says with whom they lie.**
+*DC-32 · decided · 2026-12-30 · proposal `memorybank/product-types/proposal.md`*
 
-A script uses actors when it names the concept `ACTOR` or `VIOLATION`, or writes `TO` after `MAINTAINS`, or `RECORDS`.
-Such a script gets, for every process rule, the concept `VIOLATION OF r` with `src` and `tgt`,
-and for a running application the rules by which the ExecEngine makes, places and removes the atoms and records the actors.
-The compiler writes these additions as Ampersand text from the rules as the type checker understands them, parses that text, and joins it with the script.
-`VIOLATION` is `MULTITABLE`, so the violations of every rule have a table of their own.
+For a rule `r` with the signature `[A*B]` that a role other than the ExecEngine maintains, a script that uses actors contains
+`CONCEPT VIOL_r (SRC : A, TGT : B)` and `CLASSIFY VIOL_r ISA Violation`.
+`SIGNAL r TO ROLE R` means what `ROLE R MAINTAINS r` means, and `SIGNAL r TO <term>` has a term of the type `[VIOL_r*Actor]`.
+A rule has one statement with a term, and a rule with such a statement has a role that maintains it.
+
+*Considerations:*
+
+1. The purpose is that a script refers to a violation with the means it has for any atom,
+   so the violation type is a product type (DC-31) and its components have signatures: `SRC[VIOL_r*A]` and `TGT[VIOL_r*B]`.
+   Rejected: the built-in relations `src` and `tgt` of v6.7, which had no single signature.
+   Stef on 16 December 2026: "Wat is hun signatuur? (Hoe ga je bijvoorbeeld om met `"Request" : src` in een INTERFACE definitie?)"
+2. `SRC` and `TGT` are the names of the components because a `VIEW` and a `VIOLATION` statement use those words for the same atoms.
+   There the words stay keywords, so `SRC SRC;amount` shows the amount of the request of a violation.
+3. The name `VIOL_r` needs an underscore in a name, which v5.5.0 forbade because the generated document printed it as a subscript (issue #1589).
+   The document escapes it now, so the reason for the restriction is gone. A name does not start with an underscore.
+   The session of 30 December 2026 lifted the restriction during the build; Stef has not decided on it.
+   A concept has no `_AND` in its name, because the ExecEngine of the prototype framework reads `_AND` as the separator between two atoms
+   and an atom has the name of its concept in front; a rule `ANDgate` with the violation type `VIOL_ANDgate` rolled back every transaction that broke it.
+   So a rule that a role maintains in a script with actors has a name that does not start with `AND`.
+   The restriction goes when the framework no longer splits on `_AND` (prototype#633).
+4. Stef on 30 December 2026: "Ik denk dat het keyword SIGNAL nog beter is in plaats van MAINTAIN. Omdat die de betekenis beter beschrijft en dus leesbaardere code oplevert."
+   `ROLE R MAINTAINS r` stays, and `TO` after `MAINTAINS`, as v6.7 wrote it, is a syntax error whose message names the new statement.
+   `SIGNAL` and `TO` are read by their position, so the language has no new reserved word.
+5. A statement with a term names one rule, because the type of the term depends on the rule.
+6. A rule with a term has a role as well: the role says which users may have a violation, and where a violation lies for which the term gives no such user.
+   The compiler refuses `SIGNAL r TO <term>` for a rule that no role maintains. The session of 30 December 2026 chose this during the build; Stef has not decided on it.
+7. A script that declares `CONCEPT VIOL_r` without components gives the violation type a definition, and the compiler warns that the rule fills that concept.
+   Stef on 30 December 2026: "De compiler verbiedt het niet. De gebruiker krijgt in een waarschuwing wel te horen dat dit concept de overtredingen bevat van de genoemde regel."
+8. An invariant and a rule of the ExecEngine have no violation type in v7.0.0.
+   Stef on 30 December 2026 wants one for every rule, "zodat de prelude er dingen mee kan doen: bijvoorbeeld foutmeldingen genereren met het VIEW-mechanisme".
+   The atoms of such a type exist within a transaction only, so the runtime of the prototype framework makes them, and that part is not built (see "Still to decide").
+
+*Impact on the specification:* the syntax is in `pRoleStatement` and `pSignal` in `Ampersand.Input.ADL1.Parser`.
+`AmpersandData/FormalAmpersand/ViolationTypes.adl` specifies a violation type for every rule; FormalAmpersand does not include that file yet.
+`scripts/signal-and-violation-types.py` rewrites a script of v6.7.0 up to v6.10.1.
+
+*Impact in production:* the names `Violation`, `VIOL_r`, `Actor` and the relations of DC-29 are tables of the application.
+A script with actors that was written for v6.7 does not compile until it is rewritten, and an application of it is installed again, because its tables have other names.
+
+**The compiler adds the concepts, relations and rules of actors as script text, and only to a script that uses them.**
+*DC-30 · decided for a script without actors on 2026-12-11; which script uses actors is provisional, taken by the AI agent during the build · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+
+A script uses actors when it writes `SIGNAL r TO <term>` or `RECORDS`, or names the concept `Actor`, `Violation` or the violation type of a rule that a role maintains.
+Such a script has, for every such rule, the concept `VIOL_r` with `SRC` and `TGT`,
+and its running application has the rules by which the ExecEngine makes, places and removes the atoms and records the actors.
+These additions are Ampersand text that the compiler writes from the rules as the type checker understands them, parses, and joins with the script.
+`Violation` is `MULTITABLE`, so the violations of every rule have a table of their own.
 Any other script stays as it is.
 
 *Considerations:*
@@ -689,27 +784,34 @@ Any other script stays as it is.
 2. Script text keeps the additions readable and testable: `ampersand export` shows them, `ampersand validate` checks their SQL,
    and `ampersand check` type checks them, also the rules for a running application, so a fault in them shows at the first check.
    The relaxed invariants of a migration are made the same way (`hardenRelaxedInvariants`).
-3. A script that uses none of this keeps its meaning and its cost. The session of 10 December 2026 chose this; Stef has not decided on it.
+3. A script that uses none of this keeps its meaning and its cost.
+   Stef on 11 December 2026: "Een script dat geen actoren specificeert moet draaien als vanouds. Elke gebruiker ziet alles."
+   On 16 December 2026 he chose that actors apply per rule: only a rule with a term is placed with actors, and `RECORDS` switches nothing on.
+   What a user sees follows that choice: a violation of a rule without a term lies with its role (DC-29), so every user in the role sees it.
+   The cost does not: in a script that uses actors every rule that a role maintains has a violation type and the rules that keep it, also a rule without a term,
+   and `RECORDS` alone makes a script use actors. The session of 30 December 2026 built it so,
+   because `Violation` and `liesWith` then range over the violations of every such rule; Stef has not decided on it.
    The rules of the additions are evaluated at every transaction, and their cost grows with the number of open violations:
    with 4,000 open violations of two rules a new request takes 0.27 s with actors and 0.04 s without, and installing takes 19 s against 5 s
-   (the measurements are in `memorybank/actors-transaction-time/` of the prototype framework).
-   Rejected for now: actors in every script. Every existing application would pay that cost at its next compilation, and would show its signals to fewer sessions.
-4. One wide table for `VIOLATION` holds three columns for every process rule, and MariaDB allows 65535 bytes for a row,
+   (measured with v6.7.0; the measurements are in `memorybank/actors-transaction-time/` of the prototype framework).
+4. One wide table for `Violation` holds three columns for every process rule, and MariaDB allows 65535 bytes for a row,
    so a script of 30 process rules did not compile. With `MULTITABLE` a script of 200 process rules compiles.
-   Two violations of different rules are different atoms, which is what the mark says: a term through `VIOLATION OF r` and `VIOLATION OF s` is a type error.
+   Two violations of different rules are different atoms, which is what the mark says: a term through `VIOL_r` and `VIOL_s` is a type error.
    Rejected: the mark only above a number of rules. The verdict of the type checker would then depend on that number.
-5. The type check of a script of 200 process rules takes 79 s with actors and 4 s without; with 100 rules it takes 13 s.
-   The compiler makes six or seven rules per process rule, and the time grows faster than their number.
-6. The ExecEngine makes the atoms one violation at a time, which costs 3 to 8 ms per violation of the initial population.
+5. The generated rules are free of oscillation by the analysis of the compiler: a violation is placed once, which `isPlaced` records,
+   and the taking of a violation is one rule. A set of rules that takes and places in separate rules has an order in which they undo each other.
+6. The type check of a script of 200 process rules, of which every second one has a term, takes 193 s with actors and 4 s without;
+   with 100 rules it takes 29 s and with 50 rules 5 s. The compiler makes six or seven rules per process rule, and the time grows faster than their number.
+7. The ExecEngine makes the atoms one violation at a time, which costs 3 to 8 ms per violation of the initial population.
    A set-based creation, as `ENFORCE` has since v6.2.0, is the remedy; it is not built.
 
 *Impact on the specification:* `addViolationAtoms` in `Ampersand.FSpec.ToFSpec.ViolationAtoms` runs after the relaxed invariants and before the type check;
 `Machinery` says whether the rules for a running application are part of the result (`proto`, `validate`) or only type checked (`check`, the documentation).
 The type checks on the way see the declarations of the contexts that the recipe joins with the script afterwards, such as `PrototypeContext` for a prototype,
 and the added text keeps the name space of every relation (`prettyPrintQualified`), so a process rule may use the relations of `PrototypeContext` (issue #1807).
+With the standard recipe the compiler reads the declarations of the relations of `PrototypeContext` that the script names, so `ampersand check` accepts what `ampersand proto` accepts.
 
-*Impact in production:* the names `VIOLATION`, `VIOLATION OF r`, `ACTOR` and the relations of DC-29 are tables of the application.
-An application with many open violations of process rules has longer transactions and a longer installation than the same application without actors,
+*Impact in production:* an application with many open violations of process rules has longer transactions and a longer installation than the same application without actors,
 in proportion to that number.
 
 ## Still to decide
@@ -724,4 +826,7 @@ in proportion to that number.
 5. Error positions: the checks of DC-3, DC-4 and DC-8 report the first line of the context,
    because a name in the parse tree carries no position.
 6. A warning for a context name that is covered by an alias and never used.
-7. Whether every script gets actors, or only a script that uses them, as DC-30 has it for now.
+7. Whether an invariant and a rule of the ExecEngine get a violation type, as `ViolationTypes.adl` in FormalAmpersand specifies it.
+   Their violations exist within a transaction only, so the runtime of the prototype framework makes those atoms; v7.0.0 has a violation type for a rule that a role maintains.
+8. Whether `SIGNAL r TO <term>` needs a role that maintains `r`, and whether a name may contain an underscore, as DC-32 has them for now.
+9. Whether `RECORDS` alone makes a script use actors, and whether a rule without a term has a violation type in such a script, as DC-30 has them for now.

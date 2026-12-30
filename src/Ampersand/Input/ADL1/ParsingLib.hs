@@ -340,7 +340,8 @@ pName typ = do
           InterfaceName -> pUnrestrictedID
           PatternName -> pUpperCaseID <?> "pattern name (must start with uppercase letter)"
           PropertyName -> pUpperCaseID <?> "property name (must start with uppercase letter)"
-          RelationName -> pLowerCaseID <?> "relation name (must start with lowercase letter)"
+          -- SRC and TGT are keywords, and they are the names of the components of a violation type as well.
+          RelationName -> (pLowerCaseID <|> pKey (toText1Unsafe "SRC") <|> pKey (toText1Unsafe "TGT")) <?> "relation name (must start with lowercase letter)"
           RoleName -> pUnrestrictedID
           RuleName -> pUnrestrictedID
           SqlAttributeName -> pUnrestrictedID

@@ -2,12 +2,12 @@
 {-# LANGUAGE DeriveTraversable #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE TupleSections #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Use catMaybes" #-}
 {-# HLINT ignore "Eta reduce" #-}
--- {-# LANGUAGE TupleSections #-}
 
 module Ampersand.ADL1.P2A_Converters
   ( pCtx2aCtx,
@@ -26,6 +26,7 @@ import Ampersand.Classes
 import Ampersand.Classes.ConceptStructure (PConceptStructure (..))
 import Ampersand.Core.AbstractSyntaxTree hiding (CTXE, Checked, CtxError, Errors, Guarded (..), Warning)
 import Ampersand.Core.ParseTree
+import Ampersand.Core.ProductTypes (expandProductTypes)
 import Ampersand.Core.ShowAStruct
 import Ampersand.Core.ShowPStruct (showP)
 import Ampersand.Input.ADL1.CtxError
@@ -385,7 +386,18 @@ makePCpt2ACpt typologies = pCpt2aCpt
 --    Using the Applicative operations <$> and <*> causes these errors to be in parallel
 -- 3. Check everything else on the A_-structure: interface references should not be cyclic, rules e.a. must have unique names, etc.
 pCtx2aCtx :: (HasFSpecGenOpts env, HasRunner env) => env -> P_Context -> Guarded A_Context
-pCtx2aCtx
+pCtx2aCtx env pCtx =
+  -- One concept has one list of components. A second list is reported before the statements of both lists are,
+  -- because an error about those statements names an identity or a view that the script does not state.
+  case [mkMultipleComponentListsError (name (NE.head cl)) (fmap origin cl) | cl <- eqCl name productTypes, length (L.nub (map origin (NE.toList cl))) > 1] of
+    [] -> pCtx2aCtx' env (expandProductTypes pCtx)
+    e : es -> Errors (e NE.:| es)
+  where
+    productTypes = [cd | cd <- ctx_cs pCtx <> concatMap pt_cds (ctx_pats pCtx), isJust (cdcomps cd)]
+
+-- | The conversion of a script in which every product type is expanded to the statements it stands for.
+pCtx2aCtx' :: (HasFSpecGenOpts env, HasRunner env) => env -> P_Context -> Guarded A_Context
+pCtx2aCtx'
   env
   PCtx
     { ctx_nm = n1,
@@ -442,7 +454,7 @@ pCtx2aCtx
       placements <-
         traverse
           ( \(rul, t) -> do
-              let violationsOfRule = Prim (Pid (origin t) (PCpt (violationConceptName rul)))
+              let violationsOfRule = Prim (Pid (origin t) (PCpt (violationTypeName rul)))
               typed <- term2Expr env contextInfo Nothing (PCps (origin t) violationsOfRule t)
               pure (rul, case typed of ECps (EDcI _, expr) -> expr; expr -> expr)
           )
@@ -464,11 +476,18 @@ pCtx2aCtx
       conceptDefsOutPats <- allConceptDefsOutPats contextInfo
       allConceptDefs' <- allConceptDefs contextInfo
       --  uniqueNames "pattern" p_patterns   -- Unclear why this restriction was in place. So I removed it
-      uniqueNames "rule" $ p_rules <> concatMap pt_rls p_patterns
+      -- An identity stands for a rule, so the name of that rule is taken as well.
+      uniqueNames "rule"
+        $ [NamedStatement (name r) (origin r) | r <- p_rules <> concatMap pt_rls p_patterns]
+        <> [NamedStatement (identityRuleName (name k)) (origin k) | k <- p_identdefs <> concatMap pt_ids p_patterns]
       uniqueNames "identity definition" $ p_identdefs <> concatMap pt_ids p_patterns
+      noAtomSeparatorInConceptNames
+        $ [(name cd, origin cd) | cd <- p_conceptdefs <> concatMap pt_cds p_patterns]
+        <> [(name c, origin d) | d <- p_relations <> concatMap pt_dcs p_patterns, c@PCpt {} <- [pSrc (dec_sign d), pTgt (dec_sign d)]]
+        <> [(name c, origin g) | g <- p_gens <> concatMap pt_gns p_patterns, c@PCpt {} <- specific g : NE.toList (generics g)]
       uniqueNames "view definition" $ p_viewdefs <> concatMap pt_vds p_patterns
       uniqueNames "interface" p_interfaces
-      uniqueNames "ENFORCE statement" [NamedEnforce nm (origin enf) | enf <- p_enfs <> concatMap pt_enfs p_patterns, Just nm <- [penfNm enf]]
+      uniqueNames "ENFORCE statement" [NamedStatement nm (origin enf) | enf <- p_enfs <> concatMap pt_enfs p_patterns, Just nm <- [penfNm enf]]
       let actx =
             --  trace ("\n🔍 DEBUG allAConcepts created. Count: " <> tshow (length allAConcepts) <>
             --            "\n  Concepts with their aliases:" <>
@@ -1255,9 +1274,10 @@ pCtx2aCtx
               { arRole = rol,
                 arRule = rul,
                 arPos = origin prr,
-                arTo = lookup rul placements
+                arTo = lookup rul placements,
+                arSignal = mSignal prr
               }
-            | rol <- NE.toList (mRoles prr),
+            | rol <- mRoles prr,
               rul <- NE.toList (mRules prr)
           ]
 
@@ -1513,14 +1533,15 @@ pCtx2aCtx
       allConceptDefs :: ContextInfo -> Guarded [AConceptDef]
       allConceptDefs ci = traverse (pConcDef2aConcDef (conceptMap ci) deflangCtxt deffrmtCtxt) (p_conceptdefs <> concatMap pt_cds p_patterns)
 
--- | The name of a named ENFORCE statement, with its position, to check that such names are unique.
-data NamedEnforce = NamedEnforce !Name !Origin
+-- | The name that a statement takes, with its position, to check that such names are unique:
+--   the name of a named ENFORCE statement, of a rule, or of the rule that an identity stands for.
+data NamedStatement = NamedStatement !Name !Origin
 
-instance Named NamedEnforce where
-  name (NamedEnforce nm _) = nm
+instance Named NamedStatement where
+  name (NamedStatement nm _) = nm
 
-instance Traced NamedEnforce where
-  origin (NamedEnforce _ orig) = orig
+instance Traced NamedStatement where
+  origin (NamedStatement _ orig) = orig
 
 data OpTree a
   = STbinary (OpTree a) (OpTree a) [a]
@@ -2573,6 +2594,10 @@ pConcDef2aConcDef ::
 pConcDef2aConcDef pCpt2aCpt defLanguage defFormat pCd =
   do
     cpt <- pCpt2aCpt (origin pCd) (PCpt {p_cptnm = name pCd})
+    for_
+      (NE.nonEmpty [NE.head cl | cl <- eqCl id (maybe [] (map name) (cdcomps pCd)), length cl > 1])
+      (mkDuplicateComponentError (origin pCd) (name pCd))
+    comps <- traverse (traverse (\c -> (origin c,name c,) <$> pCpt2aCpt (origin c) (cmp_target c))) (cdcomps pCd)
     return
       $ AConceptDef
         { pos = origin pCd,
@@ -2581,7 +2606,8 @@ pConcDef2aConcDef pCpt2aCpt defLanguage defFormat pCd =
           acdlabel = cdlbl pCd,
           acddef2 = pCDDef2Mean defLanguage defFormat $ cddef2 pCd,
           acdmean = map (pMean2aMean defLanguage defFormat) (cdmean pCd),
-          acdfrom = cdfrom pCd
+          acdfrom = cdfrom pCd,
+          acdcomps = comps
         }
 
 -- | Among the typings of a term, prefer the ones that need no implicit meet

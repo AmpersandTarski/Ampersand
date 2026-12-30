@@ -9,6 +9,8 @@ module Ampersand.FSpec.Transformers
     Transformer (..),
     PopAtom (..),
     instances,
+    identityRuleOf,
+    productTypesOf,
   )
 where
 
@@ -128,6 +130,18 @@ withSortKeys ts =
   where
     originConcept = tTrg (toTransformer ("FormalAmpersand.origin", "FormalAmpersand.Rule", "FormalAmpersand.Origin", []))
     origins = [(txt, readOrigin txt) | txt <- L.nub [txt | t <- ts, tTrg t == originConcept, PPair _ _ (ScriptString _ txt) <- tPairs t]]
+
+-- | The product types of a script: every concept that a CONCEPT statement gives a list of components, with that list.
+-- | The rule that says that two atoms of a product type with the same components are the same atom:
+--   the rule of its identity, or, for a product type without components, the rule that it has one atom at most.
+identityRuleOf :: A_Context -> AConceptDef -> [(Origin, Name, A_Concept)] -> [Rule]
+identityRuleOf ctx cd comps =
+  if null comps
+    then [r | r <- Set.elems (udefrules ctx), fullName r == fullName cd, origin r == origin cd]
+    else [ruleFromIdentity idf | idf <- identities ctx, idCpt idf == acdcpt cd, origin idf == origin cd]
+
+productTypesOf :: FSpec -> [(AConceptDef, [(Origin, Name, A_Concept)])]
+productTypesOf fSpec = L.nubBy ((==) `on` (acdcpt . fst)) [(cd, comps) | cd <- conceptDefs fSpec, Just comps <- [acdcomps cd]]
 
 transformersFormalAmpersand' :: FSpec -> [Transformer]
 transformersFormalAmpersand' fSpec =
@@ -370,6 +384,46 @@ transformersFormalAmpersand' fSpec =
           | isa@Isa {} <- instanceList fSpec
         ]
       ),
+      ( "FormalAmpersand.isProductType",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Concept",
+        [ (dirtyId' (acdcpt cd), dirtyId' (acdcpt cd))
+          | (cd, _) <- productTypesOf fSpec
+        ]
+      ),
+      ( "FormalAmpersand.component",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Relation",
+        [ (dirtyId' (acdcpt cd), dirtyId' rel)
+          | (cd, comps) <- productTypesOf fSpec,
+            (_, nm, tgt) <- comps,
+            rel :: Relation <- instanceList fSpec,
+            name rel == nm,
+            source rel == acdcpt cd,
+            target rel == tgt
+        ]
+      ),
+      ( "FormalAmpersand.sequenceNr",
+        "FormalAmpersand.Relation",
+        "FormalAmpersand.SequenceNumber",
+        [ (dirtyId' rel, PopInt nr)
+          | (cd, comps) <- productTypesOf fSpec,
+            ((_, nm, tgt), nr) <- zip comps [0 ..],
+            rel :: Relation <- instanceList fSpec,
+            name rel == nm,
+            source rel == acdcpt cd,
+            target rel == tgt
+        ]
+      ),
+      ( "FormalAmpersand.identity",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Rule",
+        [ (dirtyId' (acdcpt cd), dirtyId' rul)
+          | (cd, comps) <- productTypesOf fSpec,
+            ctx :: A_Context <- instanceList fSpec,
+            rul <- identityRuleOf ctx cd comps
+        ]
+      ),
       ( "FormalAmpersand.identityRules",
         "FormalAmpersand.Rule",
         "FormalAmpersand.Context",
@@ -529,7 +583,7 @@ transformersFormalAmpersand' fSpec =
         "FormalAmpersand.Meaning",
         [ (dirtyId' cd, dirtyId' mean)
           | cd :: AConceptDef <- instanceList fSpec,
-            mean <- acddef2 cd : acdmean cd
+            mean <- acdMeanings cd
         ]
       ),
       ( "FormalAmpersand.meaning",
@@ -1091,12 +1145,17 @@ transformersPrototypeContext fSpec =
         ]
       ),
       -- the following transformer is called name[Role*RoleName] in FormalAmpersand
+      -- Every role of the script has a label: the one it was given, or its name.
+      -- That pair makes the role an atom of PrototypeContext.Role, also a role that occurs in no FOR clause
+      -- because it only maintains a rule. Without the atom no session could take the role,
+      -- and a violation could not lie with it (issue #1792).
+      -- The role of the ExecEngine is the exception: no session takes it, so it gets a label only when the script gives it one.
       ( "PrototypeContext.label",
         "PrototypeContext.Role",
         "PrototypeContext.Label",
         [ (dirtyIdWithoutType' role, PopAlphaNumeric . label $ role)
           | role :: Role <- instanceList fSpec,
-            isJust (rlLbl role)
+            isJust (rlLbl role) || name role /= nameOfExecEngineRole
         ]
       ),
       -- the following transformer is called ifcRoles[Interface*Role] in FormalAmpersand
@@ -2066,6 +2125,17 @@ tmpNewTransformerDefsFA fSpec =
           | ctx :: A_Context <- instanceList fSpec,
             u <- ctxunions ctx,
             Just popatom <- [originToPopAtom u]
+        ]
+      ),
+      ( "FormalAmpersand.signals",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Rule",
+        [ (dirtyId' (arRole rr), dirtyId' rul)
+          | ctx <- maybeToList (originalContext fSpec),
+            rr <- Set.toList (udefRoleRules ctx),
+            arSignal rr,
+            rul :: Rule <- instanceList fSpec,
+            name rul == arRule rr
         ]
       ),
       ( "FormalAmpersand.maintainsInPattern",

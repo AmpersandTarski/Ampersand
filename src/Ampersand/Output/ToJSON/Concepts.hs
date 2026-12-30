@@ -9,6 +9,7 @@ import qualified Ampersand.Basics.Name as Name
 import Ampersand.Core.AbstractSyntaxTree (largerConcepts, smallerConcepts)
 import Ampersand.Core.ParseTree (foreignContexts, labelsOnOwnDatabase, statedClassifications)
 import Ampersand.FSpec
+import Ampersand.FSpec.Transformers (identityRuleOf, productTypesOf)
 import Ampersand.Output.ToJSON.JSONutils
 import qualified RIO.List as L
 import qualified RIO.Set as Set
@@ -46,7 +47,25 @@ data Concept = Concept
     --   issue #1716): the query that lists its atoms, one column `atomId`,
     --   as the union of the tables of its members. Nothing otherwise.
     cptJSONallAtomsQuery :: Maybe Text,
-    cptJSONlargestConcept :: Text
+    cptJSONlargestConcept :: Text,
+    -- | For a product type, `CONCEPT T (a : A, b : B)`: its components in the order of the declaration.
+    --   Nothing for any other concept; an empty list for a product type without components, which has one atom at most.
+    --   Each component is a relation in relations.json, which tells in which table and column it is stored.
+    --   The components identify an atom, so a runtime keeps a unique index over their columns
+    --   and makes an atom together with all of its components.
+    cptJSONcomponents :: Maybe [Component],
+    -- | For a product type: the name in rules.json of the rule that two atoms with the same components break.
+    --   The unique index over the components guards the same rule in the database,
+    --   so a runtime that the database refuses a row reports a violation of this rule. Nothing for any other concept.
+    cptJSONidentityRule :: Maybe Text
+  }
+  deriving (Generic, Show)
+
+data Component = Component
+  { cmpJSONname :: Text,
+    -- | The signature of the relation, as in the field `signature` of relations.json.
+    cmpJSONrelation :: Text,
+    cmpJSONtarget :: Text
   }
   deriving (Generic, Show)
 
@@ -76,6 +95,9 @@ data Segment = Segment
 
 instance ToJSON Concept where
   toJSON = amp2Jason
+
+instance ToJSON Component where
+  toJSON = genericToJSON ampersandDefault
 
 instance ToJSON Concepts where
   toJSON = amp2Jason
@@ -124,7 +146,26 @@ instance JSON A_Concept Concept where
         cptJSONallAtomsQuery = case unionMembersIn (conceptUnions fSpec) cpt of
           Nothing -> Nothing
           Just _ -> Just (allAtomsQueryOf fSpec cpt),
-        cptJSONlargestConcept = text1ToText . idWithoutType' . largestConcept fSpec $ cpt
+        cptJSONlargestConcept = text1ToText . idWithoutType' . largestConcept fSpec $ cpt,
+        cptJSONcomponents = case mapMaybe acdcomps . filter ((== name cpt) . name) . conceptDefs $ fSpec of
+          [] -> Nothing
+          comps : _ ->
+            Just
+              [ Component
+                  { cmpJSONname = fullName nm,
+                    cmpJSONrelation = fullName nm <> tshow (Sign cpt tgt),
+                    cmpJSONtarget = text1ToText (idWithoutType' tgt)
+                  }
+                | (_, nm, tgt) <- comps
+              ],
+        cptJSONidentityRule =
+          listToMaybe
+            [ fullName rul
+              | (cd, comps) <- productTypesOf fSpec,
+                acdcpt cd == cpt,
+                ctx <- instanceList fSpec :: [A_Context],
+                rul <- identityRuleOf ctx cd comps
+            ]
       }
     where
       hasAsSourceCpt :: Interface -> Bool

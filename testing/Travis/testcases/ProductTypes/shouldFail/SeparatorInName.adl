@@ -1,0 +1,5 @@
+CONTEXT SeparatorInName IN ENGLISH
+-- The ExecEngine of the prototype reads _AND as the separator between two atoms,
+-- and an atom has the name of its concept in front, so no concept has _AND in its name.
+RELATION runsOn[App*Device_ANDroid] [UNI]
+ENDCONTEXT

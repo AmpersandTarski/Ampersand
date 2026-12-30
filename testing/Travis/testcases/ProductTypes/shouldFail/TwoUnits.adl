@@ -1,0 +1,9 @@
+CONTEXT TwoUnits IN ENGLISH
+PURPOSE CONTEXT TwoUnits
+{+ A product type without components has at most one atom. +}
+
+CONCEPT Settings () "The settings of the application."
+RELATION theme[Settings*Theme] [UNI]
+POPULATION theme[Settings*Theme] CONTAINS [ ("day", "light") ; ("night", "dark") ]
+
+ENDCONTEXT

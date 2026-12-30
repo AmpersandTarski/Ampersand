@@ -238,6 +238,7 @@ graph2P_Context graph = do
                     Nothing -> Nothing
                   Nothing -> Nothing,
                 cdfrom = cdfrom cd,
+                cdcomps = Nothing,
                 cddef2 =
                   PCDDefNew
                     ( PMeaning
@@ -412,7 +413,8 @@ mkConceptDef graph from cpt = do
           cdlbl = l,
           cdfrom = from,
           cddef2 = PCDDefNew def,
-          pos = someTurtle
+          pos = someTurtle,
+          cdcomps = Nothing
         },
       thePurposes
     )

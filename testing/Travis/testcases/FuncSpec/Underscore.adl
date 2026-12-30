@@ -1,0 +1,13 @@
+CONTEXT Underscore IN ENGLISH
+-- Names with one and with two underscores, in a concept, a relation and a rule (issue #1589).
+-- The document prints such a name in a formula, where an unescaped underscore is a subscript
+-- and two in a row stop LaTeX.
+
+CONCEPT Order_line "a line of an order"
+CONCEPT Product "something that is sold"
+RELATION line__product[Order_line*Product] [UNI]
+RELATION is_checked[Order_line*Order_line] [PROP]
+RULE has__product : I[Order_line] |- line__product;line__product~
+RULE checked_lines : is_checked |- I[Order_line] /\ line__product;V[Product*Order_line]
+
+ENDCONTEXT

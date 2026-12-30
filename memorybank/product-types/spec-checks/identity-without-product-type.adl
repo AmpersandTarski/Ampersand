@@ -1,0 +1,45 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by IdentityOfProductTypes: Order has an identity rule by this relation and is not a product type.
+INCLUDE "shortage.adl"
+
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("Order", "identity of Order") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of Order", "term of identity of Order") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of Order", "[Order*Order]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Order*Order]", "Order") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Order*Order]", "Order") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("identity of Order", "VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_identityOfOrder", "SRC@VIOL_identityOfOrder") ; ("VIOL_identityOfOrder", "TGT@VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("SRC@VIOL_identityOfOrder", "SRC") ; ("TGT@VIOL_identityOfOrder", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_identityOfOrder", "VIOL_identityOfOrder") ; ("TGT@VIOL_identityOfOrder", "VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("SRC@VIOL_identityOfOrder", "UNI") ; ("SRC@VIOL_identityOfOrder", "TOT") ; ("TGT@VIOL_identityOfOrder", "UNI") ; ("TGT@VIOL_identityOfOrder", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_identityOfOrder", "identity of VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_identityOfOrder", "term of identity of VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_identityOfOrder", "[VIOL_identityOfOrder*VIOL_identityOfOrder]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_identityOfOrder*VIOL_identityOfOrder]", "VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_identityOfOrder*VIOL_identityOfOrder]", "VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfOrder", "VIOL_identityOfOrder") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_identityOfOrder", "Violation") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_identityOfOrder", "Order") ; ("TGT@VIOL_identityOfOrder", "Order") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_identityOfOrder", 0) ; ("TGT@VIOL_identityOfOrder", 1) ]
+ENDCONTEXT

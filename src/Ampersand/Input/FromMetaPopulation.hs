@@ -21,6 +21,7 @@ where
 
 import Ampersand.Basics
 import Ampersand.Core.ParseTree
+import Ampersand.Core.ProductTypes (collapseProductTypes)
 import Ampersand.FSpec.Transformers (Transformer (..))
 import Ampersand.Input.ADL1.CtxError (Guarded (..), mkGenericParserError)
 import Ampersand.Input.ADL1.Parser (pRule, pTerm)
@@ -123,8 +124,10 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     ifcs <- traverse interface [i | (c, i) <- pairs "interfaces" "Context" "Interface", c == ctxAtom]
     let inPattern = [a | (a, _) <- pairs "declaredIn" "Relation" "Pattern"]
         rulesInPattern = [a | (a, _) <- pairs "udefrules" "Rule" "Pattern"]
+    -- The relations and the rule that a product type stands for are part of its declaration, so they are no statements of their own.
     pure
-      PCtx
+      . collapseProductTypes
+      $ PCtx
         { ctx_nm = ctxNm,
           ctx_lbl = Nothing,
           ctx_pos = [],
@@ -135,7 +138,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
           ctx_ds = [r | (a, r) <- allRels, a `notElem` inPattern],
           ctx_cs = [cd (CONTEXT ctxNm) | (Nothing, cd) <- cptDefs],
           ctx_ks = [],
-          ctx_rrules = [rr | (p, rr) <- roleRules, p `notElem` pairs "maintainsInPattern" "Role" "Rule"],
+          ctx_rrules = separateSignals [rr | (p, rr) <- roleRules, p `notElem` pairs "maintainsInPattern" "Role" "Rule"],
           ctx_risas = roleIsas,
           ctx_reprs = reprs,
           ctx_vs = [],
@@ -186,6 +189,22 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     conceptDef (cd, cpt) = do
       nm <- conceptName cpt
       let means = meaning <$> L.sort (image "meaning" "ConceptDef" "Meaning" cd)
+          -- The definition that holds the list of components has the place of the identity rule of the product type.
+          definitions = L.sort [d | (d, c) <- pairs "concept" "ConceptDef" "Concept", c == cpt]
+          identityOrigin = one "identity" "Concept" "Rule" cpt >>= one "origin" "Rule" "Origin"
+          holder = case [d | isJust identityOrigin, d <- definitions, one "origin" "ConceptDef" "Origin" d == identityOrigin] of
+            d : _ -> Just d
+            [] -> listToMaybe definitions
+          place :: Text -> Int
+          place rel = fromMaybe 0 (one "sequenceNr" "Relation" "SequenceNumber" rel >>= readMaybe . T.unpack)
+          component rel = do
+            relNm <- maybe (mkGenericParserError OriginAtlas ("The component " <> rel <> " has no name.")) (toName RelationName) (one "name" "Relation" "RelationName" rel)
+            sgn <- relSign rel
+            pure (P_Component (originOf "Relation" rel) relNm (pTgt sgn))
+      comps <-
+        if (cpt, cpt) `elem` pairs "isProductType" "Concept" "Concept" && holder == Just cd
+          then Just <$> traverse component (L.sortOn place (image "component" "Concept" "Relation" cpt))
+          else pure Nothing
       pure . (one "definedIn" "ConceptDef" "Pattern" cd,) $ \container ->
         PConceptDef
           { pos = originOf "ConceptDef" cd,
@@ -193,7 +212,8 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
             cdlbl = labelOf "ConceptDef" cd,
             cddef2 = PCDDefNew (fromMaybe (PMeaning (P_Markup Nothing Nothing "")) (listToMaybe means)),
             cdmean = drop 1 means,
-            cdfrom = container
+            cdfrom = container,
+            cdcomps = comps
           }
 
     representation :: (Text, Text) -> Guarded (Maybe P_Representation)
@@ -322,9 +342,9 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
     roleRule (rol, rul) = do
       rl <- role rol
       rnm <- toName RuleName (fromMaybe rul (one "name" "Rule" "RuleName" rul))
-      -- The term after TO belongs to the rule, so every statement for the rule states it.
+      -- The term after TO belongs to the rule; 'separateSignals' gives it a statement of its own.
       placement <- traverse (term ("the term after TO of rule " <> fullName rnm)) (one "placement" "Rule" "Term" rul)
-      pure (Maintain OriginAtlas (rl NE.:| []) (rnm NE.:| []) placement)
+      pure (Maintain OriginAtlas [rl] (rnm NE.:| []) placement ((rol, rul) `elem` pairs "signals" "Role" "Rule"))
     roleIsa :: (Text, Text) -> Guarded P_RoleIsa
     roleIsa (spc, gen) = do
       s <- role spc
@@ -437,7 +457,7 @@ restoreContext mp = case pairs "name" "Context" "ContextName" of
             pt_rls = [r | (a, r) <- allRules, (a, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_gns = [c | (Just p, c) <- classifies, p == pat],
             pt_dcs = [r | (a, r) <- allRels, (a, pat) `elem` pairs "declaredIn" "Relation" "Pattern"],
-            pt_RRuls = [rr | (p@(_, r), rr) <- roleRules, p `elem` pairs "maintainsInPattern" "Role" "Rule", (r, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
+            pt_RRuls = separateSignals [rr | (p@(_, r), rr) <- roleRules, p `elem` pairs "maintainsInPattern" "Role" "Rule", (r, pat) `elem` pairs "udefrules" "Rule" "Pattern"],
             pt_RIsas = [],
             pt_cds = [cd (PATTERN nm) | (Just p, cd) <- cptDefs, p == pat],
             pt_Reprs = [],

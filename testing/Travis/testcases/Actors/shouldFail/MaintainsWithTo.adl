@@ -1,0 +1,12 @@
+CONTEXT MaintainsWithTo IN ENGLISH
+PURPOSE CONTEXT MaintainsWithTo
+{+ The compiler refuses this script. Ampersand 6.7 wrote the term that places a violation after MAINTAINS;
+Ampersand 7 writes it in a statement SIGNAL, and the parser says so. +}
+
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*Actor] [UNI]
+RULE approved : I[Request] |- isApproved
+
+ROLE Approver MAINTAINS approved TO SRC;approver
+
+ENDCONTEXT
