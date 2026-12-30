@@ -904,7 +904,7 @@ CLASSIFY VIOL_r ISA Violation
 
 - `SRC` gives the left atom of a violation and `TGT` the right atom. Both are reserved words that a script uses as the name of a relation: `SRC[VIOL_r*A]` and `TGT[VIOL_r*B]`.
 - The population of `VIOL_r` is the set of violations of `r`: `SRC~;TGT` equals the violations of `r`, and every violation has one atom. The application keeps it so; a user does not create or delete an atom of a violation type.
-- `Violation` is a concept that Ampersand defines. Its relations, which [Actors and violations](./actors-and-violations.md) describes, apply to the violations of every rule.
+- `Violation` is a concept that Ampersand defines. Its relations apply to the violations of every rule: `causer` gives the actor who caused a violation, `liesWith` the actors and the roles with whom it lies, and `arose` the moment at which it arose; with `take` a user reserves a violation.
 - Every rule has a violation type: an invariant, a rule that a role maintains, and a rule that the ExecEngine restores. A violation of an invariant exists within the transaction that causes it, which the application refuses. A violation of a rule of the ExecEngine exists until the ExecEngine has restored the rule.
 - The rules that a violation type brings along have no violation type themselves: the properties `UNI` and `TOT` of `SRC` and `TGT`, the identity of `VIOL_r`, and the rules by which the application keeps its population.
 - A script that declares a concept `VIOL_r` itself refers to the violation type of `r`. The compiler warns that this concept holds the violations of `r`.
@@ -916,16 +916,36 @@ By default rules are invariant rules.
 A rule that a role maintains is a process rule:
 
 ```text
-ROLE <role> (',' <role>)* MAINTAINS <rule> (',' <rule>)* (TO <term>)?
+ROLE <role> (',' <role>)* MAINTAINS <rule> (',' <rule>)*
 ```
 
-A statement with `TO` names one rule, because the type of the term depends on the rule.
-
 Every user in a role that maintains a rule sees all of its violations.
-In a script that uses actors, a violation of a process rule is a piece of work for one actor instead:
-it lies with the actor who caused it, in the work basket of the rule, or with the actor that the term after `TO` gives.
-The concepts `ACTOR` and `VIOLATION` and the placement of violations are described in [Actors and violations](./actors-and-violations.md).
-`ROLE ExecEngine MAINTAINS <rule>` makes a rule an automated rule instead, which the ExecEngine keeps true; it takes no `TO`.
+`ROLE ExecEngine MAINTAINS <rule>` makes a rule an automated rule instead, which the ExecEngine keeps true.
+
+#### SIGNAL {#signal}
+
+The statement `SIGNAL` says with whom the violations of a rule lie.
+
+```text
+SIGNAL <rule> TO ROLE <role>
+SIGNAL <rule> TO <term>
+```
+
+`SIGNAL r TO ROLE R` means what `ROLE R MAINTAINS r` means:
+role `R` maintains rule `r`, and the violations of `r` lie with `R`.
+A script uses either statement.
+
+In `SIGNAL r TO <term>` the term has the type `[VIOL_r*Actor]`.
+It starts at the [violation type](#violation-types) of `r` and ends at `Actor`, the concept of the users of the application, which Ampersand defines.
+For a violation of `r` the term gives the actors with whom that violation lies.
+A statement names one rule, because the type of the term depends on the rule.
+
+```text
+RULE approved : I[Request] |- isApproved
+SIGNAL approved TO SRC;department;head
+```
+
+The term reads from a violation of `approved` to its request, to the department of that request, to the head of that department.
 
 ## Role hierarchies {#role-hierarchies}
 

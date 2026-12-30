@@ -162,5 +162,5 @@ INTERFACE Unapproved ON Purchases : "_SESSION";V[SESSION*VIOL_approved] cRud BOX
   ]
 ```
 
-The guide [Who gets which work](./actors-and-work-baskets.md) uses the violation type of a rule
-to give each violation to the people who resolve it.
+The statement [`SIGNAL`](../reference-material/syntax-of-ampersand.md#signal) uses the violation type of a rule
+to say with whom its violations lie.
