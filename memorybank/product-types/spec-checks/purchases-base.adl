@@ -1,0 +1,52 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Not checked by itself: the rule approved of Purchases.adl with its violation type and SIGNAL approved TO SRC;department;head,
+-- without the targets of SRC and TGT and without the source and the target of the term after TO. Every other file about Purchases adds those.
+INCLUDE "../../../AmpersandData/FormalAmpersand/ViolationTypes.adl"
+
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("approved", "I[Request] |- approvedBy;approvedBy~") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("I[Request] |- approvedBy;approvedBy~", "[Request*Request]") ; ("SRC;department;head", "[VIOL_approved*Actor]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Request*Request]", "Request") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[Request*Request]", "Request") ]
+POPULATION FormalAmpersand.propertyRule[FormalAmpersand.Relation*FormalAmpersand.PropertyRule] CONTAINS
+  [ ("SRC@VIOL_approved", "UNI of SRC@VIOL_approved") ; ("TGT@VIOL_approved", "TOT of TGT@VIOL_approved") ]
+POPULATION FormalAmpersand.populates[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("insert VIOL_approved", "VIOL_approved") ; ("delete VIOL_approved", "VIOL_approved") ]
+POPULATION FormalAmpersand.maintains[FormalAmpersand.Role*FormalAmpersand.Rule] CONTAINS
+  [ ("Approver", "approved") ]
+POPULATION FormalAmpersand.placement[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("approved", "SRC;department;head") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Actor", "Actor") ; ("Role", "Role") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("approved", "VIOL_approved") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_approved", "SRC@VIOL_approved") ; ("VIOL_approved", "TGT@VIOL_approved") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("SRC@VIOL_approved", "SRC") ; ("TGT@VIOL_approved", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_approved", "VIOL_approved") ; ("TGT@VIOL_approved", "VIOL_approved") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("SRC@VIOL_approved", "UNI") ; ("SRC@VIOL_approved", "TOT") ; ("TGT@VIOL_approved", "UNI") ; ("TGT@VIOL_approved", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_approved", "identity of VIOL_approved") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_approved", "term of identity of VIOL_approved") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_approved", "[VIOL_approved*VIOL_approved]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*VIOL_approved]", "VIOL_approved") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_approved*VIOL_approved]", "VIOL_approved") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_approved", "VIOL_approved") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_approved", "Violation") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_approved", 0) ; ("TGT@VIOL_approved", 1) ]
+ENDCONTEXT

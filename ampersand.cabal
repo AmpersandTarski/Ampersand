@@ -38,12 +38,14 @@ extra-source-files:
     AmpersandData/FormalAmpersand/MultiContext.adl
     AmpersandData/FormalAmpersand/Patterns.adl
     AmpersandData/FormalAmpersand/Patterns.docadl
+    AmpersandData/FormalAmpersand/ProductTypes.adl
     AmpersandData/FormalAmpersand/README.txt
     AmpersandData/FormalAmpersand/Relations.adl
     AmpersandData/FormalAmpersand/Rules.adl
     AmpersandData/FormalAmpersand/Rules.docadl
     AmpersandData/FormalAmpersand/Terms.adl
     AmpersandData/FormalAmpersand/Terms.docadl
+    AmpersandData/FormalAmpersand/ViolationTypes.adl
     AmpersandData/PrototypeContext/Interfaces.adl
     AmpersandData/PrototypeContext/Interfaces.ifc
     AmpersandData/PrototypeContext/Navbar.adl
@@ -140,6 +142,7 @@ library
       Ampersand.Core.A2P_Converters
       Ampersand.Core.AbstractSyntaxTree
       Ampersand.Core.ParseTree
+      Ampersand.Core.ProductTypes
       Ampersand.Core.ShowAStruct
       Ampersand.Core.ShowPStruct
       Ampersand.Diagnosis.ClassifyGraph

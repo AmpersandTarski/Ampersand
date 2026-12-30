@@ -1,0 +1,39 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by ViolationSRC: VIOL_checked has the component TGT only.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("checked", "I[Request] |- checkedBy;checkedBy~") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("I[Request] |- checkedBy;checkedBy~", "[Request*Request]") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("checked", "VIOL_checked") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_checked", "TGT@VIOL_checked") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("TGT@VIOL_checked", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("TGT@VIOL_checked", "VIOL_checked") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("TGT@VIOL_checked", "UNI") ; ("TGT@VIOL_checked", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_checked", "identity of VIOL_checked") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_checked", "term of identity of VIOL_checked") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_checked", "[VIOL_checked*VIOL_checked]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_checked*VIOL_checked]", "VIOL_checked") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_checked*VIOL_checked]", "VIOL_checked") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_checked", "VIOL_checked") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_checked", "Violation") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("TGT@VIOL_checked", "Request") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("TGT@VIOL_checked", 4) ]
+ENDCONTEXT

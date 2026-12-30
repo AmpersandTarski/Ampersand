@@ -127,6 +127,7 @@ library:
     - Ampersand.Core.A2P_Converters
     - Ampersand.Core.AbstractSyntaxTree
     - Ampersand.Core.ParseTree
+    - Ampersand.Core.ProductTypes
     - Ampersand.Core.ShowAStruct
     - Ampersand.Core.ShowPStruct
     - Ampersand.Diagnosis.ClassifyGraph

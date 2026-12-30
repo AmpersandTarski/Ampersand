@@ -1,0 +1,9 @@
+CONTEXT Twins IN ENGLISH
+PURPOSE CONTEXT Twins
+{+ Two atoms of a product type with the same value in every component violate its identity. +}
+
+CONCEPT Shortage (order : Order, product : Product) "A product that an order misses."
+POPULATION order[Shortage*Order]     CONTAINS [ ("s1", "o1")    ; ("s2", "o1")    ]
+POPULATION product[Shortage*Product] CONTAINS [ ("s1", "bolts") ; ("s2", "bolts") ]
+
+ENDCONTEXT

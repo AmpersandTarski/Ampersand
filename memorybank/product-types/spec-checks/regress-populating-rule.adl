@@ -1,0 +1,39 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by NoViolationTypeOfItsRules: a rule that populates VIOL_approved has a violation type itself.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("insert VIOL_approved", "viol |- SRC~;TGT") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("viol |- SRC~;TGT", "[Request*Request]") ]
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("insert VIOL_approved", "VIOL_insert") ]
+POPULATION FormalAmpersand.component[FormalAmpersand.Concept*FormalAmpersand.Relation] CONTAINS
+  [ ("VIOL_insert", "SRC@VIOL_insert") ; ("VIOL_insert", "TGT@VIOL_insert") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] CONTAINS
+  [ ("SRC@VIOL_insert", "SRC") ; ("TGT@VIOL_insert", "TGT") ]
+POPULATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_insert", "VIOL_insert") ; ("TGT@VIOL_insert", "VIOL_insert") ]
+POPULATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property] CONTAINS
+  [ ("SRC@VIOL_insert", "UNI") ; ("SRC@VIOL_insert", "TOT") ; ("TGT@VIOL_insert", "UNI") ; ("TGT@VIOL_insert", "TOT") ]
+POPULATION FormalAmpersand.identity[FormalAmpersand.Concept*FormalAmpersand.Rule] CONTAINS
+  [ ("VIOL_insert", "identity of VIOL_insert") ]
+POPULATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] CONTAINS
+  [ ("identity of VIOL_insert", "term of identity of VIOL_insert") ]
+POPULATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] CONTAINS
+  [ ("term of identity of VIOL_insert", "[VIOL_insert*VIOL_insert]") ]
+POPULATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_insert*VIOL_insert]", "VIOL_insert") ]
+POPULATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] CONTAINS
+  [ ("[VIOL_insert*VIOL_insert]", "VIOL_insert") ]
+POPULATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] CONTAINS
+  [ ("Violation", "Violation") ]
+POPULATION FormalAmpersand.isProductType[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_insert", "VIOL_insert") ]
+POPULATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] CONTAINS
+  [ ("VIOL_insert", "Violation") ]
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_insert", "Request") ; ("TGT@VIOL_insert", "Request") ]
+POPULATION FormalAmpersand.sequenceNr[FormalAmpersand.Relation*FormalAmpersand.SequenceNumber] CONTAINS
+  [ ("SRC@VIOL_insert", 0) ; ("TGT@VIOL_insert", 1) ]
+ENDCONTEXT

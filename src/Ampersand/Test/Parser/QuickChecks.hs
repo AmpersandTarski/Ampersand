@@ -133,8 +133,8 @@ prop_roleRulesRoundtrip pCtx = case roundtrip pCtx of
     roleRuleFacts ctx =
       L.sort
         [ (fullName (rlName r), (\(Label l) -> l) <$> rlLbl r, rlIsService r, fullName rule)
-          | Maintain _ rs ruls _ <- ctx_rrules ctx <> concatMap pt_RRuls (ctx_pats ctx),
-            r <- NE.toList rs,
+          | Maintain _ rs ruls _ _ <- ctx_rrules ctx <> concatMap pt_RRuls (ctx_pats ctx),
+            r <- rs,
             rule <- NE.toList ruls
         ]
 

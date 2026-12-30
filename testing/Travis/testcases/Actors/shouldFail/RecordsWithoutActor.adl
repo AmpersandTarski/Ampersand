@@ -1,10 +1,10 @@
 CONTEXT RecordsWithoutActor IN ENGLISH
 PURPOSE CONTEXT RecordsWithoutActor
-{+ The compiler refuses this script (issue #1802). A relation with RECORDS records an actor, so its target concept is ACTOR. +}
+{+ The compiler refuses this script (issue #1802). A relation with RECORDS records an actor, so its target concept is Actor. +}
 
 RELATION amount[Request*Amount] [UNI]
 RELATION isApproved[Request*Request] [PROP]
-RELATION approver[Request*ACTOR] [UNI]
+RELATION approver[Request*Actor] [UNI]
 RULE hasAmount : I[Request] |- amount;amount~
 RULE approved : I[Request] |- isApproved
 

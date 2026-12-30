@@ -206,7 +206,9 @@ declaredAsWritten orig ctx =
         }
     rule o r = r {rr_nm = rr_nm o}
     relation o d = d {dec_nm = dec_nm o}
-    conceptDef o cd = cd {cdname = cdname o}
+    -- A component is a relation that the concept definition declares, so its name is a declared name as well.
+    conceptDef o cd = cd {cdname = cdname o, cdcomps = zipWith component <$> cdcomps o <*> cdcomps cd}
+    component o c = c {cmp_name = cmp_name o}
     ident o i = i {ix_name = ix_name o}
     viewDef o v = v {vd_nm = vd_nm o}
     interface o i = i {ifc_Name = ifc_Name o}

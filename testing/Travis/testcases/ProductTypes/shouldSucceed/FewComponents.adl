@@ -1,0 +1,17 @@
+CONTEXT FewComponents IN ENGLISH
+PURPOSE CONTEXT FewComponents
+{+ A product type with one component has at most one atom for each atom of that component.
+A product type without components has at most one atom, which is an atom of that type and not the atom of ONE. +}
+
+CONCEPT Badge (holder : Person) "The badge of a person."
+CONCEPT Settings () "The settings of the application, of which there is one set at most."
+CONCEPT Plain "An ordinary concept, without a list of components."
+
+RELATION theme[Settings*Theme] [UNI]
+RELATION name[Plain*Name] [UNI]
+
+POPULATION holder[Badge*Person] CONTAINS [ ("b1", "Anna") ; ("b2", "Bob") ]
+POPULATION theme[Settings*Theme] CONTAINS [ ("settings", "dark") ]
+POPULATION name[Plain*Name] CONTAINS [ ("p1", "x") ; ("p2", "x") ]
+
+ENDCONTEXT

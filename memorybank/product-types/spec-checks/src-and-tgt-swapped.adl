@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by SRCOnSource and by TGTOnTarget: SRC gives a Product and TGT gives an Order.
+INCLUDE "shipping-base.adl"
+
+POPULATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] CONTAINS
+  [ ("SRC@VIOL_complete", "Product") ; ("TGT@VIOL_complete", "Order") ]
+ENDCONTEXT

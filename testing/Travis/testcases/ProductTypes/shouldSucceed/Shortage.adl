@@ -1,0 +1,31 @@
+CONTEXT Shortage IN ENGLISH
+PURPOSE CONTEXT Shortage
+{+ A product type with two components and two properties.
+The components are relations, which a population, a rule and an interface use like any other relation. +}
+
+CONCEPT Shortage (order : Order, product : Product) "A product that an order misses."
+
+RELATION noticed[Shortage*Day] [UNI]
+MEANING "The day on which a shortage was noticed."
+RELATION handler[Shortage*Employee] [UNI]
+MEANING "The employee who handles a shortage."
+REPRESENT Day TYPE DATE
+
+POPULATION order[Shortage*Order]      CONTAINS [ ("s1", "o1")    ; ("s2", "o1")   ]
+POPULATION product[Shortage*Product]  CONTAINS [ ("s1", "bolts") ; ("s2", "nuts") ]
+POPULATION handler[Shortage*Employee] CONTAINS [ ("s1", "Anna") ]
+
+RELATION misses[Order*Product]
+POPULATION misses[Order*Product] CONTAINS [ ("o1", "bolts") ; ("o1", "nuts") ]
+RULE shortageIsMissing : order~;product |- misses
+MEANING "The product of a shortage is a product that its order misses."
+
+ENDCONTEXT
+
+INTERFACE Shortages ON Shortage : "_SESSION";V[SESSION*Shortage] cRud BOX <TABLE>
+  [ "Shortage" : I        cRud
+  , "Order"    : order    cRud
+  , "Product"  : product  cRud
+  , "Noticed"  : noticed  cRUd
+  , "Handler"  : handler  cRUd
+  ]

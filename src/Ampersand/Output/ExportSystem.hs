@@ -230,7 +230,7 @@ exportScripts outFile pCtx
     -- A relaxed invariant is assigned to a role by the context that relaxes it.
     ownersOfRoleRule rr nm = case [ns | (ns, r) <- relaxedRules metas, r == fullName nm] of
       ns : _ -> [ns]
-      [] -> everyWriter (roleRuleKey (NE.toList (mRoles rr)) nm) (ownerOfName nm) none {ctx_rrules = [rr {mRules = nm NE.:| []}]}
+      [] -> everyWriter (roleRuleKey rr nm) (ownerOfName nm) none {ctx_rrules = [rr {mRules = nm NE.:| []}]}
     ownerOfConcept c = case c of
       PCpt nm -> ownerOfName nm
       P_ONE -> ""

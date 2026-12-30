@@ -6,29 +6,31 @@ A rule may range over the violations of another rule, and a relation of the scri
 
 RELATION region[Request*Region] [UNI]
 RELATION isChecked[Request*Request] [PROP]
-RELATION checker[Region*ACTOR] [UNI]
-RELATION memberOf[ACTOR*Region]
-RELATION regionBasket[Region*ACTOR] [UNI]
-RELATION urgent[VIOLATION OF checked*VIOLATION OF checked] [PROP]
-RELATION archivedBy[Request*ACTOR] [UNI] RECORDS isArchived
+RELATION checker[Region*Actor] [UNI]
+RELATION memberOf[Actor*Region]
+RELATION regionBasket[Region*Actor] [UNI]
+RELATION urgent[VIOL_checked*VIOL_checked] [PROP]
+RELATION archivedBy[Request*Actor] [UNI] RECORDS isArchived
 RELATION isArchived[Request*Request] [PROP]
 
-POPULATION ACTOR CONTAINS [ "Checkers North" ]
+POPULATION Actor CONTAINS [ "Checkers North" ]
 POPULATION regionBasket CONTAINS [ ("North", "Checkers North") ]
 POPULATION region CONTAINS [ ("r1", "North") ; ("r2", "South") ]
 
 RULE checked : I[Request] /\ region;region~ |- isChecked
 MEANING "Every purchase request of a region is checked."
-ROLE Checker MAINTAINS checked TO src;region;(checker \/ regionBasket)
+ROLE Checker MAINTAINS checked
+SIGNAL checked TO SRC;region;(checker \/ regionBasket)
 ROLE Senior ISA Checker
 
 PATTERN Archive
     RULE archived : isChecked |- isArchived
     MEANING "Every checked request is archived."
-    SERVICE Archiver MAINTAINS archived TO V[VIOLATION OF archived*ACTOR];"Checkers North"
+    SERVICE Archiver MAINTAINS archived
+    SIGNAL archived TO V[VIOL_archived*Actor];"Checkers North"
 ENDPATTERN
 
-RULE noUrgentWithBasket : I[VIOLATION OF checked];urgent;liesWith |- liesWith;isUser
+RULE noUrgentWithBasket : I[VIOL_checked];urgent;liesWith[Violation*Actor] |- liesWith[Violation*Actor];isUser
 MEANING "Urgent work lies with a user."
 ROLE Senior MAINTAINS noUrgentWithBasket
 
@@ -36,8 +38,8 @@ ENFORCE draws >: memberOf;regionBasket
 
 ENDCONTEXT
 
-INTERFACE Checks ON Placement FOR Checker : "_SESSION";sessionActor;(I \/ draws);liesWith~;I[VIOLATION OF checked] cRud BOX <TABLE>
-  [ "Request" : src        cRud
-  , "Region"  : src;region cRud
+INTERFACE Checks ON Placement FOR Checker : "_SESSION";sessionActor;(I \/ draws);liesWith[Violation*Actor]~;I[VIOL_checked] cRud BOX <TABLE>
+  [ "Request" : SRC        cRud
+  , "Region"  : SRC;region cRud
   , "Urgent"  : urgent     cRUd
   ]

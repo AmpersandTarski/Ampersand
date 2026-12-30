@@ -1,13 +1,14 @@
 CONTEXT ToForExecEngine IN ENGLISH
 PURPOSE CONTEXT ToForExecEngine
-{+ The compiler refuses this script (issue #1802). The ExecEngine resolves its violations within the transaction, so its rules have no violation atoms to place. +}
+{+ The compiler refuses this script (issue #1802). The ExecEngine resolves its violations within the transaction, so SIGNAL has no violation of its rules to place. +}
 
 RELATION amount[Request*Amount] [UNI]
 RELATION isApproved[Request*Request] [PROP]
-RELATION approver[Request*ACTOR] [UNI]
+RELATION approver[Request*Actor] [UNI]
 RULE hasAmount : I[Request] |- amount;amount~
 RULE approved : I[Request] |- isApproved
 
-ROLE ExecEngine MAINTAINS approved TO src;approver
+ROLE ExecEngine MAINTAINS approved
+SIGNAL approved TO SRC;approver
 
 ENDCONTEXT

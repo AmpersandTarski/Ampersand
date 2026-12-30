@@ -129,6 +129,10 @@ withSortKeys ts =
     originConcept = tTrg (toTransformer ("FormalAmpersand.origin", "FormalAmpersand.Rule", "FormalAmpersand.Origin", []))
     origins = [(txt, readOrigin txt) | txt <- L.nub [txt | t <- ts, tTrg t == originConcept, PPair _ _ (ScriptString _ txt) <- tPairs t]]
 
+-- | The product types of a script: every concept that a CONCEPT statement gives a list of components, with that list.
+productTypesOf :: FSpec -> [(AConceptDef, [(Origin, Name, A_Concept)])]
+productTypesOf fSpec = L.nubBy ((==) `on` (acdcpt . fst)) [(cd, comps) | cd <- conceptDefs fSpec, Just comps <- [acdcomps cd]]
+
 transformersFormalAmpersand' :: FSpec -> [Transformer]
 transformersFormalAmpersand' fSpec =
   map
@@ -370,6 +374,49 @@ transformersFormalAmpersand' fSpec =
           | isa@Isa {} <- instanceList fSpec
         ]
       ),
+      ( "FormalAmpersand.isProductType",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Concept",
+        [ (dirtyId' (acdcpt cd), dirtyId' (acdcpt cd))
+          | (cd, _) <- productTypesOf fSpec
+        ]
+      ),
+      ( "FormalAmpersand.component",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Relation",
+        [ (dirtyId' (acdcpt cd), dirtyId' rel)
+          | (cd, comps) <- productTypesOf fSpec,
+            (_, nm, tgt) <- comps,
+            rel :: Relation <- instanceList fSpec,
+            name rel == nm,
+            source rel == acdcpt cd,
+            target rel == tgt
+        ]
+      ),
+      ( "FormalAmpersand.sequenceNr",
+        "FormalAmpersand.Relation",
+        "FormalAmpersand.SequenceNumber",
+        [ (dirtyId' rel, PopInt nr)
+          | (cd, comps) <- productTypesOf fSpec,
+            ((_, nm, tgt), nr) <- zip comps [0 ..],
+            rel :: Relation <- instanceList fSpec,
+            name rel == nm,
+            source rel == acdcpt cd,
+            target rel == tgt
+        ]
+      ),
+      ( "FormalAmpersand.identity",
+        "FormalAmpersand.Concept",
+        "FormalAmpersand.Rule",
+        [ (dirtyId' (acdcpt cd), dirtyId' rul)
+          | (cd, comps) <- productTypesOf fSpec,
+            ctx :: A_Context <- instanceList fSpec,
+            rul <-
+              if null comps
+                then [r | r <- Set.elems (udefrules ctx), fullName r == fullName cd, origin r == origin cd]
+                else [ruleFromIdentity idf | idf <- identities ctx, idCpt idf == acdcpt cd, origin idf == origin cd]
+        ]
+      ),
       ( "FormalAmpersand.identityRules",
         "FormalAmpersand.Rule",
         "FormalAmpersand.Context",
@@ -529,7 +576,7 @@ transformersFormalAmpersand' fSpec =
         "FormalAmpersand.Meaning",
         [ (dirtyId' cd, dirtyId' mean)
           | cd :: AConceptDef <- instanceList fSpec,
-            mean <- acddef2 cd : acdmean cd
+            mean <- acdMeanings cd
         ]
       ),
       ( "FormalAmpersand.meaning",
@@ -2066,6 +2113,17 @@ tmpNewTransformerDefsFA fSpec =
           | ctx :: A_Context <- instanceList fSpec,
             u <- ctxunions ctx,
             Just popatom <- [originToPopAtom u]
+        ]
+      ),
+      ( "FormalAmpersand.signals",
+        "FormalAmpersand.Role",
+        "FormalAmpersand.Rule",
+        [ (dirtyId' (arRole rr), dirtyId' rul)
+          | ctx <- maybeToList (originalContext fSpec),
+            rr <- Set.toList (udefRoleRules ctx),
+            arSignal rr,
+            rul :: Rule <- instanceList fSpec,
+            name rul == arRule rr
         ]
       ),
       ( "FormalAmpersand.maintainsInPattern",

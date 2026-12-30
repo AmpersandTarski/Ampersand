@@ -89,7 +89,7 @@ class (Named a) => HasMeaning a where
 
 instance HasMeaning AConceptDef where
   meanings cd =
-    acddef2 cd : acdmean cd
+    acdMeanings cd
 
 instance HasMeaning Rule where
   meanings = rrmean

@@ -1,0 +1,7 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- Refused by the injectivity of violationType: the rules approved and checked have one violation type.
+INCLUDE "purchases.adl"
+
+POPULATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] CONTAINS
+  [ ("checked", "VIOL_approved") ]
+ENDCONTEXT

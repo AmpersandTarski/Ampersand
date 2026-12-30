@@ -1,21 +1,23 @@
 {-# LANGUAGE DisambiguateRecordFields #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
--- | Violations of process rules lie with an actor (issue #1802).
+-- | Violations of process rules lie with a role or with actors (issue #1802).
 --
 --   A process rule is a rule that a role other than the ExecEngine maintains.
---   A script that names the concept ACTOR or VIOLATION, the word TO after MAINTAINS, or the word RECORDS
---   gets for every process rule @r@:
+--   A script that names the concept Actor or Violation or the violation type of a process rule,
+--   or that writes SIGNAL r TO t or the word RECORDS, gets for every process rule @r@:
 --
---   * the concept @VIOLATION OF r@, a specialisation of VIOLATION, with the relations @src@ and @tgt@;
+--   * the violation type @VIOL_r@, a product type with the components @SRC@ and @TGT@
+--     that specialises Violation, as if the script wrote @CONCEPT VIOL_r (SRC : A, TGT : B)@;
 --   * rules for the ExecEngine that make an atom of that concept for every violation of @r@,
---     place it with an actor, and remove it when the violation is gone;
+--     place it with the actors of the term after TO or else with the roles that maintain @r@,
+--     and remove it when the violation is gone;
 --   * the rule @r@ itself, restricted to the violations that the session may see.
 --
 --   A relation with RECORDS gets rules for the ExecEngine that record the actor of the session.
 --
 --   The additions are made as script text, from the rule as the type checker understands it,
---   as 'hardenRelaxedInvariants' does: the signature of @src@ and @tgt@ is the signature of the rule.
+--   as 'hardenRelaxedInvariants' does: the targets of @SRC@ and @TGT@ are the source and the target of the rule.
 --   A script that names none of this stays as it is, so that existing scripts keep their meaning.
 module Ampersand.FSpec.ToFSpec.ViolationAtoms
   ( Machinery (..),
@@ -30,7 +32,9 @@ import Ampersand.ADL1.PrettyPrinters (prettyPrint, prettyPrintQualified)
 import Ampersand.Basics
 import Ampersand.Classes
 import Ampersand.Classes.ConceptStructure (PConceptStructure (..))
+import Ampersand.Core.A2P_Converters (aConcept2pConcept)
 import Ampersand.Core.AbstractSyntaxTree (largerConcepts)
+import Ampersand.Core.ParseTree (DefinitionContainer (..))
 import Ampersand.Core.ShowAStruct (showAQualified)
 import Ampersand.Input
 import Ampersand.Misc.HasClasses
@@ -68,7 +72,7 @@ addViolationAtoms env machinery ambient pCtx
       processRules <- collectProcessRules
       signed <- signatures processRules
       let records = [(d, t) | d <- allRelations, Just t <- [dec_records d]]
-      declarations <- parsed "the built-in concepts ACTOR and VIOLATION" (genericDeclarations <> concatMap ruleDeclarations signed)
+      declarations <- declarationsFor signed
       let declared = pCtx `mergeContexts` declarations
       -- The terms after TO and RECORDS are checked on their own, so that an error names the statement of the script.
       traverse_ (probeTo declared) [(pr, rule) | (pr, rule) <- signed]
@@ -83,7 +87,7 @@ addViolationAtoms env machinery ambient pCtx
                 )
             restricted <- traverse restrict signed
             pure (replaceRules restricted declared `mergeContexts` rules)
-      case machinery of
+      addWarnings ownViolationTypes $ case machinery of
         -- The rules of a running application are typechecked here as well, so that `ampersand check` reports
         -- what `ampersand proto` would report.
         Declarations -> declared <$ (running >>= typecheck)
@@ -103,20 +107,27 @@ addViolationAtoms env machinery ambient pCtx
     allEnforces = ctx_enfs pCtx <> concatMap pt_enfs (ctx_pats pCtx)
     allPopulations :: [P_Population]
     allPopulations = ctx_pops pCtx <> concatMap pt_pop (ctx_pats pCtx)
+    scriptConceptDefs :: [PConceptDef]
+    scriptConceptDefs = ctx_cs pCtx <> concatMap pt_cds (ctx_pats pCtx)
 
-    -- A script uses actors when it names ACTOR or VIOLATION, or writes TO or RECORDS.
+    -- The rules that a role other than the ExecEngine maintains.
+    maintainedRules :: [Name]
+    maintainedRules = L.nub [r | rr <- scriptRoleRules, not (null (mRoles rr)), not (all isExecEngine (mRoles rr)), r <- NE.toList (mRules rr)]
+
+    -- A script uses actors when it names Actor, Violation or the violation type of a process rule, or writes SIGNAL r TO t or RECORDS.
     usesActors :: Bool
     usesActors =
       any (isJust . mTo) scriptRoleRules
         || any (isJust . dec_records) allRelations
         || any builtIn (Set.toList namedConcepts)
       where
-        builtIn (PCpt nm) = nm `elem` [nameOfACTOR, nameOfVIOLATION] || isJust (violationRuleOf nm)
+        builtIn (PCpt nm) = nm `elem` [nameOfActor, nameOfViolation] || nm `elem` map violationTypeName maintainedRules
         builtIn P_ONE = False
     namedConcepts :: Set.Set P_Concept
     namedConcepts =
       Set.unions
-        [ pConcs allRelations,
+        [ Set.fromList (map (PCpt . name) scriptConceptDefs),
+          pConcs allRelations,
           pConcs scriptRules,
           pConcs (ctx_ifcs pCtx),
           pConcs (ctx_gs pCtx <> concatMap pt_gns (ctx_pats pCtx)),
@@ -132,27 +143,32 @@ addViolationAtoms env machinery ambient pCtx
     -- What the compiler refuses, each with its reason (docs/reference-material/actors-and-violations.md).
     checkStatements :: Guarded ()
     checkStatements =
-      case concat [toWithSeveralRules, toForExecEngine, enforceOnBuiltIn, populationOfRecords] of
+      case concat [toForExecEngine, toWithoutRole, enforceOnBuiltIn, populationOfRecords] of
         [] -> pure ()
         e : es -> Errors (e NE.:| es)
       where
-        toWithSeveralRules =
-          [ CTXE (origin rr) "The term after TO places the violations of one rule, so a MAINTAINS statement with TO names one rule. Write a statement for every rule."
-            | rr <- scriptRoleRules,
-              isJust (mTo rr),
-              length (mRules rr) > 1
-          ]
         toForExecEngine =
-          [ CTXE (origin rr) "A rule that the ExecEngine maintains has no violation atoms, because the ExecEngine resolves its violations within the transaction. So a MAINTAINS statement for the role ExecEngine has no TO."
+          [ CTXE (origin rr) ("The ExecEngine maintains the rule " <> fullName r <> " and resolves its violations within the transaction, so there is no violation to place. A statement SIGNAL " <> fullName r <> " TO with a term needs a role of users that maintains the rule.")
             | rr <- scriptRoleRules,
               isJust (mTo rr),
-              any isExecEngine (mRoles rr)
+              r <- NE.toList (mRules rr),
+              r `notElem` maintainedRules,
+              r `elem` execEngineRules
           ]
+        toWithoutRole =
+          [ CTXE (origin rr) ("No role maintains the rule " <> fullName r <> ", so it is an invariant: a violation does not outlast its transaction, and there is nothing to place. Add ROLE <role> MAINTAINS " <> fullName r <> " or SIGNAL " <> fullName r <> " TO ROLE <role>; that role tells which users may have a violation of the rule.")
+            | rr <- scriptRoleRules,
+              isJust (mTo rr),
+              r <- NE.toList (mRules rr),
+              r `notElem` maintainedRules,
+              r `notElem` execEngineRules
+          ]
+        execEngineRules = [r | rr <- scriptRoleRules, any isExecEngine (mRoles rr), r <- NE.toList (mRules rr)]
         enforceOnBuiltIn =
           [ CTXE (origin enf)
               $ if isRecords
                 then "The relation " <> relName <> " records who did something, and nothing but the application writes it. So an ENFORCE statement cannot write it."
-                else "An ENFORCE statement on liesWith would place a violation again at every change of its term, and so undo every move that a user makes. Use TO after MAINTAINS to place a new violation, and an interface or an ExecEngine rule to move it."
+                else "An ENFORCE statement on liesWith would place a violation again at every change of its term, and so undo every move that a user makes. Use SIGNAL <rule> TO <term> to place a new violation, and an interface or an ExecEngine rule to move it."
             | enf <- allEnforces,
               Just relName <- [enforcedRelation (penfRel enf)],
               let isRecords = relName `elem` map (localNameOf . dec_nm . fst) recordsRelations,
@@ -174,18 +190,18 @@ addViolationAtoms env machinery ambient pCtx
 
     -- The process rules of the script, each with all its roles and its one term after TO.
     collectProcessRules :: Guarded [ProcessRule]
-    collectProcessRules = traverse collect (L.nub [r | rr <- scriptRoleRules, not (all isExecEngine (mRoles rr)), r <- NE.toList (mRules rr)])
+    collectProcessRules = traverse collect maintainedRules
       where
         collect ruleName =
-          -- Several statements may state the term, as an exported script does for every role, as long as it is one term.
+          -- Several statements may state the term, as long as it is one term.
           case L.nubBy ((==) `on` (prettyPrint . snd)) [(origin rr, t) | rr <- statements, Just t <- [mTo rr]] of
-            (_, _) : (orig, _) : _ -> Errors (pure (CTXE orig ("The rule " <> fullName ruleName <> " has different terms after TO in its MAINTAINS statements. A new violation is placed once, so a rule has one such term.")))
+            (_, _) : (orig, _) : _ -> Errors (pure (CTXE orig ("The rule " <> fullName ruleName <> " has different terms after TO in its SIGNAL statements. A new violation is placed once, so a rule has one such term.")))
             tos ->
               pure
                 ProcessRule
                   { prName = ruleName,
                     prOrigin = maybe (maybe OriginUnknown origin (listToMaybe statements)) fst (listToMaybe tos),
-                    prRoles = L.nubBy ((==) `on` rlName) [r | rr <- statements, r <- NE.toList (mRoles rr), not (isExecEngine r)],
+                    prRoles = L.nubBy ((==) `on` rlName) [r | rr <- statements, r <- mRoles rr, not (isExecEngine r)],
                     prTo = snd <$> listToMaybe tos
                   }
           where
@@ -215,13 +231,13 @@ addViolationAtoms env machinery ambient pCtx
                     )
                 )
             _ -> do
-              declarations <- parsed "the built-in concepts ACTOR and VIOLATION" (genericDeclarations <> concatMap ruleDeclarations known)
+              declarations <- declarationsFor known
               aCtx <- typecheck (skeleton (map prName ready) `mergeContexts` declarations)
               let typed = [(pr, rule) | pr <- ready, rule <- take 1 (filter ((== prName pr) . name) (Set.toList (udefrules aCtx)))]
               case [pr | pr <- ready, prName pr `notElem` map (prName . fst) typed] of
                 missing : _ -> Errors (pure (CTXE (prOrigin missing) ("The rule " <> fullName (prName missing) <> " is maintained by a role, but the script has no rule of that name.")))
-                [] -> case [pr | (pr, rule) <- typed, any ((== nameOfVIOLATION) . name) [source (formalExpression rule), target (formalExpression rule)]] of
-                  generic : _ -> Errors (pure (CTXE (prOrigin generic) ("The rule " <> fullName (prName generic) <> " ranges over the violations of every process rule, its own included. Narrow it with I[VIOLATION OF s] for another rule s.")))
+                [] -> case [pr | (pr, rule) <- typed, any ((== nameOfViolation) . name) [source (formalExpression rule), target (formalExpression rule)]] of
+                  generic : _ -> Errors (pure (CTXE (prOrigin generic) ("The rule " <> fullName (prName generic) <> " ranges over the violations of every process rule, its own included. Narrow it with I[VIOL_s] for another rule s.")))
                   [] -> go (known <> typed) [pr | pr <- todo, prName pr `notElem` map prName ready]
         dependencies :: ProcessRule -> [Name]
         dependencies pr =
@@ -229,9 +245,8 @@ addViolationAtoms env machinery ambient pCtx
             | rule <- scriptRules,
               name rule == prName pr,
               PCpt c <- Set.toList (pConcs rule),
-              Just ruleText <- [violationRuleOf c],
               r <- map prName processRules,
-              fullName r == ruleText
+              c == violationTypeName r
           ]
         skeleton :: [Name] -> P_Context
         skeleton names =
@@ -266,16 +281,61 @@ addViolationAtoms env machinery ambient pCtx
     parsed :: FilePath -> [Text] -> Guarded P_Context
     parsed what statements = fresh . fst <$> parseCtx what (T.unlines (["CONTEXT ViolationAtoms"] <> statements <> ["ENDCONTEXT"]))
 
+    -- The concepts and relations that every script with actors has, and the violation type of every given process rule.
+    declarationsFor :: [(ProcessRule, Rule)] -> Guarded P_Context
+    declarationsFor signed = do
+      declarations <- parsed "the built-in concepts Actor and Violation" (genericDeclarations <> concatMap ruleDeclarations signed)
+      pure (fresh declarations {ctx_cs = ctx_cs declarations <> map violationType signed})
+
+    -- The violation type of a rule is a product type: CONCEPT VIOL_r (SRC : A, TGT : B).
+    -- It is made as a statement and not as text, because its name is in the name space of its rule.
+    violationType :: (ProcessRule, Rule) -> PConceptDef
+    violationType (pr, rule) =
+      PConceptDef
+        { pos = prOrigin pr,
+          cdname = violationTypeName (prName pr),
+          cdlbl = Nothing,
+          cddef2 = PCDDefNew (PMeaning (P_Markup Nothing Nothing ("A violation of the rule " <> fullName (prName pr) <> "."))),
+          cdmean = [],
+          cdfrom = CONTEXT (ctx_nm pCtx),
+          cdcomps =
+            Just
+              [ P_Component (prOrigin pr) (componentName pr "SRC") (aConcept2pConcept (violationSource rule)),
+                P_Component (prOrigin pr) (componentName pr "TGT") (aConcept2pConcept (violationTarget rule))
+              ]
+        }
+    -- The components SRC and TGT of the violation type of a rule, in the name space of the rule.
+    componentName :: ProcessRule -> Text -> Name
+    componentName pr txt = case try2Name RelationName txt of
+      Right (nm, _) -> withNameSpace (nameSpaceOf (prName pr)) nm
+      Left msg -> fatal msg
+    srcOf, tgtOf :: ProcessRule -> Text
+    srcOf pr = fullName (componentName pr "SRC")
+    tgtOf pr = fullName (componentName pr "TGT")
+
+    -- A script that defines a concept VIOL_r itself, without the components, means the violation type of the rule r.
+    ownViolationTypes :: [Warning]
+    ownViolationTypes =
+      [ mkViolationTypeWarning (origin cd) (fullName (name cd)) (fullName r)
+        | cd <- scriptConceptDefs,
+          isNothing (cdcomps cd),
+          r <- maintainedRules,
+          name cd == violationTypeName r
+      ]
+
     -- What the script states already is not stated again, so that an exported script, which states all of it, reads back as it was.
     -- A relation that the script declares keeps the properties that the compiler gives it, and the meaning that the script gives it.
     fresh :: P_Context -> P_Context
     fresh added =
       added
-        { ctx_ds = [if declaredInScript d then d {dec_Mean = []} else d | d <- ctx_ds added],
+        { ctx_cs = [cd | cd <- ctx_cs added, not (any (sameDefinition cd) scriptConceptDefs)],
+          ctx_ds = [if declaredInScript d then d {dec_Mean = []} else d | d <- ctx_ds added],
           ctx_reprs = [r | r <- ctx_reprs added, not (all (`elem` representedInScript) (reprcpts r))],
           ctx_gs = [g | g <- ctx_gs added, (specific g, generics g) `notElem` classifiedInScript]
         }
       where
+        sameDefinition a b = name a == name b && components a == components b
+        components = fmap (map (\c -> (cmp_name c, cmp_target c))) . cdcomps
         declaredInScript d = any (\s -> dec_nm s == dec_nm d && dec_sign s == dec_sign d) allRelations
         representedInScript = concatMap (NE.toList . reprcpts) (ctx_reprs pCtx <> concatMap pt_Reprs (ctx_pats pCtx))
         classifiedInScript = [(specific g, generics g) | g <- ctx_gs pCtx <> concatMap pt_gns (ctx_pats pCtx)]
@@ -283,41 +343,63 @@ addViolationAtoms env machinery ambient pCtx
     -- What every script with actors has.
     genericDeclarations :: [Text]
     genericDeclarations =
-      [ "REPRESENT ACTOR TYPE OBJECT",
-        "REPRESENT VIOLATION TYPE MULTITABLE",
-        "RELATION sessionActor[SESSION*ACTOR] [UNI]",
+      [ "CONCEPT Violation \"A violation of a rule that an actor resolves.\"",
+        "REPRESENT Actor TYPE OBJECT",
+        "REPRESENT Violation TYPE MULTITABLE",
+        "REPRESENT PrototypeContext.DateTime TYPE DATETIME",
+        "RELATION sessionActor[SESSION*Actor] [UNI]",
         "MEANING \"The user of a session. A session without a token has none and is anonymous.\"",
-        "RELATION draws[ACTOR*ACTOR]",
+        "RELATION draws[Actor*Actor]",
         "MEANING \"An actor sees what lies with the actors it draws from, as a member of a work basket or as a deputy.\"",
-        "RELATION causer[VIOLATION*ACTOR] [UNI]",
-        "MEANING \"The actor of the session whose transaction made the violation arise.\"",
-        "RELATION liesWith[VIOLATION*ACTOR] [UNI,TOT]",
-        "MEANING \"The user or work basket that the violation lies with.\"",
-        "RELATION take[VIOLATION*VIOLATION] [PROP]",
-        "MEANING \"A user who adds a violation to this relation takes that violation.\"",
-        "RELATION isUser[ACTOR*ACTOR] [PROP]",
+        "RELATION causer[Violation*Actor] [UNI]",
+        "MEANING \"The actor that caused the violation. The runtime records it when the violation arises, and nothing changes it afterwards.\"",
+        "RELATION liesWith[Violation*Actor]",
+        "MEANING \"An actor in whose work basket the violation lies. A violation may lie with several actors.\"",
+        "RELATION liesWith[Violation*PrototypeContext.Role]",
+        "MEANING \"A role that the violation lies with. Every violation lies with at least one role or actor.\"",
+        "RELATION arose[Violation*PrototypeContext.DateTime] [UNI]",
+        "MEANING \"The moment at which the violation arose.\"",
+        "RELATION take[Violation*Violation] [PROP]",
+        "MEANING \"A user who adds a violation to this relation reserves it: from then on it lies with that user only.\"",
+        "RELATION isUser[Actor*Actor] [PROP]",
         "MEANING \"An actor that a token yields is a user. Any other actor is a work basket.\"",
-        "RELATION actorRoles[ACTOR*PrototypeContext.Role]",
+        "RELATION actorRoles[Actor*PrototypeContext.Role]",
         "MEANING \"The roles that the token of the last login of a user held.\""
       ]
 
+    -- A user who takes a violation becomes the only one it lies with. One rule does all of it in one repair,
+    -- so that no other rule sees the violation while it lies with nobody. The ExecEngine computes every segment
+    -- before it runs the first action; a segment with several atoms stands for all of them, and an action with
+    -- an empty segment is skipped. A session without an actor therefore changes nothing but `take`.
     genericRules :: [Text]
     genericRules =
-      [ "RELATION PrototypeContext.placed[VIOLATION*ACTOR] [UNI]",
-        "MEANING \"The last actor that the violation lay with at the end of a transaction.\"",
+      [ "RELATION PrototypeContext.placed[Violation*Actor]",
+        "MEANING \"An actor that might have the violation and that it lay with at the end of a transaction.\"",
+        "RELATION PrototypeContext.isPlaced[Violation*Violation] [PROP]",
+        "MEANING \"The application has placed the violation.\"",
         "ROLE ExecEngine MAINTAINS PrototypeContext.takeViolation",
-        "RULE PrototypeContext.takeViolation : take[VIOLATION*VIOLATION] |- -V[VIOLATION*VIOLATION]",
-        "MEANING \"A violation that a user takes lies with that user.\"",
-        "VIOLATION ( TXT \"{EX} InsPair;liesWith;VIOLATION;\", SRC I, TXT \";ACTOR;\", SRC " <> sessionActorFrom "VIOLATION",
-        "          , TXT \"{EX} DelPair;take;VIOLATION;\", SRC I, TXT \";VIOLATION;\", TGT I )"
+        "RULE PrototypeContext.takeViolation : take[Violation*Violation] |- -V[Violation*Violation]",
+        "MEANING \"A violation that a user takes lies with that user only.\"",
+        "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", SRC " <> me,
+        "          , TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", SRC " <> withActor <> ";(liesWith[Violation*Actor] - " <> me <> ")",
+        "          , TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";PrototypeContext.Role;\", SRC " <> withActor <> ";liesWith[Violation*PrototypeContext.Role]",
+        "          , TXT \"{EX} DelPair;take;Violation;\", SRC I, TXT \";Violation;\", TGT I )"
       ]
+      where
+        me = sessionActorFrom "Violation"
+        -- every violation if the session has an actor, and none if it has not
+        withActor = domOn "Violation" me
+
+    -- The atoms of a concept that a term starts from, written so that SQL computes a domain and no product.
+    domOn :: Text -> Text -> Text
+    domOn cpt t = "(I[" <> cpt <> "] /\\ (" <> t <> ");(" <> t <> ")~)"
 
     -- The actor of the current session, seen from an atom of the given concept.
     sessionActorFrom :: Text -> Text
     sessionActorFrom cpt = "V[" <> cpt <> "*SESSION];\"_SESSION\"[SESSION];sessionActor"
 
     -- The most generic concept above a concept. A term after SRC has a source at least as wide as that of its
-    -- rule, and a rule such as `I[VIOLATION OF r];urgent;liesWith |- liesWith;isUser` is wider than its left-hand side.
+    -- rule, and a rule such as `I[VIOL_r];urgent;liesWith |- liesWith;isUser` is wider than its left-hand side.
     root :: A_Concept -> A_Concept
     root c = case [g | g <- largerConcepts c, null (largerConcepts g)] of
       g : _ -> g
@@ -327,70 +409,46 @@ addViolationAtoms env machinery ambient pCtx
     written :: A_Concept -> Text
     written c
       | c == ONE = "ONE"
-      | otherwise = case violationRuleOf (name c) of
-          Just ruleText -> "VIOLATION OF " <> ruleText
-          Nothing -> fullName c
+      | otherwise = fullName c
     violationOf :: ProcessRule -> Text
-    violationOf pr = "VIOLATION OF " <> fullName (prName pr)
+    violationOf pr = fullName (violationTypeName (prName pr))
     suffix :: ProcessRule -> Text
     suffix = capitalise . T.filter (/= '.') . fullName . prName
-    basket :: ProcessRule -> Text
-    basket pr = tshow (fullName (prName pr)) <> "[ACTOR]"
 
     ruleDeclarations :: (ProcessRule, Rule) -> [Text]
-    ruleDeclarations (pr, rule) =
-      [ "CLASSIFY " <> violationOf pr <> " ISA VIOLATION",
-        "RELATION src[" <> violationOf pr <> "*" <> written (violationSource rule) <> "] [UNI,TOT]",
-        "MEANING " <> tshow ("The source atom of a violation of the rule " <> fullName (prName pr) <> "."),
-        "RELATION tgt[" <> violationOf pr <> "*" <> written (violationTarget rule) <> "] [UNI,TOT]",
-        "MEANING " <> tshow ("The target atom of a violation of the rule " <> fullName (prName pr) <> "."),
-        "POPULATION ACTOR CONTAINS [" <> tshow (fullName (prName pr)) <> "]"
-      ]
+    ruleDeclarations (pr, _) = ["CLASSIFY " <> violationOf pr <> " ISA Violation"]
 
-    -- Whoever may take a role that maintains the rule. A role stands for itself and for every role that is ISA that role.
-    mayMaintain :: ProcessRule -> Text
-    mayMaintain pr =
-      "(I[ACTOR] /\\ actorRoles[ACTOR*PrototypeContext.Role];("
-        <> T.intercalate " \\/ " [tshow (fullName r) <> "[PrototypeContext.Role]" | r <- roles]
-        <> ");actorRoles[ACTOR*PrototypeContext.Role]~)"
+    -- The roles that maintain a rule. A role stands for itself and for every role that is ISA that role.
+    maintainers :: ProcessRule -> Text
+    maintainers pr = "(" <> T.intercalate " \\/ " [tshow (fullName r) <> "[PrototypeContext.Role]" | r <- roles] <> ")"
       where
         roles = closure (map rlName (prRoles pr))
         closure rs = case L.nub [rlName spec | isa <- allRoleIsas, rlName (risaGen isa) `elem` rs, spec <- NE.toList (risaSpecs isa), rlName spec `notElem` rs] of
           [] -> rs
           more -> closure (rs <> more)
 
+    -- Whoever may take a role that maintains the rule.
+    mayMaintain :: ProcessRule -> Text
+    mayMaintain pr = "(I[Actor] /\\ actorRoles[Actor*PrototypeContext.Role];" <> maintainers pr <> ";actorRoles[Actor*PrototypeContext.Role]~)"
+
     -- A violation lies with a work basket or with a user who may take a role that maintains its rule.
     eligible :: ProcessRule -> Text
-    eligible pr = "((I[ACTOR] - isUser[ACTOR*ACTOR]) \\/ " <> mayMaintain pr <> ")"
+    eligible pr = "((I[Actor] - isUser[Actor*Actor]) \\/ " <> mayMaintain pr <> ")"
 
-    -- The actor that a new violation is placed with: the actor of the term after TO, else the causer, else the basket of the rule.
-    placement :: ProcessRule -> Text
-    placement pr = case prTo pr of
-      Nothing -> byCauser <> " \\/ (" <> own <> " - " <> dom byCauser <> ");" <> toBasket
-      Just toTerm ->
-        let byTo = "((" <> single (own <> ";(" <> prettyPrintQualified toTerm <> ")") <> ");" <> eligible pr <> ")"
-         in byTo
-              <> " \\/ ("
-              <> own
-              <> " - "
-              <> dom byTo
-              <> ");"
-              <> byCauser
-              <> " \\/ (("
-              <> own
-              <> " - "
-              <> dom byTo
-              <> ") - "
-              <> dom byCauser
-              <> ");"
-              <> toBasket
-      where
-        own = "I[" <> violationOf pr <> "]"
-        byCauser = "(" <> own <> ";causer;" <> mayMaintain pr <> ")"
-        toBasket = "V[" <> violationOf pr <> "*ACTOR];" <> basket pr
-        dom t = "(" <> t <> ";" <> t <> "~)"
-        -- the pairs of a term that gives exactly one actor
-        single t = "(" <> t <> ") - (" <> t <> ");-I[ACTOR]"
+    -- The violations of a rule that lie with no actor and with no role.
+    unplaced :: ProcessRule -> Text
+    unplaced pr =
+      "((I["
+        <> violationOf pr
+        <> "] - "
+        <> domOn (violationOf pr) ("(I[" <> violationOf pr <> "];liesWith[Violation*Actor])")
+        <> ") - "
+        <> domOn (violationOf pr) ("(I[" <> violationOf pr <> "];liesWith[Violation*PrototypeContext.Role])")
+        <> ")"
+
+    -- The actors that the term after TO gives for a violation and that may have it.
+    actorsOfTerm :: ProcessRule -> Term TermPrim -> Text
+    actorsOfTerm pr toTerm = "(I[" <> violationOf pr <> "];(" <> prettyPrintQualified toTerm <> ");" <> eligible pr <> ")"
 
     -- The violations of a rule, as the terms whose union they are. A rule with `=` has two: each is bounded by
     -- one side of the rule, where a rule over their union is computed with a Cartesian product.
@@ -427,63 +485,88 @@ addViolationAtoms env machinery ambient pCtx
 
     ruleMachinery :: (ProcessRule, Rule) -> [Text]
     ruleMachinery (pr, rule) =
-      ("ROLE ExecEngine MAINTAINS " <> T.intercalate ", " (map generated (creators <> ["removeViolation", "placeViolation", "keepPlace", "returnViolation"])))
+      ("ROLE ExecEngine MAINTAINS " <> T.intercalate ", " (map generated (creators <> ["removeViolation"] <> placers <> ["keepPlace", "returnViolation"])))
         : concat
-          [ [ "RULE " <> generated creator <> " : " <> part <> " |- src[" <> srcSign <> "]~;tgt[" <> tgtSign <> "]",
+          [ [ "RULE " <> generated creator <> " : " <> part <> " |- " <> srcOf pr <> "[" <> srcSign <> "]~;" <> tgtOf pr <> "[" <> tgtSign <> "]",
               "MEANING " <> tshow ("Every violation of the rule " <> ruleText <> " is an atom."),
               "VIOLATION ( TXT " <> tshow ("{EX} InsAtom;" <> cptId),
-              "          , TXT " <> tshow ("{EX} InsPair;src;" <> cptId <> ";_NEW;" <> fullName (violationSource rule) <> ";") <> ", SRC I",
-              "          , TXT " <> tshow ("{EX} InsPair;tgt;" <> cptId <> ";_NEW;" <> fullName (violationTarget rule) <> ";") <> ", TGT I",
-              "          , TXT \"{EX} InsPair;causer;VIOLATION;_NEW;ACTOR;\", SRC " <> sessionActorFrom (written (root (violationSource rule))) <> " )"
+              "          , TXT " <> tshow ("{EX} InsPair;" <> srcOf pr <> ";" <> cptId <> ";_NEW;" <> fullName (violationSource rule) <> ";") <> ", SRC I",
+              "          , TXT " <> tshow ("{EX} InsPair;" <> tgtOf pr <> ";" <> cptId <> ";_NEW;" <> fullName (violationTarget rule) <> ";") <> ", TGT I",
+              "          , TXT \"{EX} InsPair;causer;Violation;_NEW;Actor;\", SRC " <> sessionActorFrom (written (root (violationSource rule))),
+              "          , TXT \"{EX} InsPair;arose;Violation;_NEW;PrototypeContext.DateTime;{php}date(DATE_ISO8601)\" )"
             ]
             | (creator, part) <- zip creators (violationParts rule)
           ]
-          <> [ "RULE " <> generated "removeViolation" <> " : " <> own <> " |- src[" <> srcSign <> "];" <> violations rule <> ";tgt[" <> tgtSign <> "]~",
+          <> [ "RULE " <> generated "removeViolation" <> " : " <> own <> " |- " <> srcOf pr <> "[" <> srcSign <> "];" <> violations rule <> ";" <> tgtOf pr <> "[" <> tgtSign <> "]~",
                "MEANING " <> tshow ("An atom of a violation of the rule " <> ruleText <> " exists for as long as its violation does."),
-               "VIOLATION ( TXT " <> tshow ("{EX} DelAtom;" <> cptId <> ";") <> ", SRC I )",
-               "RULE " <> generated "placeViolation" <> " : " <> own <> " |- liesWith;liesWith~",
-               "MEANING " <> tshow ("A new violation of the rule " <> ruleText <> " is placed once: with the actor of the term after TO, else with its causer, else in the work basket of the rule."),
-               "VIOLATION ( TXT \"{EX} InsPair;liesWith;VIOLATION;\", SRC I, TXT \";ACTOR;\", SRC " <> placement pr <> " )",
-               "RULE " <> generated "keepPlace" <> " : " <> own <> ";liesWith;" <> eligible pr <> " |- PrototypeContext.placed",
-               "MEANING \"The application remembers where a violation lay at the end of a transaction.\"",
-               "VIOLATION ( TXT \"{EX} InsPair;PrototypeContext.placed;VIOLATION;\", SRC I, TXT \";ACTOR;\", TGT I )",
-               "RULE " <> generated "returnViolation" <> " : " <> own <> ";(PrototypeContext.placed /\\ liesWith);(I[ACTOR] - " <> eligible pr <> ") |- -V[" <> violationOf pr <> "*ACTOR]",
-               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " that lies with a user who may no longer take a role that maintains the rule goes to the work basket of the rule."),
-               "VIOLATION ( TXT \"{EX} InsPair;liesWith;VIOLATION;\", SRC I, TXT " <> tshow (";ACTOR;" <> ruleText) <> " )",
+               "VIOLATION ( TXT " <> tshow ("{EX} DelAtom;" <> cptId <> ";") <> ", SRC I )"
+             ]
+          <> concat
+            [ [ "RULE " <> generated "placeWithActors" <> " : " <> notPlaced <> ";" <> actorsOfTerm pr toTerm <> " |- -V[" <> violationOf pr <> "*Actor]",
+                "MEANING " <> tshow ("A new violation of the rule " <> ruleText <> " is placed once, with the actors that the term after TO gives and that may have it."),
+                "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", TGT I",
+                "          , TXT \"{EX} InsPair;PrototypeContext.isPlaced;Violation;\", SRC I, TXT \";Violation;\", SRC I )"
+              ]
+              | Just toTerm <- [prTo pr]
+            ]
+          <> [ "RULE " <> generated "placeWithRoles" <> " : " <> withNobody <> ";V[" <> violationOf pr <> "*PrototypeContext.Role];" <> maintainers pr <> " |- -V[" <> violationOf pr <> "*PrototypeContext.Role]",
+               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " that lies with nobody lies with the roles that maintain the rule, unless it is new and the term after TO gives an actor that may have it."),
+               "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";PrototypeContext.Role;\", TGT I",
+               "          , TXT \"{EX} InsPair;PrototypeContext.isPlaced;Violation;\", SRC I, TXT \";Violation;\", SRC I )",
+               "RULE " <> generated "keepPlace" <> " : " <> own <> ";liesWith[Violation*Actor];" <> eligible pr <> " |- PrototypeContext.placed",
+               "MEANING \"The application remembers with which actors a violation lay at the end of a transaction.\"",
+               "VIOLATION ( TXT \"{EX} InsPair;PrototypeContext.placed;Violation;\", SRC I, TXT \";Actor;\", TGT I )",
+               "RULE " <> generated "returnViolation" <> " : " <> own <> ";(PrototypeContext.placed /\\ liesWith[Violation*Actor]);(I[Actor] - " <> eligible pr <> ") |- -V[" <> violationOf pr <> "*Actor]",
+               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " leaves a user who may no longer take a role that maintains the rule."),
+               "VIOLATION ( TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", TGT I )",
                -- Written with a complement of V, like returnViolation: the form `|- V;eligible` costs a product in SQL,
                -- which took half the time of all conjuncts of a rule at 4000 violations.
-               "RULE " <> generated "eligiblePlace" <> " : " <> own <> ";liesWith;(I[ACTOR] - " <> eligible pr <> ") |- -V[" <> violationOf pr <> "*ACTOR]",
+               "RULE " <> generated "eligiblePlace" <> " : " <> own <> ";liesWith[Violation*Actor];(I[Actor] - " <> eligible pr <> ") |- -V[" <> violationOf pr <> "*Actor]",
                "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " lies with a work basket or with a user who may take a role that maintains the rule."),
                "MESSAGE " <> tshow ("This work can lie only with a work basket or with a user who may take a role that maintains the rule " <> ruleText <> ".")
              ]
       where
         -- one rule per term of the violations
         creators = take (length (violationParts rule)) ["createViolation", "createOtherViolation"]
+        placers = ["placeWithActors" | isJust (prTo pr)] <> ["placeWithRoles"]
+        -- A violation that the application has not placed yet. The placing rules do not read liesWith for it,
+        -- so that a repair that removes a pair of liesWith cannot make a new violation of placeWithActors:
+        -- the rules that place and the rules that take away form no cycle (Ampersand.FSpec.Oscillation).
+        notPlaced = "(" <> own <> " - " <> own <> ";PrototypeContext.isPlaced;" <> own <> ")"
+        -- the violations that lie with nobody, except the new ones that placeWithActors places
+        withNobody = case prTo pr of
+          Nothing -> unplaced pr
+          Just toTerm -> "(" <> unplaced pr <> " - (" <> notPlaced <> " /\\ " <> domOn (violationOf pr) (actorsOfTerm pr toTerm) <> "))"
         ruleText = fullName (prName pr)
-        cptId = fullName (violationConceptName (prName pr))
+        cptId = violationOf pr
         own = "I[" <> violationOf pr <> "]"
         generated prefix = "PrototypeContext." <> prefix <> suffix pr
         srcSign = violationOf pr <> "*" <> written (violationSource rule)
         tgtSign = violationOf pr <> "*" <> written (violationTarget rule)
 
-    -- The rule that a role sees: the violations that lie with the actor of the session,
-    -- with the basket of the rule, or with an actor that the actor of the session draws from.
+    -- The rule that a role sees: the violations that lie with a role, with the actor of the session,
+    -- or with an actor that the actor of the session draws from.
+    -- The application shows the rule to the sessions of the roles that maintain it, and a violation lies with those roles only,
+    -- so a violation that lies with a role is seen by every user in a role that maintains the rule.
     restrict :: (ProcessRule, Rule) -> Guarded (Name, Term TermPrim)
     restrict (pr, rule) = (,) (prName pr) <$> parseRuleTerm "the violations that a session sees" visible
       where
         own = "I[" <> violationOf pr <> "]"
         visible =
-          "src["
+          srcOf pr
+            <> "["
             <> violationOf pr
             <> "*"
             <> written (violationSource rule)
-            <> "]~;("
+            <> "]~;(("
             <> own
-            <> " /\\ liesWith;("
-            <> basket pr
-            <> ";V[ACTOR*SESSION] \\/ (I[ACTOR] \\/ draws~);sessionActor~);\"_SESSION\"[SESSION];V[SESSION*"
+            <> " /\\ liesWith[Violation*Actor];(I[Actor] \\/ draws~);sessionActor~;\"_SESSION\"[SESSION];V[SESSION*"
             <> violationOf pr
-            <> "]);tgt["
+            <> "]) \\/ "
+            <> domOn (violationOf pr) ("(" <> own <> ";liesWith[Violation*PrototypeContext.Role])")
+            <> ");"
+            <> tgtOf pr
+            <> "["
             <> violationOf pr
             <> "*"
             <> written (violationTarget rule)
@@ -517,11 +600,11 @@ addViolationAtoms env machinery ambient pCtx
         "RULE " <> generated "record" <> " : " <> domain <> " |- " <> noticedSigned,
         "MEANING " <> tshow ("The relation " <> relText <> " records the actor in whose transaction an atom enters the domain of its term."),
         "VIOLATION ( TXT " <> tshow ("{EX} InsPair;" <> noticed <> ";" <> srcId <> ";") <> ", SRC I, TXT " <> tshow (";" <> srcId <> ";") <> ", SRC I",
-        "          , TXT " <> tshow ("{EX} InsPair;" <> relText <> ";" <> srcId <> ";") <> ", SRC I, TXT \";ACTOR;\", SRC " <> sessionActorFrom src <> " )",
+        "          , TXT " <> tshow ("{EX} InsPair;" <> relText <> ";" <> srcId <> ";") <> ", SRC I, TXT \";Actor;\", SRC " <> sessionActorFrom src <> " )",
         "RULE " <> generated "unrecord" <> " : " <> noticedSigned <> " |- " <> domain,
         "MEANING " <> tshow ("When an atom leaves the domain of the term that " <> relText <> " records, its pair leaves the relation."),
         "VIOLATION ( TXT " <> tshow ("{EX} DelPair;" <> noticed <> ";" <> srcId <> ";") <> ", SRC I, TXT " <> tshow (";" <> srcId <> ";") <> ", SRC I",
-        "          , TXT " <> tshow ("{EX} DelPair;" <> relText <> ";" <> srcId <> ";") <> ", SRC I, TXT \";ACTOR;\", SRC " <> relText <> "[" <> src <> "*ACTOR] )"
+        "          , TXT " <> tshow ("{EX} DelPair;" <> relText <> ";" <> srcId <> ";") <> ", SRC I, TXT \";Actor;\", SRC " <> relText <> "[" <> src <> "*Actor] )"
       ]
       where
         relText = fullName (dec_nm d)
@@ -535,7 +618,7 @@ addViolationAtoms env machinery ambient pCtx
         generated prefix = "PrototypeContext." <> prefix <> tag
         domain = "(I[" <> src <> "] /\\ (" <> prettyPrintQualified term <> ");(" <> prettyPrintQualified term <> ")~)"
 
-    -- The term after TO has the violations of its rule as source and ACTOR as target.
+    -- The term after TO has the violations of its rule as source and Actor as target.
     probeTo :: P_Context -> (ProcessRule, Rule) -> Guarded ()
     probeTo declared (pr, _) = case prTo pr of
       Nothing -> pure ()
@@ -543,14 +626,14 @@ addViolationAtoms env machinery ambient pCtx
         probe
           declared
           (prOrigin pr)
-          ("The term after TO gives, for a violation of the rule " <> fullName (prName pr) <> ", the actor it lies with, so its type is [" <> violationOf pr <> "*ACTOR].")
-          ("I[" <> violationOf pr <> "];(" <> prettyPrintQualified toTerm <> ") |- V[" <> violationOf pr <> "*ACTOR]")
+          ("The term after TO gives, for a violation of the rule " <> fullName (prName pr) <> ", the actors it lies with, so its type is [" <> violationOf pr <> "*Actor].")
+          ("I[" <> violationOf pr <> "];(" <> prettyPrintQualified toTerm <> ") |- V[" <> violationOf pr <> "*Actor]")
 
-    -- The term after RECORDS has the source concept of its relation as source, and the relation has ACTOR as target.
+    -- The term after RECORDS has the source concept of its relation as source, and the relation has Actor as target.
     probeRecords :: P_Context -> (P_Relation, Term TermPrim) -> Guarded ()
     probeRecords declared (d, term)
-      | pTgt (dec_sign d) /= PCpt nameOfACTOR =
-          Errors (pure (CTXE (origin d) ("The relation " <> fullName (dec_nm d) <> " records an actor, so its target concept is ACTOR.")))
+      | pTgt (dec_sign d) /= PCpt nameOfActor =
+          Errors (pure (CTXE (origin d) ("The relation " <> fullName (dec_nm d) <> " records an actor, so its target concept is Actor.")))
       | otherwise =
           probe
             declared

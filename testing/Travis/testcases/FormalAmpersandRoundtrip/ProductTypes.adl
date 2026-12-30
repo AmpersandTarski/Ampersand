@@ -1,0 +1,27 @@
+CONTEXT ProductTypes IN ENGLISH
+PURPOSE CONTEXT ProductTypes
+{+ Product types make the round trip: a declaration with components comes back as that declaration,
+without the relations, the identity and the view that it stands for. +}
+
+CONCEPT Shortage (order : Order, product : Product) "A product that an order misses."
+CONCEPT Order "A request of a customer for products."
+RELATION order[Shortage*Order]
+MEANING "The order that misses the product."
+RELATION noticed[Shortage*Day] [UNI]
+MEANING "The day on which a shortage was noticed."
+REPRESENT Day TYPE DATE
+
+CONCEPT Settings () "The settings of the shop, of which there is one set."
+RELATION currency[Settings*Currency] [UNI]
+
+PATTERN Banking
+  CONCEPT Transfer LABEL "Bank transfer" (from : Account, to : Account, day : Day) "A transfer of money between two accounts on one day."
+  CONCEPT Reversal (reverses : Transfer, day : Day)
+  CONCEPT Ledger () "The ledger of the bank, of which there is one."
+  RELATION closed[Ledger*Day] [UNI]
+  RELATION amount[Transfer*Amount] [UNI]
+  RULE reversalIsLater : reverses;day[Transfer*Day] |- -(day[Reversal*Day])
+  MEANING "A reversal is not on the day of the transfer that it reverses."
+ENDPATTERN
+
+ENDCONTEXT

@@ -1,0 +1,177 @@
+CONTEXT FormalAmpersand IN ENGLISH
+-- This file specifies the violation type of a rule and the statement SIGNAL.
+-- It is the formal basis for Ampersand 7.0.0; the proposal is memorybank/product-types/proposal.md.
+-- Product types themselves are specified in ProductTypes.adl, which this file includes.
+--
+-- The compiler does not implement this specification yet.
+-- FormalAmpersand.adl does not include this file yet, so the compiler embeds it without using it.
+-- Including it comes with the build: every relation below then needs a transformer in Transformers.hs,
+-- the way back in FromMetaPopulation.hs restores the new statements,
+-- and the rules below hold for the meta-population of every script in the regression suite.
+-- A comment that starts with OPEN marks a choice that awaits a decision by Stef Joosten.
+--
+-- This file can be checked on its own. For that purpose it repeats the declarations that it and ProductTypes.adl borrow
+-- from Concepts.adl, Contexts.adl, Generics.adl, Relations.adl, Rules.adl and Terms.adl, in the same wording.
+-- Populations that satisfy the rules, and for every rule a population that violates it, are in memorybank/product-types/spec-checks/.
+--
+-- FormalAmpersand describes scripts, not populations.
+-- A law about the atoms of a violation type therefore appears here as a statement about the script.
+
+INCLUDE "ProductTypes.adl"
+
+PURPOSE CONTEXT FormalAmpersand
+{+A relation in Ampersand is binary.
+A fact about three or more things, or a pair that needs properties of its own, is represented by a concept whose atoms stand for rows.
+A product type is such a concept: the script names its components, and the compiler knows that the components together identify an atom.
+A violation of a rule is a pair, and a script needs to say things about it: who caused it, who resolves it, when it arose.
+So every rule has a product type of its own, whose atoms are the violations of that rule.
+This file specifies both, and the statement `SIGNAL` that tells where the violations of a rule go.
++}
+
+-- The declarations that ProductTypes.adl borrows.
+CONCEPT FormalAmpersand.Concept ""
+CONCEPT FormalAmpersand.Relation "A relation is a set of pairs."
+CONCEPT FormalAmpersand.Rule "A rule is a statement that must be satisfied in each context in which it is valid."
+CONCEPT FormalAmpersand.Term "Formerly known as Expression."
+CONCEPT FormalAmpersand.Signature "A signature is a pair of concepts."
+REPRESENT FormalAmpersand.Name TYPE ALPHANUMERIC
+CLASSIFY FormalAmpersand.ConceptName, FormalAmpersand.RelationName ISA FormalAmpersand.Name
+REPRESENT FormalAmpersand.Property TYPE ALPHANUMERIC
+REPRESENT FormalAmpersand.SequenceNumber TYPE INTEGER
+
+RELATION FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName] [UNI,SUR]
+RELATION FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName] [UNI,TOT]
+MEANING "Every relation has a name by which it can be referenced within its Context(s)."
+RELATION FormalAmpersand.source[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
+RELATION FormalAmpersand.target[FormalAmpersand.Relation*FormalAmpersand.Concept] [UNI,TOT]
+RELATION FormalAmpersand.prop[FormalAmpersand.Relation*FormalAmpersand.Property]
+RELATION FormalAmpersand.formalTerm[FormalAmpersand.Rule*FormalAmpersand.Term] [UNI]
+MEANING "The rule expressed in relation algebra."
+RELATION FormalAmpersand.sign[FormalAmpersand.Term*FormalAmpersand.Signature] [UNI]
+RELATION FormalAmpersand.src[FormalAmpersand.Signature*FormalAmpersand.Concept] [UNI,TOT]
+MEANING "The source of a signature."
+RELATION FormalAmpersand.tgt[FormalAmpersand.Signature*FormalAmpersand.Concept] [UNI,TOT]
+MEANING "The target of a signature."
+
+PURPOSE PATTERN FormalAmpersand.ViolationTypes
+{+A violation of a rule is a pair of atoms.
+Every rule `r` defines a product type `VIOL_r`, the violation type of `r`, of which the atoms are the violations of `r`.
+It has two components: `SRC` gives the left atom of the violation and `TGT` gives the right atom.
+For a rule `approved` with signature `[Request*Request]` the script contains, without stating it,
+`CONCEPT VIOL_approved (SRC : Request, TGT : Request)` and `CLASSIFY VIOL_approved ISA Violation`.
+`Violation` is a concept of the prelude, and the relations of the prelude that say who caused a violation,
+with whom it lies and when it arose are relations of `Violation`.
+So they apply to a violation of every rule.
+
+A violation type is a product type, so it has rules of its own: the properties of `SRC` and `TGT`, and its identity rule.
+The compiler adds rules that keep the population of a violation type equal to the violations of its rule.
+None of these rules has a violation type.
+If they had, every violation type would define rules, each of which would define a violation type again, without end.
+Every other rule has a violation type: an invariant, a rule that a role maintains, and a rule that the ExecEngine restores.
++}
+PATTERN FormalAmpersand.ViolationTypes
+    CONCEPT FormalAmpersand.PropertyRule "A property rule is a rule, that is a property of a user-declared relation"
+    CLASSIFY FormalAmpersand.PropertyRule ISA FormalAmpersand.Rule
+    RELATION FormalAmpersand.propertyRule[FormalAmpersand.Relation*FormalAmpersand.PropertyRule] [SUR]
+    MEANING "The properties of a relation."
+    RELATION FormalAmpersand.isa[FormalAmpersand.Concept*FormalAmpersand.Concept] [ASY]
+    MEANING "s isa g  means that each element of concept  s  is defined to be an element of concept  g  as well."
+
+    RELATION FormalAmpersand.violationType[FormalAmpersand.Rule*FormalAmpersand.Concept] [UNI,INJ]
+    MEANING "The violation type of a rule r is the concept VIOL_r, of which the atoms are the violations of r. Two rules have different violation types."
+    -- The name of the violation type is the text VIOL_ followed by the name of the rule.
+    -- Relation algebra has no operator that joins two texts, so no rule of this file states it.
+
+    RULE FormalAmpersand.ViolationTypeIsProductType LABEL "a violation type is a product type" :
+        I[FormalAmpersand.Concept] /\ FormalAmpersand.violationType~;FormalAmpersand.violationType |- FormalAmpersand.isProductType
+    MEANING "The violation type of a rule is a product type."
+    RULE FormalAmpersand.ViolationComponents LABEL "the components of a violation type are SRC and TGT" :
+        FormalAmpersand.violationType;FormalAmpersand.component;FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]
+        |- V[FormalAmpersand.Rule*FormalAmpersand.RelationName];("SRC" \/ "TGT")
+    MEANING "A component of a violation type has the name SRC or the name TGT."
+    RULE FormalAmpersand.ViolationSRC LABEL "a violation type has a component SRC" :
+        I[FormalAmpersand.Concept] /\ FormalAmpersand.violationType~;FormalAmpersand.violationType
+        |- FormalAmpersand.component;FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName];"SRC";FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]~;FormalAmpersand.component~
+    MEANING "Every violation type has a component with the name SRC."
+    RULE FormalAmpersand.ViolationTGT LABEL "a violation type has a component TGT" :
+        I[FormalAmpersand.Concept] /\ FormalAmpersand.violationType~;FormalAmpersand.violationType
+        |- FormalAmpersand.component;FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName];"TGT";FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]~;FormalAmpersand.component~
+    MEANING "Every violation type has a component with the name TGT."
+    RULE FormalAmpersand.SRCOnSource LABEL "SRC gives an atom of the source of the rule" :
+        FormalAmpersand.violationType;FormalAmpersand.component
+          ;(I /\ FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName];"SRC";FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]~)
+          ;FormalAmpersand.target
+        |- FormalAmpersand.formalTerm;FormalAmpersand.sign;FormalAmpersand.src
+    MEANING "The target of the component SRC of the violation type of a rule is the source of the term of that rule."
+    RULE FormalAmpersand.TGTOnTarget LABEL "TGT gives an atom of the target of the rule" :
+        FormalAmpersand.violationType;FormalAmpersand.component
+          ;(I /\ FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName];"TGT";FormalAmpersand.name[FormalAmpersand.Relation*FormalAmpersand.RelationName]~)
+          ;FormalAmpersand.target
+        |- FormalAmpersand.formalTerm;FormalAmpersand.sign;FormalAmpersand.tgt
+    MEANING "The target of the component TGT of the violation type of a rule is the target of the term of that rule."
+    RULE FormalAmpersand.ViolationTypeIsaViolation LABEL "a violation type specialises Violation" :
+        FormalAmpersand.violationType
+        |- V[FormalAmpersand.Rule*FormalAmpersand.Concept]
+             ;(I /\ FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName];"Violation";FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName]~)
+             ;FormalAmpersand.isa~
+    MEANING "Every violation type is a specialisation of the concept Violation of the prelude, so the relations of Violation apply to the violations of every rule."
+    -- OPEN: the name of the concepts of the prelude. This rule and PlacementTarget find them by the names Violation and Actor.
+    -- The meatgrinder writes the full name of a concept in name[Concept*ConceptName] (Transformers.hs),
+    -- so if the prelude declares them as PrototypeContext.Violation and PrototypeContext.Actor, both rules need that name.
+    -- A script that declares a concept Actor of its own means the concept of the prelude, which suggests names without a prefix.
+
+    RELATION FormalAmpersand.populates[FormalAmpersand.Rule*FormalAmpersand.Concept]
+    MEANING "A rule that the compiler adds to keep the population of a violation type equal to the violations of the rule of that type."
+    RULE FormalAmpersand.PopulatesViolationTypes LABEL "only a violation type has rules that populate it" :
+        FormalAmpersand.populates |- V[FormalAmpersand.Rule*FormalAmpersand.Rule];FormalAmpersand.violationType
+    MEANING "A rule that populates a concept populates a violation type."
+
+    -- The rules of a violation type are the property rules of its components, its identity rule and the rules that populate it.
+    RULE FormalAmpersand.NoViolationTypeOfItsRules LABEL "a rule of a violation type has no violation type" :
+        ( I[FormalAmpersand.Rule]
+          /\ V[FormalAmpersand.Rule*FormalAmpersand.Rule];FormalAmpersand.violationType
+               ;(FormalAmpersand.component;FormalAmpersand.propertyRule \/ FormalAmpersand.identity \/ FormalAmpersand.populates~)
+        );FormalAmpersand.violationType
+        |- -V[FormalAmpersand.Rule*FormalAmpersand.Concept]
+    MEANING "A property rule of a component of a violation type, the identity rule of a violation type, and a rule that populates a violation type have no violation type themselves."
+    RULE FormalAmpersand.ViolationTypeOfEveryOtherRule LABEL "every other rule has a violation type" :
+        I[FormalAmpersand.Rule]
+        - V[FormalAmpersand.Rule*FormalAmpersand.Rule];FormalAmpersand.violationType
+            ;(FormalAmpersand.component;FormalAmpersand.propertyRule \/ FormalAmpersand.identity \/ FormalAmpersand.populates~)
+        |- FormalAmpersand.violationType;FormalAmpersand.violationType~
+    MEANING "Every rule that is not a rule of a violation type has a violation type: an invariant, a rule that a role maintains, and a rule that the ExecEngine restores."
+ENDPATTERN
+
+PURPOSE PATTERN FormalAmpersand.Signals
+{+The statement `SIGNAL` tells with whom a violation of a rule lies.
+`SIGNAL approved TO SRC;department;head` gives a term from the violation type of the rule to the concept `Actor` of the prelude:
+a new violation lies with the actors that the term gives for it.
+`SIGNAL approved TO ROLE Approver` says that the violations lie with a role.
+That is what `ROLE Approver MAINTAINS approved` says, so both statements yield the same pair of a role and a rule.
++}
+PATTERN FormalAmpersand.Signals
+    RELATION FormalAmpersand.maintains[FormalAmpersand.Role*FormalAmpersand.Rule]
+    RELATION FormalAmpersand.placement[FormalAmpersand.Rule*FormalAmpersand.Term] [UNI]
+    MEANING "The term after TO in a MAINTAINS statement of a rule: for a violation of the rule, it gives the actor that a new violation is placed with."
+    -- With SIGNAL, the meaning above reads: the term after TO in a SIGNAL statement of a rule,
+    -- which gives for a violation of the rule the actors with whom a new violation lies.
+    -- OPEN: placement is univalent, so a rule has at most one statement SIGNAL r TO <term>.
+    -- A violation may lie with several actors, and one term can give several actors.
+    -- Whether a script may write two such statements for one rule, with the union of their terms as the meaning, awaits a decision.
+
+    RULE FormalAmpersand.PlacementSource LABEL "the term after TO starts at the violation type of the rule" :
+        FormalAmpersand.placement;FormalAmpersand.sign;FormalAmpersand.src |- FormalAmpersand.violationType
+    MEANING "The source of the term after TO in SIGNAL r TO <term> is the violation type of r."
+    RULE FormalAmpersand.PlacementTarget LABEL "the term after TO ends at Actor" :
+        FormalAmpersand.placement;FormalAmpersand.sign;FormalAmpersand.tgt;FormalAmpersand.name[FormalAmpersand.Concept*FormalAmpersand.ConceptName]
+        |- V[FormalAmpersand.Rule*FormalAmpersand.ConceptName];"Actor"
+    MEANING "The target of the term after TO in SIGNAL r TO <term> is the concept Actor of the prelude."
+
+    RELATION FormalAmpersand.signals[FormalAmpersand.Role*FormalAmpersand.Rule]
+    MEANING "A role maintains a rule by a statement SIGNAL r TO ROLE R instead of ROLE R MAINTAINS r. The way back from a meta-population to a script needs this to restore the statement that the script contains."
+    RULE FormalAmpersand.SignalsMaintains LABEL "SIGNAL r TO ROLE R says that R maintains r" :
+        FormalAmpersand.signals |- FormalAmpersand.maintains
+    MEANING "The statement SIGNAL r TO ROLE R means what ROLE R MAINTAINS r means: role R maintains rule r."
+ENDPATTERN
+
+ENDCONTEXT

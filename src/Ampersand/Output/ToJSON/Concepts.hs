@@ -46,7 +46,21 @@ data Concept = Concept
     --   issue #1716): the query that lists its atoms, one column `atomId`,
     --   as the union of the tables of its members. Nothing otherwise.
     cptJSONallAtomsQuery :: Maybe Text,
-    cptJSONlargestConcept :: Text
+    cptJSONlargestConcept :: Text,
+    -- | For a product type, `CONCEPT T (a : A, b : B)`: its components in the order of the declaration.
+    --   Nothing for any other concept; an empty list for a product type without components, which has one atom at most.
+    --   Each component is a relation in relations.json, which tells in which table and column it is stored.
+    --   The components identify an atom, so a runtime keeps a unique index over their columns
+    --   and makes an atom together with all of its components.
+    cptJSONcomponents :: Maybe [Component]
+  }
+  deriving (Generic, Show)
+
+data Component = Component
+  { cmpJSONname :: Text,
+    -- | The signature of the relation, as in the field `signature` of relations.json.
+    cmpJSONrelation :: Text,
+    cmpJSONtarget :: Text
   }
   deriving (Generic, Show)
 
@@ -76,6 +90,9 @@ data Segment = Segment
 
 instance ToJSON Concept where
   toJSON = amp2Jason
+
+instance ToJSON Component where
+  toJSON = genericToJSON ampersandDefault
 
 instance ToJSON Concepts where
   toJSON = amp2Jason
@@ -124,7 +141,18 @@ instance JSON A_Concept Concept where
         cptJSONallAtomsQuery = case unionMembersIn (conceptUnions fSpec) cpt of
           Nothing -> Nothing
           Just _ -> Just (allAtomsQueryOf fSpec cpt),
-        cptJSONlargestConcept = text1ToText . idWithoutType' . largestConcept fSpec $ cpt
+        cptJSONlargestConcept = text1ToText . idWithoutType' . largestConcept fSpec $ cpt,
+        cptJSONcomponents = case mapMaybe acdcomps . filter ((== name cpt) . name) . conceptDefs $ fSpec of
+          [] -> Nothing
+          comps : _ ->
+            Just
+              [ Component
+                  { cmpJSONname = fullName nm,
+                    cmpJSONrelation = fullName nm <> tshow (Sign cpt tgt),
+                    cmpJSONtarget = text1ToText (idWithoutType' tgt)
+                  }
+                | (_, nm, tgt) <- comps
+              ]
       }
     where
       hasAsSourceCpt :: Interface -> Bool
