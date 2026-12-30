@@ -367,31 +367,32 @@ addViolationAtoms env machinery ambient pCtx
         "MEANING \"The roles that the token of the last login of a user held.\""
       ]
 
-    -- A user who takes a violation becomes the only one it lies with. The three rules do not depend on the order
-    -- in which the ExecEngine evaluates them: the last one waits until the first two have nothing left to do.
+    -- A user who takes a violation becomes the only one it lies with. One rule does all of it in one repair,
+    -- so that no other rule sees the violation while it lies with nobody. The ExecEngine computes every segment
+    -- before it runs the first action; a segment with several atoms stands for all of them, and an action with
+    -- an empty segment is skipped. A session without an actor therefore changes nothing but `take`.
     genericRules :: [Text]
     genericRules =
       [ "RELATION PrototypeContext.placed[Violation*Actor]",
-        "MEANING \"An actor that the violation lay with at the end of a transaction.\"",
-        "ROLE ExecEngine MAINTAINS PrototypeContext.takeFromActors, PrototypeContext.takeFromRoles, PrototypeContext.takeViolation",
-        "RULE PrototypeContext.takeFromActors : " <> othersOfTaken <> " |- -V[Violation*Actor]",
-        "MEANING \"A violation that a user takes lies with no other actor.\"",
-        "VIOLATION ( TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", TGT I )",
-        "RULE PrototypeContext.takeFromRoles : " <> rolesOfTaken <> " |- -V[Violation*PrototypeContext.Role]",
-        "MEANING \"A violation that a user takes lies with no role.\"",
-        "VIOLATION ( TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";PrototypeContext.Role;\", TGT I )",
-        "RULE PrototypeContext.takeViolation : (take[Violation*Violation] - " <> domOn "Violation" othersOfTaken <> ") - " <> domOn "Violation" rolesOfTaken <> " |- -V[Violation*Violation]",
-        "MEANING \"A violation that a user takes lies with that user.\"",
-        "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", SRC " <> sessionActorFrom "Violation",
+        "MEANING \"An actor that might have the violation and that it lay with at the end of a transaction.\"",
+        "RELATION PrototypeContext.isPlaced[Violation*Violation] [PROP]",
+        "MEANING \"The application has placed the violation.\"",
+        "ROLE ExecEngine MAINTAINS PrototypeContext.takeViolation",
+        "RULE PrototypeContext.takeViolation : take[Violation*Violation] |- -V[Violation*Violation]",
+        "MEANING \"A violation that a user takes lies with that user only.\"",
+        "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", SRC " <> me,
+        "          , TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", SRC " <> withActor <> ";(liesWith[Violation*Actor] - " <> me <> ")",
+        "          , TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";PrototypeContext.Role;\", SRC " <> withActor <> ";liesWith[Violation*PrototypeContext.Role]",
         "          , TXT \"{EX} DelPair;take;Violation;\", SRC I, TXT \";Violation;\", TGT I )"
       ]
       where
-        othersOfTaken = "(take[Violation*Violation];liesWith[Violation*Actor] - " <> sessionActorFrom "Violation" <> ")"
-        rolesOfTaken = "(take[Violation*Violation];liesWith[Violation*PrototypeContext.Role])"
+        me = sessionActorFrom "Violation"
+        -- every violation if the session has an actor, and none if it has not
+        withActor = domOn "Violation" me
 
     -- The atoms of a concept that a term starts from, written so that SQL computes a domain and no product.
     domOn :: Text -> Text -> Text
-    domOn cpt t = "(I[" <> cpt <> "] /\\ " <> t <> ";" <> t <> "~)"
+    domOn cpt t = "(I[" <> cpt <> "] /\\ (" <> t <> ");(" <> t <> ")~)"
 
     -- The actor of the current session, seen from an atom of the given concept.
     sessionActorFrom :: Text -> Text
@@ -484,7 +485,7 @@ addViolationAtoms env machinery ambient pCtx
 
     ruleMachinery :: (ProcessRule, Rule) -> [Text]
     ruleMachinery (pr, rule) =
-      ("ROLE ExecEngine MAINTAINS " <> T.intercalate ", " (map generated (creators <> ["removeViolation"] <> placers <> ["keepPlace", "forgetPlace", "returnViolation"])))
+      ("ROLE ExecEngine MAINTAINS " <> T.intercalate ", " (map generated (creators <> ["removeViolation"] <> placers <> ["keepPlace", "returnViolation"])))
         : concat
           [ [ "RULE " <> generated creator <> " : " <> part <> " |- " <> srcOf pr <> "[" <> srcSign <> "]~;" <> tgtOf pr <> "[" <> tgtSign <> "]",
               "MEANING " <> tshow ("Every violation of the rule " <> ruleText <> " is an atom."),
@@ -501,23 +502,22 @@ addViolationAtoms env machinery ambient pCtx
                "VIOLATION ( TXT " <> tshow ("{EX} DelAtom;" <> cptId <> ";") <> ", SRC I )"
              ]
           <> concat
-            [ [ "RULE " <> generated "placeWithActors" <> " : " <> unplaced pr <> ";" <> actorsOfTerm pr toTerm <> " |- liesWith[Violation*Actor]",
-                "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " that lies with nobody is placed with the actors that the term after TO gives and that may have it."),
-                "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", TGT I )"
+            [ [ "RULE " <> generated "placeWithActors" <> " : " <> notPlaced <> ";" <> actorsOfTerm pr toTerm <> " |- -V[" <> violationOf pr <> "*Actor]",
+                "MEANING " <> tshow ("A new violation of the rule " <> ruleText <> " is placed once, with the actors that the term after TO gives and that may have it."),
+                "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", TGT I",
+                "          , TXT \"{EX} InsPair;PrototypeContext.isPlaced;Violation;\", SRC I, TXT \";Violation;\", SRC I )"
               ]
               | Just toTerm <- [prTo pr]
             ]
-          <> [ "RULE " <> generated "placeWithRoles" <> " : " <> withoutActors <> ";V[" <> violationOf pr <> "*PrototypeContext.Role];" <> maintainers pr <> " |- liesWith[Violation*PrototypeContext.Role]",
-               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " that lies with nobody, and for which the term after TO gives no actor that may have it, is placed with the roles that maintain the rule."),
-               "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";PrototypeContext.Role;\", TGT I )",
+          <> [ "RULE " <> generated "placeWithRoles" <> " : " <> withNobody <> ";V[" <> violationOf pr <> "*PrototypeContext.Role];" <> maintainers pr <> " |- -V[" <> violationOf pr <> "*PrototypeContext.Role]",
+               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " that lies with nobody lies with the roles that maintain the rule, unless it is new and the term after TO gives an actor that may have it."),
+               "VIOLATION ( TXT \"{EX} InsPair;liesWith;Violation;\", SRC I, TXT \";PrototypeContext.Role;\", TGT I",
+               "          , TXT \"{EX} InsPair;PrototypeContext.isPlaced;Violation;\", SRC I, TXT \";Violation;\", SRC I )",
                "RULE " <> generated "keepPlace" <> " : " <> own <> ";liesWith[Violation*Actor];" <> eligible pr <> " |- PrototypeContext.placed",
                "MEANING \"The application remembers with which actors a violation lay at the end of a transaction.\"",
                "VIOLATION ( TXT \"{EX} InsPair;PrototypeContext.placed;Violation;\", SRC I, TXT \";Actor;\", TGT I )",
-               "RULE " <> generated "forgetPlace" <> " : " <> own <> ";PrototypeContext.placed |- liesWith[Violation*Actor]",
-               "MEANING \"The application forgets an actor that a violation no longer lies with.\"",
-               "VIOLATION ( TXT \"{EX} DelPair;PrototypeContext.placed;Violation;\", SRC I, TXT \";Actor;\", TGT I )",
                "RULE " <> generated "returnViolation" <> " : " <> own <> ";(PrototypeContext.placed /\\ liesWith[Violation*Actor]);(I[Actor] - " <> eligible pr <> ") |- -V[" <> violationOf pr <> "*Actor]",
-               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " leaves a user who may no longer take a role that maintains the rule. When it then lies with nobody, it is placed again."),
+               "MEANING " <> tshow ("A violation of the rule " <> ruleText <> " leaves a user who may no longer take a role that maintains the rule."),
                "VIOLATION ( TXT \"{EX} DelPair;liesWith;Violation;\", SRC I, TXT \";Actor;\", TGT I )",
                -- Written with a complement of V, like returnViolation: the form `|- V;eligible` costs a product in SQL,
                -- which took half the time of all conjuncts of a rule at 4000 violations.
@@ -529,10 +529,14 @@ addViolationAtoms env machinery ambient pCtx
         -- one rule per term of the violations
         creators = take (length (violationParts rule)) ["createViolation", "createOtherViolation"]
         placers = ["placeWithActors" | isJust (prTo pr)] <> ["placeWithRoles"]
-        -- the violations that lie with nobody and that the term after TO places with no actor
-        withoutActors = case prTo pr of
+        -- A violation that the application has not placed yet. The placing rules do not read liesWith for it,
+        -- so that a repair that removes a pair of liesWith cannot make a new violation of placeWithActors:
+        -- the rules that place and the rules that take away form no cycle (Ampersand.FSpec.Oscillation).
+        notPlaced = "(" <> own <> " - " <> own <> ";PrototypeContext.isPlaced;" <> own <> ")"
+        -- the violations that lie with nobody, except the new ones that placeWithActors places
+        withNobody = case prTo pr of
           Nothing -> unplaced pr
-          Just toTerm -> "(" <> unplaced pr <> " - " <> domOn (violationOf pr) (actorsOfTerm pr toTerm) <> ")"
+          Just toTerm -> "(" <> unplaced pr <> " - (" <> notPlaced <> " /\\ " <> domOn (violationOf pr) (actorsOfTerm pr toTerm) <> "))"
         ruleText = fullName (prName pr)
         cptId = violationOf pr
         own = "I[" <> violationOf pr <> "]"

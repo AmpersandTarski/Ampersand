@@ -19,6 +19,12 @@ MEANING "Every purchase request has an amount."
 SIGNAL hasAmount TO ROLE Employee
 SIGNAL hasAmount TO causer
 
+-- After the keyword SRC of a VIOLATION statement, SRC is the component of the violation type.
+RULE noted : I[VIOL_approved] |- note;note~
+MEANING "Every purchase request that awaits approval has a note."
+VIOLATION (TXT "Request ", SRC SRC, TXT " of ", SRC SRC;amount, TXT " has no note; it waits since ", TGT arose, TXT ".")
+ROLE Manager MAINTAINS noted
+
 -- A definition without components gives a warning that says which rule fills the concept; one with the components does not.
 CONCEPT VIOL_approved "A purchase request that awaits approval."
 CONCEPT VIOL_hasAmount (SRC : Request, TGT : Request) "A purchase request that lacks an amount."
