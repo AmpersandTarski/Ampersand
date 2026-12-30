@@ -57,4 +57,4 @@ Different aspects of the Ampersand user's environment can be containerized 1. Am
 To run your own script as a web application on your laptop, see [Deploying your prototype](../guides/deploying-your-prototype.md):
 the compiler generates the compose file and the Dockerfile for you.
 
-To run RAP on your own machine, see the [Docker deployment guide of RAP](../../rap/docker-deployment-guide.md).
+To run RAP on your own machine, see [How to run RAP](../../rap/deployment-guide.md), which starts with Docker Compose on a laptop.
