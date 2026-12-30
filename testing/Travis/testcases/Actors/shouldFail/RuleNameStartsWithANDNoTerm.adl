@@ -1,0 +1,9 @@
+CONTEXT RuleNameStartsWithANDNoTerm IN ENGLISH
+-- A script that names Actor uses actors, so every rule that a role maintains has a violation type.
+-- The violation type of the rule ANDgate is the concept VIOL_ANDgate, which has _AND in its name,
+-- also when no SIGNAL statement gives the rule a term. The compiler refuses that name.
+RELATION isGated[Request*Request] [PROP]
+RELATION owner[Request*Actor] [UNI]
+RULE ANDgate : I[Request] |- isGated
+ROLE Gatekeeper MAINTAINS ANDgate
+ENDCONTEXT
