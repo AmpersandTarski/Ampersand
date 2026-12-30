@@ -218,6 +218,7 @@ library:
     - Ampersand.Test.FormalAmpersand.RoundtripTests
     - Ampersand.Test.FormalAmpersand.WarningsTest
     - Ampersand.Test.Population.XlsxRoundtripTests
+    - Ampersand.Test.Prototype.RolesTest
     - Ampersand.Test.IFC.IFCBinderTest
     - Ampersand.Test.IFC.IFCRegressionTest
     - Ampersand.Test.IFC.IFCWiringTest

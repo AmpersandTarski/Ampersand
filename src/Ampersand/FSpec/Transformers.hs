@@ -1145,12 +1145,17 @@ transformersPrototypeContext fSpec =
         ]
       ),
       -- the following transformer is called name[Role*RoleName] in FormalAmpersand
+      -- Every role of the script has a label: the one it was given, or its name.
+      -- That pair makes the role an atom of PrototypeContext.Role, also a role that occurs in no FOR clause
+      -- because it only maintains a rule. Without the atom no session could take the role,
+      -- and a violation could not lie with it (issue #1792).
+      -- The role of the ExecEngine is the exception: no session takes it, so it gets a label only when the script gives it one.
       ( "PrototypeContext.label",
         "PrototypeContext.Role",
         "PrototypeContext.Label",
         [ (dirtyIdWithoutType' role, PopAlphaNumeric . label $ role)
           | role :: Role <- instanceList fSpec,
-            isJust (rlLbl role)
+            isJust (rlLbl role) || name role /= nameOfExecEngineRole
         ]
       ),
       -- the following transformer is called ifcRoles[Interface*Role] in FormalAmpersand
