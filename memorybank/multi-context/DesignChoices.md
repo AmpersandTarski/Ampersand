@@ -732,8 +732,8 @@ For a rule `r` with the signature `[A*B]` that a role other than the ExecEngine 
 `CONCEPT VIOL_r (SRC : A, TGT : B)` and `CLASSIFY VIOL_r ISA Violation`.
 `SIGNAL r TO ROLE R` means what `ROLE R MAINTAINS r` means, and `SIGNAL r TO <term>` has a term of the type `[VIOL_r*Actor]`.
 A rule has one statement with a term, and that statement makes the rule a process rule, with or without a role that maintains it.
-For a rule that no role maintains, a user may have a violation if a role of that user has an interface that shows it,
-and an invariant of the application refuses a transaction that makes a violation lie with any other user.
+For a rule that no role maintains, a new violation lies with every actor that the term gives,
+and an invariant of the application refuses a transaction in which a violation arises for which the term gives no actor.
 
 *Considerations:*
 
@@ -760,23 +760,23 @@ and an invariant of the application refuses a transaction that makes a violation
    `SIGNAL` and `TO` are read by their position, so the language has no new reserved word.
 5. A statement with a term names one rule, because the type of the term depends on the rule.
 6. A rule with a term needs no role, because the term says with whom a violation lies.
-   Stef on 31 December 2026: "Ik kies B: de compiler accepteert het script.
-   De programmeur moet zorgen dat alle denkbare actoren (dus ieder atoom uit het domein van SRC;approver) een of meer interfaces
-   (of API's in het geval van agents) hebben die de overtreding kunnen opvangen.
-   Op runtime is er een invariant (in de prelude) die een foutmelding geeft als hieraan niet voldaan is."
-   An interface shows the violations of `r` when it opens on `VIOL_r` or on `Violation`, or when its term or the term of one of its fields ends there.
-   The compiler knows the roles of those interfaces, so the invariant `eligiblePlace` of the rule reads only `actorRoles` at runtime:
-   a violation of `r` lies with a work basket or with a user who holds one of those roles.
-   A new violation is placed with every actor that the term gives, so the invariant reports a user without such an interface;
-   for a rule with a role the application skips a user who may not have the violation and falls back on the roles.
-   The compiler warns when no interface shows the violations of such a rule.
+   Stef on 31 December 2026: "Ik kies B: de compiler accepteert het script."
+   Without a role a violation has nowhere to fall back on, so the term gives an actor for every new violation.
+   Stef the same day: "Die invariant moet juist bewaken dat er een approver is.
+   Want anders kan hij niet gekoppeld worden en valt de overtreding in het niets.
+   Dus als er geen approver is, komt er een (rode) foutmelding.
+   Dat is echt een fout van de software engineer, die op compile time had moeten zorgen dat SRC;approver niet leeg is."
+   The invariant `actorFor` of the rule reads the violations that the application has not placed yet,
+   so a later change of the term leaves a placed violation where it lies.
+   Any actor that the term gives may have the violation, a user in any role included.
+   Stef: "Ik wil dat er geen extra restricties bijkomen.
+   Als een andere gebruiker de overtreding "per ongeluk" oplost, is dat ook goed.
+   De overtreding is immers een toestand en hoe die toestand wordt opgelost is om het even."
    Rejected: a refusal of the statement for a rule that no role maintains, as v7.0.0 had it,
    which makes a script name a role for work that the term gives to a person.
-   Rejected: a rule of the prelude over the interfaces in the meta-population (`ifcRoles`, `ifcConcept`),
-   because the compiler checks an invariant before the meta-population exists, and `ifcConcept` holds the source of an interface only.
-   The session of 31 December 2026 took three things during the build, and Stef has not decided on them:
-   what counts as an interface that shows a violation, that a work basket may have any violation,
-   and that a violation of a rule without a role lies with nobody when the term gives no actor or when its user no longer has such an interface.
+   Rejected: an invariant that lets a violation lie only with a user who has an interface that shows it,
+   which restricts who resolves a violation, while a violation is a state that anyone may resolve.
+   How a user is notified of a violation that lies with them, in a session and outside one, is still to decide.
 7. A script that declares `CONCEPT VIOL_r` without components gives the violation type a definition, and the compiler warns that the rule fills that concept.
    Stef on 30 December 2026: "De compiler verbiedt het niet. De gebruiker krijgt in een waarschuwing wel te horen dat dit concept de overtredingen bevat van de genoemde regel."
 8. An invariant and a rule of the ExecEngine have no violation type in v7.0.0.
@@ -853,7 +853,8 @@ in proportion to that number.
 6. A warning for a context name that is covered by an alias and never used.
 7. Whether an invariant and a rule of the ExecEngine get a violation type, as `ViolationTypes.adl` in FormalAmpersand specifies it.
    Their violations exist within a transaction only, so the runtime of the prototype framework makes those atoms; v7.0.0 has a violation type for a rule that a role maintains.
-8. For a rule with `SIGNAL r TO <term>` that no role maintains (DC-32, consideration 6):
-   what counts as an interface that shows a violation, and where a violation lies when the term gives no actor
-   or when its user no longer has such an interface.
+8. How an actor is notified of a violation that lies with that actor (DC-32, consideration 6):
+   a notification in a session, a work basket as an interface for a user who logs in,
+   and for an anonymous session only what that session caused itself.
+   The prototype framework notifies per role, so nobody is notified of a violation of a rule that no role maintains.
 9. Whether `RECORDS` alone makes a script use actors, and whether a rule without a term has a violation type in such a script, as DC-30 has them for now.

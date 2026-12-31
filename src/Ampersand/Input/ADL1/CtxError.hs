@@ -59,7 +59,6 @@ module Ampersand.Input.ADL1.CtxError
     mkSubInterfaceMustBeDefinedOnObject,
     mkTurtleWarning,
     mkViolationTypeWarning,
-    mkViolationsShownToNobodyWarning,
     mkUndeclaredError,
     mkUnusedCptDefWarning,
     mkDerivedRelationStoredWarning,
@@ -826,19 +825,6 @@ mkViolationTypeWarning orig cpt rule =
     <> " holds the violations of the rule "
     <> rule
     <> ": it is the violation type of that rule, with the components SRC and TGT."
-
--- | A rule that no role maintains, while no interface shows its violations.
-mkViolationsShownToNobodyWarning :: Origin -> Text -> Text -> Warning
-mkViolationsShownToNobodyWarning orig rule cpt =
-  Warning
-    orig
-    ( "No role maintains the rule "
-        <> rule
-        <> " and no interface shows its violations, so no user gets to see them."
-        <> " A user sees a violation in an interface whose term, or the term of one of its fields, has the concept "
-        <> cpt
-        <> " or Violation as its target."
-    )
 
 mkTurtleWarning :: Origin -> [Text] -> Warning
 mkTurtleWarning orig msg =

@@ -1,14 +1,15 @@
 CONTEXT SignalWithoutRole IN ENGLISH
 PURPOSE CONTEXT SignalWithoutRole
 {+ A statement SIGNAL r TO <term> makes r a process rule, also when no role maintains it.
-A user may have a violation of such a rule if a role of that user has an interface that shows the violation,
-and the application refuses a transaction that makes a violation lie with any other user.
-The rule checked has no interface that shows its violations, so the compiler warns about it. +}
+A new violation of such a rule lies with every actor that the term gives.
+The rule has no role to fall back on, so the application refuses a transaction
+in which a violation arises for which the term gives no actor.
+The script keeps the terms total: every request has an approver and a checker. +}
 
 RELATION isApproved[Request*Request] [PROP]
-RELATION approver[Request*Actor] [UNI]
+RELATION approver[Request*Actor] [UNI,TOT]
 RELATION isChecked[Request*Request] [PROP]
-RELATION checker[Request*Actor] [UNI]
+RELATION checker[Request*Actor] [UNI,TOT]
 
 RULE approved : I[Request] |- isApproved
 MEANING "Every request is approved."
@@ -22,16 +23,24 @@ ENDPATTERN
 
 POPULATION Actor CONTAINS [ "Approval desk" ]
 POPULATION approver CONTAINS [ ("r1", "Approval desk") ]
+POPULATION checker CONTAINS [ ("r1", "Approval desk") ]
 
 ENDCONTEXT
 
 INTERFACE Requests ON SignalWithoutRole FOR Employee : "_SESSION";V[SESSION*Request] CRud BOX <TABLE>
   [ "Request"  : I        cRud
   , "Approver" : approver cRUd
+  , "Checker"  : checker  cRUd
   ]
 
-INTERFACE MyApprovals ON SignalWithoutRole FOR Approver :
+INTERFACE MyApprovals ON SignalWithoutRole FOR Employee :
   "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_approved] cRud BOX <TABLE>
-  [ "Request"  : SRC cRud
-  , "Give to"  : liesWith[Violation*Actor] cRUd
+  [ "Request" : SRC cRud
+  , "Give to" : liesWith[Violation*Actor] cRUd
+  ]
+
+INTERFACE MyChecks ON SignalWithoutRole FOR Employee :
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_checked] cRud BOX <TABLE>
+  [ "Request" : SRC cRud
+  , "Give to" : liesWith[Violation*Actor] cRUd
   ]
