@@ -31,7 +31,6 @@ module Ampersand.Core.ParseTree
     mkStatedMeta,
     statedStatements,
     P_RoleRule (..),
-    separateSignals,
     P_RoleIsa (..),
     RoleTerm (..),
     rolesInRoleTerm,
@@ -416,16 +415,6 @@ data P_RoleRule = Maintain
     mSignal :: !Bool
   }
   deriving (Show, Data) -- deriving (Show) is just for debugging
-
--- | A role rule that comes from the A-structure or from a meta-population has the term that places the violations of its rule,
---   and a script states that term in a statement of its own.
---   So every statement with a term is split in two, and the term of a rule is stated once in a list of statements.
-separateSignals :: [P_RoleRule] -> [P_RoleRule]
-separateSignals rrs =
-  [rr {mTo = Nothing} | rr <- rrs, not (null (mRoles rr))]
-    <> L.nubBy
-      ((==) `on` mRules)
-      [rr {mRoles = [], mRules = rule NE.:| [], mSignal = True} | rr <- rrs, isJust (mTo rr), rule <- NE.toList (mRules rr)]
 
 instance Traced P_RoleRule where
   origin Maintain {pos = orig} = orig

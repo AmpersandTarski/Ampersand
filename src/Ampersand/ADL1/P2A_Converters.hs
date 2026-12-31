@@ -143,9 +143,9 @@ checkMultipleDefaultViews ctx =
 
 checkDanglingRulesInRuleRoles :: A_Context -> Guarded ()
 checkDanglingRulesInRuleRoles ctx =
-  case [ mkDanglingRefError "Rule" (arRule rr) (arPos rr)
-         | rr <- Set.toList (ctxrrules ctx),
-           arRule rr `notElem` map name (toList $ allRules ctx)
+  case [ mkDanglingRefError "Rule" rule orig
+         | (rule, orig) <- [(arRule rr, arPos rr) | rr <- Set.toList (ctxrrules ctx)] <> [(aplRule pl, aplPos pl) | pl <- ctxPlacements ctx],
+           rule `notElem` map name (toList $ allRules ctx)
        ] of
     [] -> return ()
     x : xs -> Errors (x NE.:| xs)
@@ -449,17 +449,30 @@ pCtx2aCtx'
       checkTypologyRepresentTypes (multiKernels contextInfoPre) allAConcepts validReprs
       classifies <- concat <$> traverse (pClassify2aClassify contextInfo) p_gens --  The specialization statements defined in this context, outside the scope of patterns
       unions' <- traverse (pUnion2aUnion contextInfo) (filter pc_isUnion (p_gens <> concatMap pt_gns p_patterns)) -- The `CLASSIFY C IS A \/ B` statements (issue #1716)
-      -- The term after TO belongs to its rule, whichever MAINTAINS statement states it (issue #1802).
-      -- It is typed from the violations of that rule, which resolves a relation such as src that every process rule has.
+      -- The term after TO belongs to its rule, and not to a role (issue #1802).
+      -- It is typed from the violations of that rule, which resolves a relation such as SRC that every process rule has.
+      -- A rule has one such term, so the first statement of a rule stands for the others.
       placements <-
         traverse
-          ( \(rul, t) -> do
+          ( \(pat, rr, rul, t) -> do
               let violationsOfRule = Prim (Pid (origin t) (PCpt (violationTypeName rul)))
               typed <- term2Expr env contextInfo Nothing (PCps (origin t) violationsOfRule t)
-              pure (rul, case typed of ECps (EDcI _, expr) -> expr; expr -> expr)
+              pure
+                A_Placement
+                  { aplPos = origin rr,
+                    aplRule = rul,
+                    aplTerm = case typed of ECps (EDcI _, expr) -> expr; expr -> expr,
+                    aplPattern = pat
+                  }
           )
-          [(rul, t) | rr <- p_roleRules <> concatMap pt_RRuls p_patterns, Just t <- [mTo rr], rul <- NE.toList (mRules rr)]
-      pats <- traverse (pPat2aPat contextInfo placements) p_patterns --  The patterns defined in this context
+          . L.nubBy (\(_, _, a, _) (_, _, b, _) -> a == b)
+          $ [ (pat, rr, rul, t)
+              | (pat, rrs) <- (Nothing, p_roleRules) : [(Just (name p), pt_RRuls p) | p <- p_patterns],
+                rr <- rrs,
+                Just t <- [mTo rr],
+                rul <- NE.toList (mRules rr)
+            ]
+      pats <- traverse (pPat2aPat contextInfo) p_patterns --  The patterns defined in this context
       rules <- traverse (pRul2aRul contextInfo Nothing) p_rules --  All user defined rules in this context, but outside patterns
       purposes <- traverse (pPurp2aPurp contextInfo) p_purposes --  The purposes of objects defined in this context, outside the scope of patterns
       udpops <- traverse (pPop2aPop contextInfo) p_pops --  [Population], user-defined
@@ -514,7 +527,7 @@ pCtx2aCtx'
                 ctxrrules =
                   Set.unions
                     . map
-                      (pRoleRule2aRoleRule placements)
+                      pRoleRule2aRoleRule
                     $ p_roleRules
                     <> concatMap pt_RRuls p_patterns,
                 ctxRoleIsas = aRoleIsas,
@@ -527,7 +540,8 @@ pCtx2aCtx'
                 ctxmetas = p_metas,
                 ctxInfo = contextInfo,
                 ctxEnforces = enforces',
-                ctxRecords = records
+                ctxRecords = records,
+                ctxPlacements = placements
               }
       checkSingletonAtomValues actx -- Check singleton atom values match their concept's representation type
       checkValidComparisonOperators actx -- Check comparison operators (<, >, <=, >=) are used only on orderable representation types
@@ -1267,22 +1281,21 @@ pCtx2aCtx'
           hasLabel (BxExpr obj) = isJust (objPlainName obj)
           hasLabel (BxText {}) = False
 
-      pRoleRule2aRoleRule :: [(Name, Expression)] -> P_RoleRule -> Set A_RoleRule
-      pRoleRule2aRoleRule placements prr =
+      pRoleRule2aRoleRule :: P_RoleRule -> Set A_RoleRule
+      pRoleRule2aRoleRule prr =
         Set.fromList
           [ A_RoleRule
               { arRole = rol,
                 arRule = rul,
                 arPos = origin prr,
-                arTo = lookup rul placements,
                 arSignal = mSignal prr
               }
             | rol <- mRoles prr,
               rul <- NE.toList (mRules prr)
           ]
 
-      pPat2aPat :: ContextInfo -> [(Name, Expression)] -> P_Pattern -> Guarded Pattern
-      pPat2aPat ci placements ppat =
+      pPat2aPat :: ContextInfo -> P_Pattern -> Guarded Pattern
+      pPat2aPat ci ppat =
         f
           <$> traverse (pRul2aRul ci (Just $ label ppat)) (pt_rls ppat)
           <*> traverse (pIdentity2aIdentity ci (Just $ label ppat)) (pt_ids ppat)
@@ -1291,7 +1304,7 @@ pCtx2aCtx'
           <*> traverse (pPurp2aPurp ci) (pt_xps ppat)
           <*> traverse (pDecl2aDecl (reprType ci) (conceptMap ci) (Just $ label ppat) deflangCtxt deffrmtCtxt) (pt_dcs ppat)
           <*> traverse (pConcDef2aConcDef (conceptMap ci) (defaultLang ci) (defaultFormat ci)) (pt_cds ppat)
-          <*> pure (Set.unions . map (pRoleRule2aRoleRule placements) . pt_RRuls $ ppat)
+          <*> pure (Set.unions . map pRoleRule2aRoleRule . pt_RRuls $ ppat)
           <*> pure (pt_Reprs ppat)
           <*> (concat <$> traverse (pClassify2aClassify ci) (pt_gns ppat))
           <*> traverse (pEnforce2aEnforce ci (Just $ label ppat)) (pt_enfs ppat)

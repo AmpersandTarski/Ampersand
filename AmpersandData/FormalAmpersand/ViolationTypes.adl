@@ -146,6 +146,7 @@ PURPOSE PATTERN FormalAmpersand.Signals
 {+The statement `SIGNAL` tells with whom a violation of a rule lies.
 `SIGNAL approved TO SRC;department;head` gives a term from the violation type of the rule to the concept `Actor` of the prelude:
 a new violation lies with the actors that the term gives for it.
+A rule with such a statement is a process rule, with or without a role that maintains it.
 `SIGNAL approved TO ROLE Approver` says that the violations lie with a role.
 That is what `ROLE Approver MAINTAINS approved` says, so both statements yield the same pair of a role and a rule.
 +}

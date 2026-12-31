@@ -65,6 +65,7 @@ module Ampersand.Core.AbstractSyntaxTree
     ShowWithAliases (..),
     Meaning (..),
     A_RoleRule (..),
+    A_Placement (..),
     A_Records (..),
     RoleRules,
     A_RoleIsa (..),
@@ -315,7 +316,9 @@ data A_Context = ACtx
     -- | All user defined enforcement rules in this context, but outside patterns.
     ctxEnforces :: ![AEnforce],
     -- | The terms after RECORDS of the relations of this context, those in its patterns included (issue #1802).
-    ctxRecords :: ![A_Records]
+    ctxRecords :: ![A_Records],
+    -- | the statements SIGNAL r TO t of the context and of its patterns, one for a rule
+    ctxPlacements :: ![A_Placement]
   }
   deriving (Typeable, Show)
 
@@ -488,13 +491,25 @@ data A_RoleRule = A_RoleRule
     arRole :: !Role,
     arRule :: !Name, -- the name of the rule
 
-    -- | The term after TO in SIGNAL r TO t (issue #1802): for a violation of the rule, the actors that a new violation is placed with.
-    --   A rule has one such term, so every role rule of the rule has it.
-    arTo :: !(Maybe Expression),
     -- | Whether the script wrote SIGNAL r TO ROLE R instead of ROLE R MAINTAINS r.
     arSignal :: !Bool
   }
   deriving (Show, Ord, Eq)
+
+-- | The statement SIGNAL r TO t (issue #1802): for a violation of the rule, the term gives the actors that a new violation is placed with.
+--   The statement stands by itself and not with a role, because a rule with such a statement needs no role that maintains it.
+data A_Placement = A_Placement
+  { aplPos :: !Origin,
+    -- | the name of the rule
+    aplRule :: !Name,
+    aplTerm :: !Expression,
+    -- | the pattern in which the statement stands, if it stands in one
+    aplPattern :: !(Maybe Name)
+  }
+  deriving (Show)
+
+instance Traced A_Placement where
+  origin = aplPos
 
 -- | The term after RECORDS of a relation (issue #1802):
 --   the application records the actor of the session for every atom that enters the domain of the term.
