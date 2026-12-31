@@ -8,7 +8,7 @@ This page defines the concepts `Actor` and `Violation`, which Ampersand gives to
 and the rules by which an application decides with whom a violation of a rule lies and who sees it.
 The guide [Who gets which work](../guides/actors-and-work-baskets.md) introduces them with an example.
 
-This page describes Ampersand 7.0.0.
+This page describes Ampersand 7.1.0.
 An application that uses actors runs behind the [door](../../prototype/reference-material/the-door.md) of the prototype framework,
 which tells the application who the user of a session is.
 In Ampersand 6.7 the concepts were called `ACTOR` and `VIOLATION`,
@@ -18,8 +18,9 @@ the script `scripts/signal-and-violation-types.py` in the repository of the comp
 
 ## A script that uses actors {#using-actors}
 
+A rule that a role maintains, or that has a statement `SIGNAL r TO <term>`, we call a process rule.
 A script uses actors when it writes `SIGNAL r TO <term>` or `RECORDS`,
-or names `Actor`, `Violation` or the violation type of a rule that a role maintains.
+or names `Actor`, `Violation` or the violation type of a process rule.
 Such a script has the concepts and relations of this page, and its application has the rules that keep them.
 A script that does none of these has no actors:
 every user in a role that maintains a rule sees every violation of that rule, and the application stores no violation as an atom.
@@ -117,7 +118,7 @@ so each violation is an atom.
 
 #### Meaning
 
-A rule `r` that a role maintains has a [violation type](./syntax-of-ampersand.md#violation-types) `VIOL_r`, whose atoms are the violations of `r`.
+A process rule `r` has a [violation type](./syntax-of-ampersand.md#violation-types) `VIOL_r`, whose atoms are the violations of `r`.
 It is a [product type](./syntax-of-ampersand.md#product-types) with the components `SRC` and `TGT`, and a specialisation of the concept `Violation`.
 
 An atom of `VIOL_r` exists for as long as its violation does.
@@ -166,6 +167,7 @@ even when other rules have the same source concept and therefore a relation `SRC
 Inside a union, an intersection or a difference the type checker reads each operand by itself,
 and `SRC` there needs its signature when several rules have that source concept: `SRC[VIOL_approved*Request]`.
 A rule has one statement `SIGNAL r TO <term>`.
+That statement makes `r` a process rule, with or without a role that maintains it.
 
 #### Meaning
 
@@ -182,6 +184,22 @@ So a rule that only names a role has its violations lying with that role,
 and a rule with a term has each violation lying with the actors of that term.
 The term `causer` places a violation with the actor who caused it: `SIGNAL r TO causer`.
 
+#### A rule that no role maintains {#without-a-role}
+
+For a rule `r` with `SIGNAL r TO <term>` that no role maintains, the interfaces say who may have a violation:
+a user may have one if the token of their last login held a role that has an interface that shows it.
+An interface, or an API, shows the violations of `r` when it opens on `VIOL_r` or on `Violation`,
+or when its term or the term of one of its fields has one of these concepts as its target.
+A field that is a property, such as `take`, shows the atom of its box, so its target `Violation` does not count.
+An interface without `FOR` is an interface of every role.
+A work basket may have any violation.
+
+A new violation of such a rule is placed with every actor that the term gives for it.
+If one of them is a user who may not have it, the application refuses the transaction, with the message
+"This work can lie only with a work basket or with a user who has an interface that shows the violations of the rule r, which are the atoms of VIOL_r."
+A violation for which the term gives no actor lies with nobody, because the rule has no role to fall back on.
+The compiler warns when no interface shows the violations of such a rule.
+
 After the placement, `liesWith` changes only when someone or something writes it, in an interface or a rule of the ExecEngine.
 The name `liesWith` stands for two relations,
 so a term writes the signature where the type checker cannot choose between them: `liesWith[Violation*Actor]`.
@@ -192,17 +210,20 @@ An `ENFORCE` statement on `liesWith` would place a violation again at every chan
 so it would undo every move that a user makes; the compiler refuses it.
 
 The application refuses a transaction that makes a violation lie with a user who may not have it.
-When a user comes with a token that no longer holds a role that maintains the rule,
+When a user comes with a token by which that user may no longer have a violation,
 the violations that lie with that user leave that user at the first request of that user.
 
-A violation always lies somewhere:
+A violation of a rule that a role maintains always lies somewhere:
 one that comes to lie with no actor and no role, whatever removed its last place, lies with every role that maintains `r` again.
+A violation of a rule that no role maintains lies with nobody then.
 
 #### Who sees a violation
 
 A session with actor `a` that works in role `R` sees a violation `v` of a rule that `R` maintains
 if `v` lies with `a`, with `R` or a role that `R` stands for, or with an actor `b` for which `(a, b)` is in `draws`.
 An anonymous session sees what lies with its role.
+A violation of a rule that no role maintains is among the notifications of no role;
+a user sees it in an interface that shows it.
 
 ## What a script may write
 
@@ -212,8 +233,8 @@ A pair in a relation of the script with a violation in it disappears with that v
 
 ## Restrictions
 
-- The compiler refuses `SIGNAL r TO <term>` for a rule that no role maintains, and for a rule that only the role `ExecEngine` maintains:
-  the roles that maintain a rule say which users may have its violations, and where a violation lies that the term gives no actor.
+- The compiler refuses `SIGNAL r TO <term>` for a rule that only the role `ExecEngine` maintains:
+  the ExecEngine resolves the violations of such a rule within the transaction, so there is no violation to place.
 - The compiler refuses a term after `TO` whose type is not `[VIOL_r*Actor]`, and two statements `SIGNAL r TO <term>` with different terms for one rule.
 - A statement `SIGNAL` names one rule, and `TO` after `MAINTAINS`, as Ampersand 6.7 wrote it, is a syntax error that names the new statement.
 - The compiler refuses `RECORDS` on a relation whose target is not `Actor`, and a term after `RECORDS` whose source is not the source of the relation.

@@ -357,6 +357,48 @@ The term subtracts from the work of the role the violations of the requests that
 The rule `hasAmount` has violations with a `SRC` to `Request` as well,
 so inside the difference `SRC` is written with its signature.
 
+## Work without a role
+
+Some work belongs to one person from the start, and no role has anything to do with it.
+When a request is approved, the person who made it confirms that the goods have arrived:
+
+```text
+RELATION isReceived[Request*Request] [PROP]
+
+RULE received : isApproved |- isReceived
+MEANING "The requester confirms that an approved purchase has arrived."
+VIOLATION (TXT "Request ", SRC I, TXT " awaits its goods.")
+SIGNAL received TO SRC;requestedBy
+```
+
+No role maintains `received`.
+The statement `SIGNAL` with a term makes it a process rule all the same, so the application does not refuse the approval that violates it.
+When an approver approves `r1`, a violation of `received` arises, and it lies with the employee who made `r1`.
+
+A rule without a role has no role whose users get its violations among their notifications.
+So the person with whom the work lies needs an interface that shows it:
+
+```text
+INTERFACE MyDeliveries ON Purchases FOR Employee :
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_received] cRud BOX <TABLE>
+  [ "Request" : SRC cRud BOX <TABLE>
+      [ "Amount"   : amount     cRud
+      , "Received" : isReceived cRUd
+      ]
+  ]
+```
+
+The interfaces also say who may have this work.
+An interface shows the violations of `received` when its term, or the term of one of its fields, ends at `VIOL_received` or at `Violation`.
+A user may have such a violation if their token holds a role of an interface that shows it, here `Employee`.
+Suppose Carol made request `r7` as an employee, and her token of today holds the role `Approver` only.
+When a colleague approves `r7`, the new violation of `received` would lie with Carol, who has no interface that shows it.
+The application refuses that approval and says why:
+"This work can lie only with a work basket or with a user who has an interface that shows the violations of the rule received, which are the atoms of VIOL_received."
+
+A rule with a role falls back on that role when its term gives nobody.
+The rule `received` has no role, so the violation of a request without a requester, such as one from the initial population, lies with nobody.
+
 ## The whole script
 
 ```text title="purchases-with-baskets.adl"
@@ -401,6 +443,13 @@ MEANING "Nobody approves their own purchase request."
 
 RULE notWithRequester : I[VIOL_approved];liesWith[Violation*Actor] /\ SRC;requestedBy |- -V
 MEANING "A request that awaits approval never lies with the person who made it."
+
+RELATION isReceived[Request*Request] [PROP]
+
+RULE received : isApproved |- isReceived
+MEANING "The requester confirms that an approved purchase has arrived."
+VIOLATION (TXT "Request ", SRC I, TXT " awaits its goods.")
+SIGNAL received TO SRC;requestedBy
 
 ENDCONTEXT
 
@@ -448,6 +497,14 @@ INTERFACE MyApprovals ON Purchases FOR Approver :
   , "Requested by" : SRC;requestedBy           cRud
   , "Give to"      : liesWith[Violation*Actor] cRUd
   ]
+
+INTERFACE MyDeliveries ON Purchases FOR Employee :
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_received] cRud BOX <TABLE>
+  [ "Request" : SRC cRud BOX <TABLE>
+      [ "Amount"   : amount     cRud
+      , "Received" : isReceived cRUd
+      ]
+  ]
 ```
 
 ## What it costs
@@ -464,6 +521,7 @@ A script that does not use actors does not pay for them.
 | everyone in the role sees the work                | nothing: this is where a violation lies by default           |
 | the person who caused the work does it            | `SIGNAL <rule> TO causer`                                    |
 | new work goes straight to a person or a basket    | `SIGNAL <rule> TO <term>`                                    |
+| work for a person, without a role                 | `SIGNAL <rule> TO <term>` without `MAINTAINS`, and an interface on `VIOL_<rule>` |
 | the application records who did something        | `RECORDS <term>` after a relation to `Actor`                 |
 | people take work and pass it on                   | an interface with the fields `take` and `liesWith[Violation*Actor]` |
 | several baskets, each for its own group           | atoms of `Actor` as baskets, and pairs in `draws`            |

@@ -390,7 +390,7 @@ The database user of your application then gets `INSERT`, `UPDATE` and `DELETE` 
 A `REPRESENT` statement belongs in the context that declares the concept; in another context it is an error.
 
 Whether a rule is an invariant or a business constraint is decided per context.
-In the context that declares it, a rule that no role maintains is an invariant: the application refuses a transaction that violates it.
+In the context that declares it, a rule that no role maintains and that has no statement `SIGNAL` is an invariant: the application refuses a transaction that violates it.
 An including context can assign that rule to one of its roles, and in that context it is then a business constraint, which signals its violations.
 A data migration uses this.
 Suppose that the desired system has a rule `totalR` that the existing system does not have, so that data of the existing system violates it.
@@ -894,7 +894,8 @@ The first prints the project's ID, the second the project's name using the relat
 #### The violation type of a rule {#violation-types}
 
 A violation of a rule is a pair of atoms.
-A rule `r` that a role maintains defines a [product type](#product-types) `VIOL_r`, the violation type of `r`, of which the atoms are the violations of `r`.
+A process rule is a rule that a role maintains or that has a statement [`SIGNAL r TO <term>`](#signal).
+A process rule `r` defines a [product type](#product-types) `VIOL_r`, the violation type of `r`, of which the atoms are the violations of `r`.
 For such a rule of which the term has the signature `[A*B]`, a script that [uses actors](./actors-and-violations.md#using-actors) contains without stating it:
 
 ```text
@@ -907,7 +908,7 @@ CLASSIFY VIOL_r ISA Violation
 - `Violation` is a concept that Ampersand defines. Its relations apply to the violations of every rule: `causer` gives the actor who caused a violation, `liesWith` the actors and the roles with whom it lies, and `arose` the moment at which it arose; with `take` a user reserves a violation.
 - An invariant and a rule that the ExecEngine restores have no violation type. A violation of an invariant exists within the transaction that causes it, which the application refuses, and the ExecEngine restores its rules within the transaction, so neither leaves a violation that someone can refer to.
 - A script that declares a concept `VIOL_r` itself refers to the violation type of `r`. A declaration with the components `SRC` and `TGT` states what the script contains already. For a declaration without components the compiler warns that this concept holds the violations of `r`.
-- A rule that a role maintains has a name, so its violation type has one too.
+- A process rule has a name, so its violation type has one too.
   That name does not start with `AND`: the violation type of a rule `ANDgate` would be `VIOL_ANDgate`,
   and the ExecEngine of a prototype reads `_AND` as the separator between two atoms,
   while an atom that the prototype makes has the name of its concept in front.
@@ -942,8 +943,10 @@ In `SIGNAL r TO <term>` the term has the type `[VIOL_r*Actor]`.
 It starts at the [violation type](#violation-types) of `r` and ends at `Actor`, the concept of the users of the application, which Ampersand defines.
 For a violation of `r` the term gives the actors with whom that violation lies.
 A statement names one rule, because the type of the term depends on the rule.
-A role maintains that rule as well:
-the role says which users may have a violation, and a violation for which the term gives no such user lies with the role.
+The statement makes `r` a process rule, with or without a role that maintains it.
+If a role maintains `r`, the role says which users may have a violation, and a violation for which the term gives no such user lies with the role.
+If no role maintains `r`, a user may have a violation when a role of that user has an interface that shows it,
+and the application refuses a transaction that makes a violation lie with any other user.
 
 ```text
 RULE approved : I[Request] |- isApproved
