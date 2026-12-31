@@ -31,7 +31,10 @@ data JsonRule = JsonRule
     --   (@"delete"@). A runtime can then repair all violations with one set-based statement
     --   instead of one InsPair or DelPair per pair. The pair view stays, so a runtime that
     --   does not know this field keeps repairing pair by pair.
-    rulJSONenforce :: !(Maybe JsonEnforce)
+    rulJSONenforce :: !(Maybe JsonEnforce),
+    -- | The violation type of a process rule in a script with actors, such as @VIOL_approved@.
+    --   The term of such a rule says which violations a session sees, so a runtime shows the rule to every session.
+    rulJSONviolationType :: !(Maybe Text)
   }
   deriving (Generic, Show)
 
@@ -92,7 +95,10 @@ instance JSON Rule JsonRule where
         rulJSONpairView = fmap (fromAmpersand env fSpec) (rrviol rule),
         rulJSONenforce = case rrkind rule of
           Enforce op rel -> Just (fromAmpersand env fSpec (op, rel))
-          _ -> Nothing
+          _ -> Nothing,
+        rulJSONviolationType =
+          let vt = violationTypeName (name rule)
+           in if isSignal fSpec rule && vt `elem` map name (toList (concs fSpec)) then Just (fullName vt) else Nothing
       }
     where
       showMeaning :: Text
