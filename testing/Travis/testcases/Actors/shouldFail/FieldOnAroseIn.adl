@@ -1,0 +1,16 @@
+CONTEXT FieldOnAroseIn IN ENGLISH
+PURPOSE CONTEXT FieldOnAroseIn
+{+ The compiler refuses this script. The application keeps in PrototypeContext.aroseIn in which anonymous session a violation arose.
+An anonymous visitor leaves no trace, so no interface of a script shows which session caused a violation. +}
+
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*Actor] [UNI,TOT]
+RULE approved : I[Request] |- isApproved
+SIGNAL approved TO SRC;approver
+
+ENDCONTEXT
+
+INTERFACE Causes ON FieldOnAroseIn : V[SESSION*VIOL_approved] cRud BOX
+  [ "Request"  : SRC                      cRud
+  , "Arose in" : PrototypeContext.aroseIn cRud
+  ]

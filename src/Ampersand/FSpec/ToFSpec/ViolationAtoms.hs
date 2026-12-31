@@ -152,7 +152,7 @@ addViolationAtoms env machinery ambient pCtx
     -- What the compiler refuses, each with its reason (docs/reference-material/actors-and-violations.md).
     checkStatements :: Guarded ()
     checkStatements =
-      case concat [toForExecEngine, enforceOnBuiltIn, populationOfRecords] of
+      case concat [toForExecEngine, enforceOnBuiltIn, populationOfRecords, namesAroseIn] of
         [] -> pure ()
         e : es -> Errors (e NE.:| es)
       where
@@ -184,6 +184,30 @@ addViolationAtoms env machinery ambient pCtx
               maybe True (== dec_sign d) (p_mbSign (p_nmdr pop))
           ]
         recordsRelations = [(d, t) | d <- allRelations, Just t <- [dec_records d]]
+        namesAroseIn =
+          [ CTXE orig ("The application keeps in " <> aroseIn <> " in which anonymous session a violation arose, and forgets it when that session ends. An anonymous visitor leaves no trace, so a script does not name this relation.")
+            | orig <-
+                [origin prim | prim <- scriptPrims, mentionsAroseIn prim]
+                  <> [origin pop | pop@P_RelPopu {} <- allPopulations, fullName pop == aroseIn]
+          ]
+        -- A declaration of the relation is not refused: it shows nothing,
+        -- and a script that is restored from a meta-population declares what the compiler declared.
+        mentionsAroseIn :: TermPrim -> Bool
+        mentionsAroseIn (PNamedR rel) = fullName (p_nrnm rel) == aroseIn
+        mentionsAroseIn (PFlipped prim) = mentionsAroseIn prim
+        mentionsAroseIn _ = False
+        -- Every leaf of every term that the script writes.
+        scriptPrims :: [TermPrim]
+        scriptPrims =
+          concat
+            [ concatMap toList scriptRules,
+              concatMap toList allEnforces,
+              concatMap (toList . ifc_Obj) (ctx_ifcs pCtx),
+              concatMap toList (ctx_ks pCtx <> concatMap pt_ids (ctx_pats pCtx)),
+              concatMap toList (ctx_vs pCtx <> concatMap pt_vds (ctx_pats pCtx)),
+              concatMap toList [t | rr <- scriptRoleRules, Just t <- [mTo rr]],
+              concatMap toList [t | d <- allRelations, Just t <- [dec_records d]]
+            ]
         enforcedRelation :: TermPrim -> Maybe Text
         enforcedRelation (PNamedR rel) = Just (localNameOf (p_nrnm rel))
         enforcedRelation (PFlipped prim) = enforcedRelation prim
@@ -360,6 +384,9 @@ addViolationAtoms env machinery ambient pCtx
         "MEANING \"A role that the violation lies with. Every violation lies with at least one role or actor.\"",
         "RELATION arose[Violation*PrototypeContext.DateTime] [UNI]",
         "MEANING \"The moment at which the violation arose.\"",
+        "RELATION PrototypeContext.sessionActiveRoles[SESSION*PrototypeContext.Role] [UNI]",
+        "RELATION " <> aroseIn <> "[Violation*SESSION] [UNI]",
+        "MEANING \"The anonymous session in which the violation arose. The pair is gone when that session ends.\"",
         "RELATION take[Violation*Violation] [PROP]",
         "MEANING \"A user who adds a violation to this relation reserves it: from then on it lies with that user only.\"",
         "RELATION isUser[Actor*Actor] [PROP]",
@@ -367,6 +394,15 @@ addViolationAtoms env machinery ambient pCtx
         "RELATION actorRoles[Actor*PrototypeContext.Role]",
         "MEANING \"The roles that the token of the last login of a user held.\""
       ]
+
+    -- The relation in which the application keeps the anonymous session in which a violation arose.
+    -- Only the rules of this module read and write it: 'checkStatements' refuses a script that names it,
+    -- because an anonymous visitor leaves no trace, so no interface or rule of a script shows which session caused what.
+    aroseIn :: Text
+    aroseIn = "PrototypeContext.aroseIn"
+    -- The session of the transaction, if it has no actor.
+    anonymousSession :: Text
+    anonymousSession = "(\"_SESSION\"[SESSION] - sessionActor;sessionActor~)"
 
     -- A user who takes a violation becomes the only one it lies with. One rule does all of it in one repair,
     -- so that no other rule sees the violation while it lies with nobody. The ExecEngine computes every segment
@@ -497,6 +533,8 @@ addViolationAtoms env machinery ambient pCtx
               "          , TXT " <> tshow ("{EX} InsPair;" <> srcOf pr <> ";" <> cptId <> ";_NEW;" <> fullName (violationSource rule) <> ";") <> ", SRC I",
               "          , TXT " <> tshow ("{EX} InsPair;" <> tgtOf pr <> ";" <> cptId <> ";_NEW;" <> fullName (violationTarget rule) <> ";") <> ", TGT I",
               "          , TXT \"{EX} InsPair;causer;Violation;_NEW;Actor;\", SRC " <> sessionActorFrom (written (root (violationSource rule))),
+              -- Only an anonymous session is kept: for a session with an actor the segment is empty, and the ExecEngine skips the action.
+              "          , TXT \"{EX} InsPair;" <> aroseIn <> ";Violation;_NEW;SESSION;\", SRC V[" <> written (root (violationSource rule)) <> "*SESSION];" <> anonymousSession,
               "          , TXT \"{EX} InsPair;arose;Violation;_NEW;PrototypeContext.DateTime;{php}date(DATE_ISO8601)\" )"
             ]
             | (creator, part) <- zip creators (violationParts rule)
@@ -564,10 +602,11 @@ addViolationAtoms env machinery ambient pCtx
         srcSign = violationOf pr <> "*" <> written (violationSource rule)
         tgtSign = violationOf pr <> "*" <> written (violationTarget rule)
 
-    -- The rule that a role sees: the violations that lie with a role, with the actor of the session,
-    -- or with an actor that the actor of the session draws from.
-    -- The application shows the rule to the sessions of the roles that maintain it, and a violation lies with those roles only,
-    -- so a violation that lies with a role is seen by every user in a role that maintains the rule.
+    -- The rule that a session sees. The term alone says which violations those are, so an application shows the rule to every session:
+    -- the violations that lie with the actor of the session or with an actor that this actor draws from;
+    -- for a session with an actor, the violations that lie with its active role;
+    -- and for a session without an actor, the violations that arose in it.
+    -- An anonymous session thus sees what it caused and nothing of the work of others, and a user sees what lies with them in every role.
     restrict :: (ProcessRule, Rule) -> Guarded (Name, Term TermPrim)
     restrict (pr, rule) = (,) (prName pr) <$> parseRuleTerm "the violations that a session sees" visible
       where
@@ -582,9 +621,19 @@ addViolationAtoms env machinery ambient pCtx
             <> own
             <> " /\\ liesWith[Violation*Actor];(I[Actor] \\/ draws~);sessionActor~;\"_SESSION\"[SESSION];V[SESSION*"
             <> violationOf pr
-            <> "]) \\/ "
-            <> domOn (violationOf pr) ("(" <> own <> ";liesWith[Violation*PrototypeContext.Role])")
-            <> ");"
+            <> "]) \\/ ("
+            <> own
+            <> " /\\ liesWith[Violation*PrototypeContext.Role];PrototypeContext.sessionActiveRoles~;(\"_SESSION\"[SESSION] /\\ sessionActor;sessionActor~);V[SESSION*"
+            <> violationOf pr
+            <> "]) \\/ ("
+            <> own
+            <> " /\\ "
+            <> aroseIn
+            <> ";"
+            <> anonymousSession
+            <> ";V[SESSION*"
+            <> violationOf pr
+            <> "]));"
             <> tgtOf pr
             <> "["
             <> violationOf pr

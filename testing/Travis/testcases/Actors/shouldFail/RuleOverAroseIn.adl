@@ -1,0 +1,14 @@
+CONTEXT RuleOverAroseIn IN ENGLISH
+PURPOSE CONTEXT RuleOverAroseIn
+{+ The compiler refuses this script. The application keeps in PrototypeContext.aroseIn in which anonymous session a violation arose.
+An anonymous visitor leaves no trace, so no rule of a script reads or writes which session caused a violation. +}
+
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*Actor] [UNI,TOT]
+RELATION madeIn[Request*SESSION]
+RULE approved : I[Request] |- isApproved
+SIGNAL approved TO SRC;approver
+
+ENFORCE madeIn >: SRC[VIOL_approved*Request]~;PrototypeContext.aroseIn
+
+ENDCONTEXT
