@@ -365,7 +365,7 @@ When a request is approved, the person who made it confirms that the goods have 
 ```text
 RELATION isReceived[Request*Request] [PROP]
 
-RULE received : isApproved |- isReceived
+RULE received : isApproved /\ requestedBy;requestedBy~ |- isReceived
 MEANING "The requester confirms that an approved purchase has arrived."
 VIOLATION (TXT "Request ", SRC I, TXT " awaits its goods.")
 SIGNAL received TO SRC;requestedBy
@@ -375,8 +375,14 @@ No role maintains `received`.
 The statement `SIGNAL` with a term makes it a process rule all the same, so the application does not refuse the approval that violates it.
 When an approver approves `r1`, a violation of `received` arises, and it lies with the employee who made `r1`.
 
-A rule without a role has no role whose users get its violations among their notifications.
-So the person with whom the work lies needs an interface that shows it:
+A rule with a role falls back on that role when its term gives nobody.
+The rule `received` has no role, so its term has to give an actor for every new violation:
+the application refuses a transaction in which a violation arises that would lie with nobody.
+That is why the rule is about the approved requests that have a requester.
+A request from the initial population has none, and without `requestedBy;requestedBy~` in the rule its approval would be refused.
+
+The application notifies a user of the violations of the rules that the role of that user maintains.
+No role maintains `received`, so the person with whom the work lies sees it in an interface:
 
 ```text
 INTERFACE MyDeliveries ON Purchases FOR Employee :
@@ -387,17 +393,6 @@ INTERFACE MyDeliveries ON Purchases FOR Employee :
       ]
   ]
 ```
-
-The interfaces also say who may have this work.
-An interface shows the violations of `received` when its term, or the term of one of its fields, ends at `VIOL_received` or at `Violation`.
-A user may have such a violation if their token holds a role of an interface that shows it, here `Employee`.
-Suppose Carol made request `r7` as an employee, and her token of today holds the role `Approver` only.
-When a colleague approves `r7`, the new violation of `received` would lie with Carol, who has no interface that shows it.
-The application refuses that approval and says why:
-"This work can lie only with a work basket or with a user who has an interface that shows the violations of the rule received, which are the atoms of VIOL_received."
-
-A rule with a role falls back on that role when its term gives nobody.
-The rule `received` has no role, so the violation of a request without a requester, such as one from the initial population, lies with nobody.
 
 ## The whole script
 
@@ -446,7 +441,7 @@ MEANING "A request that awaits approval never lies with the person who made it."
 
 RELATION isReceived[Request*Request] [PROP]
 
-RULE received : isApproved |- isReceived
+RULE received : isApproved /\ requestedBy;requestedBy~ |- isReceived
 MEANING "The requester confirms that an approved purchase has arrived."
 VIOLATION (TXT "Request ", SRC I, TXT " awaits its goods.")
 SIGNAL received TO SRC;requestedBy

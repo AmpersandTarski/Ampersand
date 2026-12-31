@@ -186,19 +186,15 @@ The term `causer` places a violation with the actor who caused it: `SIGNAL r TO 
 
 #### A rule that no role maintains {#without-a-role}
 
-For a rule `r` with `SIGNAL r TO <term>` that no role maintains, the interfaces say who may have a violation:
-a user may have one if the token of their last login held a role that has an interface that shows it.
-An interface, or an API, shows the violations of `r` when it opens on `VIOL_r` or on `Violation`,
-or when its term or the term of one of its fields has one of these concepts as its target.
-A field that is a property, such as `take`, shows the atom of its box, so its target `Violation` does not count.
-An interface without `FOR` is an interface of every role.
-A work basket may have any violation.
+A rule `r` with `SIGNAL r TO <term>` that no role maintains has no role that says who may have a violation.
+A new violation of such a rule is placed with every actor that the term gives for it, a user in any role included.
 
-A new violation of such a rule is placed with every actor that the term gives for it.
-If one of them is a user who may not have it, the application refuses the transaction, with the message
-"This work can lie only with a work basket or with a user who has an interface that shows the violations of the rule r, which are the atoms of VIOL_r."
-A violation for which the term gives no actor lies with nobody, because the rule has no role to fall back on.
-The compiler warns when no interface shows the violations of such a rule.
+The rule has no role to fall back on either, so the term gives at least one actor for every new violation.
+The application refuses a transaction in which a violation arises for which the term gives none, with the message
+"A violation of the rule r would lie with nobody: the term after TO in the statement SIGNAL r gives no actor for it."
+A script keeps that from happening with rules of its own.
+With `SIGNAL approved TO SRC;approver`, for instance, the relation `approver[Request*Actor]` is `[TOT]`, so every request has an approver.
+The application checks this when a violation arises; a later change of the term leaves the violation where it lies.
 
 After the placement, `liesWith` changes only when someone or something writes it, in an interface or a rule of the ExecEngine.
 The name `liesWith` stands for two relations,
@@ -209,13 +205,13 @@ In a session without an actor, `take` changes nothing.
 An `ENFORCE` statement on `liesWith` would place a violation again at every change of its term,
 so it would undo every move that a user makes; the compiler refuses it.
 
-The application refuses a transaction that makes a violation lie with a user who may not have it.
-When a user comes with a token by which that user may no longer have a violation,
+For a rule that a role maintains, the application refuses a transaction that makes a violation lie with a user who may not have it.
+When a user comes with a token that no longer holds a role that maintains the rule,
 the violations that lie with that user leave that user at the first request of that user.
 
 A violation of a rule that a role maintains always lies somewhere:
 one that comes to lie with no actor and no role, whatever removed its last place, lies with every role that maintains `r` again.
-A violation of a rule that no role maintains lies with nobody then.
+A violation of a rule that no role maintains lies with nobody when a user removes its last actor.
 
 #### Who sees a violation
 

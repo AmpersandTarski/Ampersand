@@ -945,8 +945,8 @@ For a violation of `r` the term gives the actors with whom that violation lies.
 A statement names one rule, because the type of the term depends on the rule.
 The statement makes `r` a process rule, with or without a role that maintains it.
 If a role maintains `r`, the role says which users may have a violation, and a violation for which the term gives no such user lies with the role.
-If no role maintains `r`, a user may have a violation when a role of that user has an interface that shows it,
-and the application refuses a transaction that makes a violation lie with any other user.
+If no role maintains `r`, every actor that the term gives may have a violation,
+and the application refuses a transaction in which a violation arises for which the term gives no actor.
 
 ```text
 RULE approved : I[Request] |- isApproved
