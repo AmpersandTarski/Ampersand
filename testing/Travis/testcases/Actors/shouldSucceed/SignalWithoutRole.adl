@@ -1,0 +1,37 @@
+CONTEXT SignalWithoutRole IN ENGLISH
+PURPOSE CONTEXT SignalWithoutRole
+{+ A statement SIGNAL r TO <term> makes r a process rule, also when no role maintains it.
+A user may have a violation of such a rule if a role of that user has an interface that shows the violation,
+and the application refuses a transaction that makes a violation lie with any other user.
+The rule checked has no interface that shows its violations, so the compiler warns about it. +}
+
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*Actor] [UNI]
+RELATION isChecked[Request*Request] [PROP]
+RELATION checker[Request*Actor] [UNI]
+
+RULE approved : I[Request] |- isApproved
+MEANING "Every request is approved."
+SIGNAL approved TO SRC;approver
+
+PATTERN Checking
+    RULE checked : I[Request] |- isChecked
+    MEANING "Every request is checked."
+    SIGNAL checked TO SRC;checker
+ENDPATTERN
+
+POPULATION Actor CONTAINS [ "Approval desk" ]
+POPULATION approver CONTAINS [ ("r1", "Approval desk") ]
+
+ENDCONTEXT
+
+INTERFACE Requests ON SignalWithoutRole FOR Employee : "_SESSION";V[SESSION*Request] CRud BOX <TABLE>
+  [ "Request"  : I        cRud
+  , "Approver" : approver cRUd
+  ]
+
+INTERFACE MyApprovals ON SignalWithoutRole FOR Approver :
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_approved] cRud BOX <TABLE>
+  [ "Request"  : SRC cRud
+  , "Give to"  : liesWith[Violation*Actor] cRUd
+  ]

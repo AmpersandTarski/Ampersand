@@ -41,13 +41,21 @@ aCtx2pCtx ctx =
         ctx_pos = ctxpos ctx,
         ctx_lang = Just $ ctxlang ctx,
         ctx_markup = Just $ ctxmarkup ctx,
-        ctx_pats = [pat {pt_dcs = map withRecords (pt_dcs pat)} | pat <- map aPattern2pPattern (ctxpats ctx)],
+        ctx_pats =
+          [ pat
+              { pt_dcs = map withRecords (pt_dcs pat),
+                pt_RRuls = pt_RRuls pat <> [aPlacement2pRoleRule pl | pl <- ctxPlacements ctx, aplPattern pl == Just (name pat)]
+              }
+            | pat <- map aPattern2pPattern (ctxpats ctx)
+          ],
         ctx_rs = map aRule2pRule . toList . ctxrs $ ctx,
         ctx_ds = map (withRecords . aRelation2pRelation) . toList . ctxds $ ctx,
         ctx_cs = map aConcDef2pConcDef $ ctxcdsOutPats ctx,
         ctx_ks = map aIdentityDef2pIdentityDef . ctxks $ ctx,
         -- ctxrrules holds the role rules of the patterns as well; each pattern prints its own.
-        ctx_rrules = separateSignals . map aRoleRule2pRoleRule . Set.toList $ ctxrrules ctx Set.\\ udefRoleRules (ctxpats ctx),
+        ctx_rrules =
+          map aRoleRule2pRoleRule (Set.toList (ctxrrules ctx Set.\\ udefRoleRules (ctxpats ctx)))
+            <> [aPlacement2pRoleRule pl | pl <- ctxPlacements ctx, isNothing (aplPattern pl)],
         ctx_risas = map aRoleIsa2pRoleIsa . ctxRoleIsas $ ctx,
         ctx_reprs = reprList (ctxInfo ctx),
         ctx_vs = map aViewDef2pViewDef . ctxvs $ ctx,
@@ -105,7 +113,8 @@ aPattern2pPattern pat =
       pt_rls = map aRule2pRule . toList . ptrls $ pat,
       pt_gns = map aClassify2pClassify . ptgns $ pat,
       pt_dcs = map aRelation2pRelation . toList . ptdcs $ pat,
-      pt_RRuls = separateSignals . map aRoleRule2pRoleRule . Set.toList . udefRoleRules $ pat,
+      -- the statements SIGNAL r TO t of the pattern stand in the context, which adds them
+      pt_RRuls = map aRoleRule2pRoleRule . Set.toList . udefRoleRules $ pat,
       pt_RIsas = [], -- the A-structure keeps the ROLE ... ISA ... statements of patterns in the context
       pt_cds = map aConcDef2pConcDef (ptcds pat),
       pt_Reprs = ptrps pat,
@@ -206,8 +215,19 @@ aRoleRule2pRoleRule rr =
     { pos = arPos rr,
       mRoles = [arRole rr],
       mRules = arRule rr NE.:| [],
-      mTo = aExpression2pTermPrim <$> arTo rr,
+      mTo = Nothing,
       mSignal = arSignal rr
+    }
+
+-- | The statement SIGNAL r TO t.
+aPlacement2pRoleRule :: A_Placement -> P_RoleRule
+aPlacement2pRoleRule pl =
+  Maintain
+    { pos = aplPos pl,
+      mRoles = [],
+      mRules = aplRule pl NE.:| [],
+      mTo = Just (aExpression2pTermPrim (aplTerm pl)),
+      mSignal = True
     }
 
 aViewDef2pViewDef :: ViewDef -> P_ViewDef

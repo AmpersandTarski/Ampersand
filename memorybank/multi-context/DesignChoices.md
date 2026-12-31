@@ -731,7 +731,9 @@ A script that uses none of this compiles to the same application as before (DC-3
 For a rule `r` with the signature `[A*B]` that a role other than the ExecEngine maintains, a script that uses actors contains
 `CONCEPT VIOL_r (SRC : A, TGT : B)` and `CLASSIFY VIOL_r ISA Violation`.
 `SIGNAL r TO ROLE R` means what `ROLE R MAINTAINS r` means, and `SIGNAL r TO <term>` has a term of the type `[VIOL_r*Actor]`.
-A rule has one statement with a term, and a rule with such a statement has a role that maintains it.
+A rule has one statement with a term, and that statement makes the rule a process rule, with or without a role that maintains it.
+For a rule that no role maintains, a user may have a violation if a role of that user has an interface that shows it,
+and an invariant of the application refuses a transaction that makes a violation lie with any other user.
 
 *Considerations:*
 
@@ -757,8 +759,24 @@ A rule has one statement with a term, and a rule with such a statement has a rol
    `ROLE R MAINTAINS r` stays, and `TO` after `MAINTAINS`, as v6.7 wrote it, is a syntax error whose message names the new statement.
    `SIGNAL` and `TO` are read by their position, so the language has no new reserved word.
 5. A statement with a term names one rule, because the type of the term depends on the rule.
-6. A rule with a term has a role as well: the role says which users may have a violation, and where a violation lies for which the term gives no such user.
-   The compiler refuses `SIGNAL r TO <term>` for a rule that no role maintains. The session of 30 December 2026 chose this during the build; Stef has not decided on it.
+6. A rule with a term needs no role, because the term says with whom a violation lies.
+   Stef on 31 December 2026: "Ik kies B: de compiler accepteert het script.
+   De programmeur moet zorgen dat alle denkbare actoren (dus ieder atoom uit het domein van SRC;approver) een of meer interfaces
+   (of API's in het geval van agents) hebben die de overtreding kunnen opvangen.
+   Op runtime is er een invariant (in de prelude) die een foutmelding geeft als hieraan niet voldaan is."
+   An interface shows the violations of `r` when it opens on `VIOL_r` or on `Violation`, or when its term or the term of one of its fields ends there.
+   The compiler knows the roles of those interfaces, so the invariant `eligiblePlace` of the rule reads only `actorRoles` at runtime:
+   a violation of `r` lies with a work basket or with a user who holds one of those roles.
+   A new violation is placed with every actor that the term gives, so the invariant reports a user without such an interface;
+   for a rule with a role the application skips a user who may not have the violation and falls back on the roles.
+   The compiler warns when no interface shows the violations of such a rule.
+   Rejected: a refusal of the statement for a rule that no role maintains, as v7.0.0 had it,
+   which makes a script name a role for work that the term gives to a person.
+   Rejected: a rule of the prelude over the interfaces in the meta-population (`ifcRoles`, `ifcConcept`),
+   because the compiler checks an invariant before the meta-population exists, and `ifcConcept` holds the source of an interface only.
+   The session of 31 December 2026 took three things during the build, and Stef has not decided on them:
+   what counts as an interface that shows a violation, that a work basket may have any violation,
+   and that a violation of a rule without a role lies with nobody when the term gives no actor or when its user no longer has such an interface.
 7. A script that declares `CONCEPT VIOL_r` without components gives the violation type a definition, and the compiler warns that the rule fills that concept.
    Stef on 30 December 2026: "De compiler verbiedt het niet. De gebruiker krijgt in een waarschuwing wel te horen dat dit concept de overtredingen bevat van de genoemde regel."
 8. An invariant and a rule of the ExecEngine have no violation type in v7.0.0.
@@ -766,6 +784,8 @@ A rule has one statement with a term, and a rule with such a statement has a rol
    The atoms of such a type exist within a transaction only, so the runtime of the prototype framework makes them, and that part is not built (see "Still to decide").
 
 *Impact on the specification:* the syntax is in `pRoleStatement` and `pSignal` in `Ampersand.Input.ADL1.Parser`.
+The statement with a term is an `A_Placement` of the context, apart from the roles of its rule,
+and FormalAmpersand has it as `placement[Rule*Term]` and `placedInPattern[Rule*Pattern]`.
 `AmpersandData/FormalAmpersand/ViolationTypes.adl` specifies a violation type for every rule; FormalAmpersand does not include that file yet.
 `scripts/signal-and-violation-types.py` rewrites a script of v6.7.0 up to v6.10.1.
 
@@ -833,5 +853,7 @@ in proportion to that number.
 6. A warning for a context name that is covered by an alias and never used.
 7. Whether an invariant and a rule of the ExecEngine get a violation type, as `ViolationTypes.adl` in FormalAmpersand specifies it.
    Their violations exist within a transaction only, so the runtime of the prototype framework makes those atoms; v7.0.0 has a violation type for a rule that a role maintains.
-8. Whether `SIGNAL r TO <term>` needs a role that maintains `r`, as DC-32 has it for now.
+8. For a rule with `SIGNAL r TO <term>` that no role maintains (DC-32, consideration 6):
+   what counts as an interface that shows a violation, and where a violation lies when the term gives no actor
+   or when its user no longer has such an interface.
 9. Whether `RECORDS` alone makes a script use actors, and whether a rule without a term has a violation type in such a script, as DC-30 has them for now.

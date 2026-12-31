@@ -770,13 +770,23 @@ transformersFormalAmpersand' fSpec =
           | rul@Rule {rrviol = Just pv} :: Rule <- instanceList fSpec
         ]
       ),
-      -- The term after TO belongs to a rule, whichever MAINTAINS statement states it (issue #1802).
+      -- The term after TO belongs to a rule, with or without a role that maintains the rule (issue #1802).
       ( "FormalAmpersand.placement",
         "FormalAmpersand.Rule",
         "FormalAmpersand.Term",
-        [ (dirtyId' rul, dirtyId' t)
+        [ (dirtyId' rul, dirtyId' (aplTerm pl))
           | rul :: Rule <- instanceList fSpec,
-            t <- take 1 [t | ctx <- maybeToList (originalContext fSpec), rr <- Set.toList (udefRoleRules ctx), arRule rr == name rul, Just t <- [arTo rr]]
+            pl <- take 1 [pl | ctx <- maybeToList (originalContext fSpec), pl <- ctxPlacements ctx, aplRule pl == name rul]
+        ]
+      ),
+      ( "FormalAmpersand.placedInPattern",
+        "FormalAmpersand.Rule",
+        "FormalAmpersand.Pattern",
+        [ (dirtyId' rul, dirtyId' pat)
+          | rul :: Rule <- instanceList fSpec,
+            pl <- take 1 [pl | ctx <- maybeToList (originalContext fSpec), pl <- ctxPlacements ctx, aplRule pl == name rul],
+            pat :: Pattern <- instanceList fSpec,
+            Just (name pat) == aplPattern pl
         ]
       ),
       ( "FormalAmpersand.prop",
