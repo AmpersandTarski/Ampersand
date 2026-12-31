@@ -215,11 +215,23 @@ A violation of a rule that no role maintains lies with nobody when a user remove
 
 #### Who sees a violation
 
-A session with actor `a` that works in role `R` sees a violation `v` of a rule that `R` maintains
-if `v` lies with `a`, with `R` or a role that `R` stands for, or with an actor `b` for which `(a, b)` is in `draws`.
-An anonymous session sees what lies with its role.
-A violation of a rule that no role maintains is among the notifications of no role;
-a user sees it in an interface that shows it.
+The application notifies a session of the violations of process rules that the session sees.
+A session with an actor is logged in, and a session without one is anonymous.
+
+A logged-in session with actor `a` that works in role `R` sees a violation `v` of a process rule
+if `v` lies with `a`, with an actor `b` for which `(a, b)` is in `draws`, or with `R`.
+What lies with the actor is seen in every role of the session, also when no role maintains the rule;
+what lies with a role is seen while the session works in that role.
+A logged-in user sees nothing of a violation that they caused and that lies elsewhere.
+
+An anonymous session sees a violation only if it arose in a transaction of that session,
+until the session ends or the violation is gone.
+It sees nothing that lies with its role, so the work of others does not reach it.
+The application keeps the session in which a violation arose only for an anonymous session, and forgets it when that session ends;
+the violation stays where it lies.
+
+An application without the door has anonymous sessions only, so it notifies a session of what that session caused and of nothing else.
+An interface shows what its term gives, whoever is notified of it.
 
 ## What a script may write
 
@@ -235,6 +247,9 @@ A pair in a relation of the script with a violation in it disappears with that v
 - A statement `SIGNAL` names one rule, and `TO` after `MAINTAINS`, as Ampersand 6.7 wrote it, is a syntax error that names the new statement.
 - The compiler refuses `RECORDS` on a relation whose target is not `Actor`, and a term after `RECORDS` whose source is not the source of the relation.
 - The compiler refuses an `ENFORCE` and a population on a relation with `RECORDS`, and an `ENFORCE` on `liesWith`.
+- The compiler refuses a script that names `PrototypeContext.aroseIn`, the relation in which the application keeps
+  the session in which an anonymous visitor caused a violation.
+  An anonymous visitor leaves no trace, so no interface and no rule of a script shows which session caused what.
 - A process rule that refers to violations refers only to violations of other rules.
   A term such as `liesWith` without a narrower type ranges over the violations of every rule, its own included,
   so a process rule uses it only after `I[VIOL_s]` for another rule `s`.

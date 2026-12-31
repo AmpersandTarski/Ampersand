@@ -381,8 +381,7 @@ the application refuses a transaction in which a violation arises that would lie
 That is why the rule is about the approved requests that have a requester.
 A request from the initial population has none, and without `requestedBy;requestedBy~` in the rule its approval would be refused.
 
-The application notifies a user of the violations of the rules that the role of that user maintains.
-No role maintains `received`, so the person with whom the work lies sees it in an interface:
+The employee sees that work in an interface, in whichever role they work:
 
 ```text
 INTERFACE MyDeliveries ON Purchases FOR Employee :
@@ -393,6 +392,38 @@ INTERFACE MyDeliveries ON Purchases FOR Employee :
       ]
   ]
 ```
+
+## Who is notified
+
+Next to the interfaces of the script, the application shows every user their open work as notifications.
+Which notifications a session gets follows from where the work lies.
+This section describes an application made with Ampersand v7.2.0 or later.
+Anna is logged in, and her token holds the roles `Employee` and `Approver`.
+Bob is logged in as an `Employee`.
+
+A violation of `approved` that lies with the role `Approver` is among the notifications of Anna while she works as an approver.
+When she switches to the role `Employee` it is not, because it is the work of her other role.
+
+A violation of `approved` that lies with Anna herself, because she took it or because a colleague gave it to her,
+is among her notifications in either role.
+The same holds for the work without a role:
+a violation of `received` that lies with Bob is among the notifications of Bob, although no role maintains that rule.
+
+Bob makes request `r7`.
+Its violation of `approved` lies with the approvers, so Bob gets no notification of it: it is not his work.
+A script that wants to show Bob what happens to his requests gives him an interface for it,
+such as one that reads his requests through `requestedBy`.
+
+A visitor who is not logged in has an anonymous session, and the application treats it differently.
+It notifies an anonymous session only of the violations that this session caused itself.
+Suppose that the front-end let a visitor make a request without logging in.
+A request without an amount violates `hasAmount`, and the visitor sees that notification until they fill in the amount or leave.
+The work of others never reaches the visitor, in whichever role the session works.
+When the session ends, the application forgets which session caused the violation;
+the violation itself stays where it lies, with the role `Employee`.
+
+An application that runs without the door has anonymous sessions only.
+It notifies nobody of the work of a role, so the notifications of this guide ask for an application behind the door.
 
 ## The whole script
 
