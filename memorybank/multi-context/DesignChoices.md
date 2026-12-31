@@ -665,8 +665,8 @@ An application makes an atom of a product type together with all of its componen
 
 ## Actors and violations
 
-**A violation of a rule that a role maintains is an atom that lies with actors and with roles, and a session sees the violations that lie with its actor, with its role, or with an actor it draws from.**
-*DC-29 · decided · 2026-12-10, in this form 2026-12-30 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
+**A violation of a rule that a role maintains is an atom that lies with actors and with roles.**
+*DC-29 · decided · 2026-12-10, in this form 2026-12-31 · issue [#1802](https://github.com/AmpersandTarski/Ampersand/issues/1802)*
 
 A script that uses actors has the concepts `Actor` and `Violation`.
 An actor is a user, whose atom the application derives from the login, or a work basket.
@@ -720,10 +720,68 @@ A violation in `take[Violation*Violation] [PROP]` lies with the actor of the ses
 FormalAmpersand has `placement[Rule*Term]`, `records[Relation*Term]` and `signals[Role*Rule]`, and the round trip restores all three.
 The regression scripts are in `testing/Travis/testcases/Actors`, and `docs/reference-material/actors-and-violations.md` defines the language.
 
-*Impact in production:* an application whose script uses actors shows a signal of a process rule only in the sessions that DC-29 names,
+*Impact in production:* an application whose script uses actors shows a signal of a process rule only in the sessions that DC-33 names,
 with a prototype framework that knows `Actor` and both relations `liesWith` (prototype#632) and with its door on.
 Without the door no session has an actor, and every violation lies with the roles of its rule or with the baskets that its term gives.
 A script that uses none of this compiles to the same application as before (DC-30).
+
+**The term of a process rule alone says which session sees a violation: a logged-in session sees what lies with its actor or with its active role, and an anonymous session sees what arose in it.**
+*DC-33 · decided · 2026-12-31 · issue [prototype#639](https://github.com/AmpersandTarski/prototype/issues/639)*
+
+A session with an actor is logged in, and a session without one is anonymous.
+A logged-in session sees a violation of a process rule that lies with its actor, with an actor that this actor draws from, or with the role in which the session works.
+An anonymous session sees a violation that arose in a transaction of that session, and no other.
+`PrototypeContext.aroseIn[Violation*SESSION] [UNI]` holds the anonymous session in which a violation arose, and only the generated rules name it.
+In `rules.json` a process rule of a script with actors has the field `violationType`, and an application shows a rule with that field to every session.
+
+*Considerations:*
+
+1. The purpose is that a notification reaches the people whose work it is, and nobody else.
+   Stef on 31 December 2026: "ik wil ook dat de juiste actoren op de juiste manier geattendeerd worden op de overtredingen.
+   Dat was tot nu toe alleen per rol geregeld, en dus op een veel te botte manier."
+   Up to v7.1.0 an application showed a rule to the sessions whose active role maintains it.
+   A violation of a rule without a role was therefore among the notifications of nobody (prototype#639),
+   and work that lay with a user was among their notifications only while they worked in a role that maintains the rule.
+2. The term says who sees a violation, so an application needs no knowledge of actors:
+   it shows every rule with a violation type to every session and evaluates the term.
+   Rejected: the application derives which rules it shows to every session, such as every signal rule without a role.
+   The meaning of the back-end is then in the framework, and the anonymous causer of a violation of a rule with a role is not reached.
+   Rejected as well: the compiler puts the rule with every role in `maintains`.
+   A user without a role then gets nothing, and `roles.json` says what the script does not say.
+3. An anonymous session sees only what it caused.
+   Stef on 31 December 2026: "Actoren die niet ingelogd zijn mogen alleen notificaties krijgen die zij zelf hebben veroorzaakt, maar geen werkbakje.
+   Als zij de sessie beëndigen kunnen zij immers geen sporen achterlaten en we willen ook niet dat activiteiten van anderen
+   een notificatie voor een anonieme actor kunnen opleveren."
+   Rejected: an anonymous session sees the work of its active role as well, as an application without the door did up to v7.1.0.
+   The acts of others then notify a visitor who is not logged in.
+4. A logged-in user gets no notification of a violation that they caused and that lies elsewhere.
+   Stef on 31 December 2026: "Ik kies A: Bob krijgt geen notificatie."
+   A notification then means one thing to a user: work that lies with them or with their role.
+   Rejected: every session sees what arose in it.
+   An employee who files fifty requests then gets fifty notifications of work that lies with others,
+   and the database keeps a session with every violation of every user.
+5. The pair in `PrototypeContext.aroseIn` is gone when the application removes the atom of the session,
+   so nothing links a violation to an anonymous visitor after the session.
+   Rejected: an identity of the visitor that outlives the session. The visitor then leaves a trace.
+6. A script does not name `PrototypeContext.aroseIn`: the compiler refuses a term, a field or a population that does.
+   An anonymous visitor leaves no trace, so no interface and no rule of a script shows which session caused a violation.
+7. The language has no new syntax for this. The term over `liesWith`, `sessionActor`, `PrototypeContext.sessionActiveRoles` and `PrototypeContext.aroseIn` expresses it.
+8. Every session evaluates every process rule with a violation type, also a session that sees none of its violations.
+   Measured on 31 December 2026 with a proof of this choice on prototype framework v4.1.0, as the median of 31 reads of the notifications:
+   a session that did not get the rules before pays 1 to 2 ms more for a read with two rules,
+   and 13 ms more with thirty rules and 3,203 open violations (37 ms becomes 50 ms).
+   A transaction and the type check of a script cost the same.
+   The proof showed the work of the active role to an anonymous session as well; the restriction to a logged-in session came after the measurement.
+
+*Impact on the specification:* `restrict` in `Ampersand.FSpec.ToFSpec.ViolationAtoms` writes the term, the rules that make a violation atom write `PrototypeContext.aroseIn`,
+and `checkStatements` refuses a script that names that relation (`Actors/shouldFail/FieldOnAroseIn.adl`, `RuleOverAroseIn.adl`, `PopulationOfAroseIn.adl`).
+`Ampersand.Output.ToJSON.Rules` writes the field `violationType`.
+`docs/reference-material/actors-and-violations.md` states who sees a violation, and the guide `docs/guides/actors-and-work-baskets.md` shows it in its example.
+
+*Impact in production:* behind the door, an application notifies a user of what lies with them in every role, and of what lies with a role while they work in it.
+An application without the door has anonymous sessions only: it notifies a session of what that session caused, and of no work of a role.
+A prototype framework that does not know `violationType` shows a rule to the sessions of the roles that maintain it, as before.
+The relation `PrototypeContext.aroseIn` is a column that an existing database of a script with actors does not have yet.
 
 **The violations of a rule are a product type `VIOL_r` with the components `SRC` and `TGT`, and the statement `SIGNAL r TO` says with whom they lie.**
 *DC-32 · decided · 2026-12-30 · proposal `memorybank/product-types/proposal.md`*

@@ -1,0 +1,13 @@
+CONTEXT PopulationOfAroseIn IN ENGLISH
+PURPOSE CONTEXT PopulationOfAroseIn
+{+ The compiler refuses this script. The application keeps in PrototypeContext.aroseIn in which anonymous session a violation arose.
+Nothing but the application writes that relation, so a script gives it no population. +}
+
+RELATION isApproved[Request*Request] [PROP]
+RELATION approver[Request*Actor] [UNI,TOT]
+RULE approved : I[Request] |- isApproved
+SIGNAL approved TO SRC;approver
+
+POPULATION PrototypeContext.aroseIn[Violation*SESSION] CONTAINS [ ("v1", "s1") ]
+
+ENDCONTEXT
