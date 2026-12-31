@@ -1,6 +1,7 @@
 CONTEXT Actors IN ENGLISH
 PURPOSE CONTEXT Actors
-{+ Violations that lie with an actor: the terms after RECORDS and after TO, and the violation type of a rule. +}
+{+ Violations that lie with an actor: the terms after RECORDS and after TO, and the violation type of a rule.
+The rules paid and filed have a term after TO and no role that maintains them. +}
 
 RELATION amount[Request*Amount] [UNI]
 RELATION isApproved[Request*Request] [PROP]
@@ -16,9 +17,18 @@ ROLE Approver MAINTAINS approved
 SIGNAL approved TO SRC;region;approver
 ROLE Manager MAINTAINS approved
 
+RELATION isPaid[Request*Request] [PROP]
+RELATION payer[Request*Actor] [UNI]
+RULE paid : isApproved |- isPaid
+SIGNAL paid TO SRC;payer
+
 PATTERN Approval
     RELATION approvedBy[Request*Actor] [UNI] RECORDS isApproved
     RULE fourEyes : approvedBy /\ requestedBy |- -V
+    RELATION isFiled[Request*Request] [PROP]
+    RELATION clerk[Request*Actor] [UNI]
+    RULE filed : isPaid |- isFiled
+    SIGNAL filed TO SRC;clerk
 ENDPATTERN
 
 ENDCONTEXT
@@ -27,4 +37,9 @@ INTERFACE MyApprovals ON Actors FOR Approver :
   "_SESSION";sessionActor;liesWith[Violation*Actor]~;I[VIOL_approved] cRud BOX
   [ "Request" : SRC cRud
   , "Causer"  : causer cRud
+  ]
+
+INTERFACE MyPayments ON Actors FOR Payer :
+  "_SESSION";sessionActor;liesWith[Violation*Actor]~;(I[VIOL_paid] \/ I[VIOL_filed]) cRud BOX
+  [ "Causer" : causer cRud
   ]

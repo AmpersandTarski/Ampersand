@@ -69,7 +69,8 @@ nrOrphanRelations g p =
   length [() | rel <- Set.toList (ptdcs p), isOrphanRelation g rel]
 
 -- | Process rules of the pattern that no interface ever exposes via a
--- maintaining role.
+-- maintaining role. A rule that no role maintains (SIGNAL r TO t) is not
+-- counted: the compiler warns when no interface shows its violations.
 unreachableProcessRules :: FSpec -> PatternGraph -> Pattern -> Int
 unreachableProcessRules fSpec g p =
   length
@@ -81,6 +82,7 @@ unreachableProcessRules fSpec g p =
                 | (rol, r') <- fRoleRuls fSpec,
                   r == r'
               ],
+        not (null rolesMaint),
         not (any (`Set.member` pgRolesWithIfc g) rolesMaint)
     ]
 

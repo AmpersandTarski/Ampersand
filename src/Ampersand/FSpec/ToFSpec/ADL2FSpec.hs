@@ -158,8 +158,9 @@ makeFSpec env context =
         }
     hierarchy :: RoleHierarchy
     hierarchy = roleHierarchy (ctxRoleIsas context)
+    -- A rule is a process rule when a role maintains it, or when a statement SIGNAL r TO t says with whom its violations lie (issue #1802).
     fIsSignal :: Rule -> Bool
-    fIsSignal = not . null . maintainersOf
+    fIsSignal r = not (null (maintainersOf r)) || name r `elem` map aplRule (ctxPlacements context)
 
     getLargestConcept cpt = case largerConcepts cpt of
       [] -> cpt

@@ -57,6 +57,7 @@ import Ampersand.Core.AbstractSyntaxTree
     A_Concept (..),
     A_Concepts,
     A_Context (..),
+    A_Placement (..),
     A_Records (..),
     A_RoleIsa (..),
     A_RoleRule (..),
@@ -181,5 +182,4 @@ import Ampersand.Core.ParseTree
     mergeContexts,
     mkPair,
     rolesInRoleTerm,
-    separateSignals,
   )
