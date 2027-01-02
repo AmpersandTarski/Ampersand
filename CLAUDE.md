@@ -280,6 +280,12 @@ Stef on 10 December 2026, after a proposal for `ACTOR`: "Schrijf eerst de docume
 voor studenten en zowel in de guides als in het reference material. Het kan zijn dat het schrijven van
 deze documentatie nog nieuwe inzichten oplevert, die nuttig kunnen zijn voordat je gaat bouwen.
 Zorg ook voor goede en begrijpelijke voorbeelden, vooral in de guides."
+FormalAmpersand (`AmpersandData/FormalAmpersand/`) is the formal specification of the language,
+so a change of the language is built there too before the compiler follows.
+Stef on 30 December 2026, about the proposal for product types:
+"Ik wil dat je dit voorstel eerst bouwt in FormalAmpersand en in de documentatie,
+want daar kunnen nog wijzigingen uit voortkomen.
+FormalAmpersand is hier de formele specificatie van de Ampersand-taal, dus die moet kloppen met het voorstel."
 
 A change of the syntax that breaks existing scripts comes with a script that rewrites them,
 such as `scripts/interfaces-outside-contexts.py` for v6.0.0,
