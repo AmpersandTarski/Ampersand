@@ -233,6 +233,16 @@ both specialise `Artefact`: "Een ontwerpprincipe van de Ampersand-taal is: allee
 dingen verbieden als het moet. Een nutteloos verbod heffen we op en daarom wil
 ik weten wat het nut van dit verbod is." (issue #1716).
 
+The same holds for the prelude and the runtime: they add no constraint that the compiler
+already guarantees or that a process rule is meant to repair.
+On 30 December 2026 a proposal put `TOT` on a relation of the prelude that routes a violation to an actor;
+Stef: "Die TOT hoort niet in de prelude. De compiler is ervoor verantwoordelijk dat elke overtreding
+bij een actor ligt. In dat geval zal de controle op TOT nooit afgaan en is TOT hier overbodig.
+Maar het kan ook dat de software op runtime moet garanderen dat er een actor is.
+Dat kan dus ook met een procesregel zijn. In dat geval is TOT zelfs schadelijk,
+want hij blokkeert al voordat die procesregel iets kan doen."
+On 31 December he added: "Ik wil dat er geen extra resticties bijkomen."
+
 A script uses what the language and the framework offer before it imitates it.
 Changes that belong together, such as a new atom and the pairs a rule demands of it,
 go through a `TRANSACTIONAL INTERFACE`
